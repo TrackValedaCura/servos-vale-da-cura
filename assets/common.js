@@ -47,7 +47,11 @@
   }
 
   /* ---------------- Camada de dados ---------------- */
-  const hasSupabase = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+  // Banco configurado no config.js. Se estiver configurado mas a biblioteca não carregou,
+  // o site fica em modo "offline": mostra erro e NUNCA finge que enviou (sem modo demonstração).
+  const configured = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  const hasSupabase = configured && !!window.supabase;
+  const OFFLINE = configured && !hasSupabase;
   const TABLE = "inscricoes";
   const DEMO_KEY = "lgnd_demo_inscricoes_v1";
   let bc = null;
@@ -75,8 +79,27 @@
     }
   };
 
+  const INCERTO_KEY = "lgnd_envio_incerto";
+  // Desiste de esperar a resposta do banco depois de "ms" (internet travada)
+  function comPrazo(q, ms) {
+    try {
+      if (typeof AbortController !== "undefined" && q.abortSignal) {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), ms);
+        return Promise.resolve(q.abortSignal(ctl.signal)).then(
+          (r) => { clearTimeout(t); return r; },
+          (e) => { clearTimeout(t); return { data: null, error: { message: String((e && e.message) || e), code: "" } }; }
+        );
+      }
+    } catch {}
+    return Promise.resolve(q).catch((e) => ({ data: null, error: { message: String((e && e.message) || e), code: "" } }));
+  }
+  // Falha de internet: sem código de erro do banco (fetch falhou, tempo esgotado)
+  const ehErroDeRede = (er) => !!er && (!er.code || er.code === "20" || /fetch|network|abort|timeout|load failed/i.test(er.message || ""));
+  function erroDeRede() { const e = new Error("sem conexão"); e.offline = true; return e; }
+
   const Store = {
-    mode: hasSupabase ? "supabase" : "demo",
+    mode: hasSupabase ? "supabase" : OFFLINE ? "offline" : "demo",
     client: sb,
 
     // Devolve "cpf" ou "whatsapp" se já houver pré-inscrição com esse dado; senão null.
@@ -84,7 +107,7 @@
       const d = (v) => String(v || "").replace(/\D/g, "");
       if (sb) {
         try {
-          const { data, error } = await sb.rpc("ja_inscrito", { p_cpf: cpf, p_whatsapp: whatsapp });
+          const { data, error } = await comPrazo(sb.rpc("ja_inscrito", { p_cpf: cpf, p_whatsapp: whatsapp }), 12000);
           if (error) { console.warn(error); return null; }
           return data || null;
         } catch (e) { console.warn(e); return null; }
@@ -144,22 +167,34 @@
 
     async submit(row) {
       if (sb) {
-        let { error } = await sb.from(TABLE).insert(row);
-        // Banco ainda sem a coluna cpf (supabase-cpf.sql não rodado): envia sem ela para não perder a inscrição
-        if (error && /cpf/i.test(error.message || "") && (error.code === "PGRST204" || error.code === "42703")) {
-          const { cpf, ...rest } = row;
-          ({ error } = await sb.from(TABLE).insert(rest));
+        if (typeof navigator !== "undefined" && navigator.onLine === false) throw erroDeRede();
+        const cpfDig = String(row.cpf || "").replace(/\D/g, "");
+        let incerto = false; // houve tentativa que pode ter chegado ao banco sem resposta
+        try { incerto = sessionStorage.getItem(INCERTO_KEY) === cpfDig; } catch {}
+        let error = null;
+        // A inscrição vai inteira, num envio só: ou o banco grava tudo, ou não grava nada.
+        // Com internet fraca, tenta até 3 vezes antes de mostrar o erro.
+        for (let tentativa = 1; tentativa <= 3; tentativa++) {
+          ({ error } = await comPrazo(sb.from(TABLE).insert(row), 30000));
+          if (!error || !ehErroDeRede(error)) break;
+          incerto = true;
+          try { sessionStorage.setItem(INCERTO_KEY, cpfDig); } catch {}
+          if (tentativa < 3) await new Promise((ok) => setTimeout(ok, tentativa * 2000));
         }
         // Recusado pela regra do banco: prazo encerrado ou inscrições fechadas pela coordenação
         if (error && error.code === "42501") {
           const e = new Error("encerrada"); e.closed = true; throw e;
         }
         if (error && error.code === "23505") {
-          const e = new Error("duplicada");
-          e.duplicate = /whatsapp/i.test(error.message || "") ? "whatsapp" : "cpf";
-          throw e;
+          const qual = /whatsapp/i.test(error.message || "") ? "whatsapp" : "cpf";
+          // Uma tentativa anterior deste mesmo envio chegou ao banco (a resposta é que se perdeu):
+          // a inscrição já está gravada, completa.
+          if (incerto && qual === "cpf") { try { sessionStorage.removeItem(INCERTO_KEY); } catch {} return; }
+          const e = new Error("duplicada"); e.duplicate = qual; throw e;
         }
+        if (error && ehErroDeRede(error)) throw erroDeRede();
         if (error) throw error;
+        try { sessionStorage.removeItem(INCERTO_KEY); } catch {}
         return;
       }
       if (!this.isOpen(await this.config())) { const e = new Error("encerrada"); e.closed = true; throw e; }
@@ -324,6 +359,19 @@
       bc && bc.postMessage({ type: "RELOAD" });
     }
   };
+
+  // Banco configurado, mas a biblioteca não carregou: tudo falha com aviso claro (nada de dados de teste)
+  if (OFFLINE) {
+    const falha = async () => { throw erroDeRede(); };
+    ["submit", "list", "update", "remove", "history", "saveConfig", "resetForNextTop"].forEach((k) => { Store[k] = falha; });
+    Store.log = async () => {};
+    Store.seedDemo = () => {};
+    Store.alreadyRegistered = async () => null;
+    Store.config = async () => ({ evento_nome: CFG.EVENTO_NOME || "", evento_data: CFG.EVENTO_DATA || "", inscricoes_abertas: true, prazo: null });
+    Store.subscribe = (cb, onStatus) => { onStatus && onStatus(false); return () => {}; };
+    Store.auth.session = async () => null;
+    Store.auth.signIn = falha;
+  }
 
   window.LGND = { CFG, AREAS, AREA_BY_ID, ICONS, iconSvg, TOPS_LABEL, esc, wireLogos, Store };
 })();

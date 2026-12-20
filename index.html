@@ -262,6 +262,8 @@
   .closed { text-align: center; padding: 30px 0; }
   .demo-banner { pointer-events: none; position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 50; background: #1d1d1b; border: 1px solid var(--line-2); color: var(--muted); font-size: 12.5px; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
   .demo-banner b { color: var(--orange); }
+  .demo-banner.offline { background: #2a1210; border-color: rgba(255,90,79,.5); color: #ffd2cd; }
+  .demo-banner.offline b { color: #ff8a80; }
   .demo-banner a { pointer-events: auto; color: var(--text); font-weight: 600; }
   @media (max-width: 760px) { .demo-banner { white-space: normal; text-align: center; width: calc(100% - 24px); } }
 
@@ -644,7 +646,7 @@
 
 <div class="demo-banner" id="demo-banner" hidden><b>Modo demonstração</b> · os envios ficam só neste navegador</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
 <script src="config.js"></script>
 <script src="assets/common.js"></script>
 <script>
@@ -656,6 +658,12 @@
   if (CFG.EVENTO_DATA) document.getElementById("ev-data").textContent = CFG.EVENTO_DATA;
   if (CFG.EVENTO_EDICAO) document.getElementById("hero-eyebrow").textContent = CFG.EVENTO_EDICAO;
   if (Store.mode === "demo") document.getElementById("demo-banner").hidden = false;
+  if (Store.mode === "offline") {
+    const b = document.getElementById("demo-banner");
+    b.innerHTML = "<b>Sem conexão com o sistema de inscrições.</b> Verifique sua internet e recarregue a página.";
+    b.classList.add("offline");
+    b.hidden = false;
+  }
 
   const form = document.getElementById("form");
 
@@ -987,10 +995,11 @@
       if (err && err.duplicate) { show(0); scrollToCard(); return showDup(err.duplicate); }
       if (err && err.closed) { showClosed(await Store.config()); scrollToCard(); return; }
       const box = document.getElementById("form-error");
-      box.textContent = "Não foi possível enviar agora. Verifique sua internet e tente novamente. Se o problema continuar, fale com a coordenação.";
+      box.innerHTML = "<b>Sua pré-inscrição ainda NÃO foi enviada.</b> A internet parece instável. Seus dados continuam preenchidos: toque em <b>Tentar enviar de novo</b>. Se o problema continuar, troque de rede (Wi-Fi ou dados móveis) ou fale com a coordenação.";
       box.classList.add("show");
       next.disabled = false; prev.disabled = false;
-      next.innerHTML = SEND_HTML;
+      next.innerHTML = SEND_HTML.replace("Enviar pré-inscrição", "Tentar enviar de novo");
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
 

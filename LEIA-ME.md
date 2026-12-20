@@ -87,3 +87,9 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 1. Depois do evento, no painel: **Inscrições** → **Zerar para o próximo TOP…**. O painel baixa a planilha completa, guarda uma cópia de tudo no banco (tabela `arquivo`) e esvazia inscrições e histórico. É preciso digitar ZERAR para confirmar.
 2. Na mesma tela, troque o nome do evento, a data e o prazo, e clique em **Salvar prazo e evento**.
 3. Reabra as inscrições. O mesmo link do formulário serve para o novo TOP.
+
+## Conexão e internet fraca (20/12)
+- As bibliotecas (Supabase e planilha Excel) ficam dentro do site, em `assets/vendor/`. O site não depende mais do jsdelivr.
+- Com o banco configurado, o site publicado **nunca** entra em modo demonstração. Se não conseguir conectar, mostra "Sem conexão" e não finge que enviou.
+- A inscrição é enviada inteira, de uma vez, só no último passo. Com internet fraca o site tenta 3 vezes; se não der, mostra "Sua pré-inscrição ainda NÃO foi enviada" com o botão "Tentar enviar de novo" (os dados continuam preenchidos).
+- Permissões do banco: `supabase-permissoes.sql` (público só envia inscrição e lê a configuração do evento).
