@@ -335,9 +335,10 @@
       <div class="meta">
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6.5-11 4 6.5L16 12l5 8H3Z"/></svg><span id="ev-nome">TOP 2034 · Track Vale da Cura</span></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="ev-data">25 a 28 de março · Boa Vista/RR</span></div>
+        <div id="ev-prazo-wrap" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span id="ev-prazo"></span></div>
       </div>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="#inscricao">Quero servir
+        <a class="btn btn-primary" href="#inscricao" id="hero-btn">Quero servir
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <small>Leva cerca de 3 minutos</small>
       </div>
@@ -624,7 +625,7 @@
       <div class="closed" id="closed" hidden>
         <div class="eyebrow" style="margin-bottom:12px">Pré-inscrições encerradas</div>
         <h2 class="display" style="font-size:44px;margin:0 0 10px">Prazo encerrado</h2>
-        <p style="color:var(--muted)">O período de pré-inscrição de servos para este TOP terminou. Fale com a coordenação.</p>
+        <p style="color:var(--muted)" id="closed-text">O período de pré-inscrição de servos para este TOP terminou. Fale com a coordenação.</p>
       </div>
     </div>
   </div>
@@ -657,11 +658,31 @@
   if (Store.mode === "demo") document.getElementById("demo-banner").hidden = false;
 
   const form = document.getElementById("form");
-  if (CFG.PRAZO_INSCRICAO && new Date() > new Date(CFG.PRAZO_INSCRICAO)) {
+
+  /* ---------- Prazo: a coordenação abre/fecha pelo painel; o banco também recusa fora do prazo ---------- */
+  const fmtPrazo = (p) => new Date(p).toLocaleString("pt-BR", { timeZone: "America/Boa_Vista", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+  function showClosed(ev) {
     form.hidden = true;
+    const sn = document.getElementById("steps-nav"); if (sn) sn.hidden = true;
     document.getElementById("closed").hidden = false;
-    return;
+    document.getElementById("ev-prazo-wrap").hidden = true;
+    const btn = document.getElementById("hero-btn");
+    btn.firstChild.textContent = "Inscrições encerradas ";
+    const small = btn.parentElement.querySelector("small"); if (small) small.hidden = true;
+    const past = ev && ev.inscricoes_abertas !== false && ev.prazo;
+    document.getElementById("closed-text").textContent = past
+      ? `As pré-inscrições de servos para este TOP terminaram em ${fmtPrazo(ev.prazo)}. Fale com a coordenação.`
+      : "As pré-inscrições de servos para este TOP estão fechadas no momento. Fale com a coordenação.";
   }
+  Store.config().then((ev) => {
+    if (ev.evento_nome) { CFG.EVENTO_NOME = ev.evento_nome; document.getElementById("ev-nome").textContent = ev.evento_nome; }
+    if (ev.evento_data) document.getElementById("ev-data").textContent = ev.evento_data;
+    if (!Store.isOpen(ev)) return showClosed(ev);
+    if (ev.prazo) {
+      document.getElementById("ev-prazo").textContent = "Pré-inscrições até " + fmtPrazo(ev.prazo);
+      document.getElementById("ev-prazo-wrap").hidden = false;
+    }
+  });
 
   /* ---------- Áreas ---------- */
   const areasEl = document.getElementById("areas");
@@ -964,6 +985,7 @@
       next.disabled = false; prev.disabled = false;
       next.innerHTML = SEND_HTML;
       if (err && err.duplicate) { show(0); scrollToCard(); return showDup(err.duplicate); }
+      if (err && err.closed) { showClosed(await Store.config()); scrollToCard(); return; }
       const box = document.getElementById("form-error");
       box.textContent = "Não foi possível enviar agora. Verifique sua internet e tente novamente. Se o problema continuar, fale com a coordenação.";
       box.classList.add("show");

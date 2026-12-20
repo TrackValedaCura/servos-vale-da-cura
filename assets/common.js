@@ -95,6 +95,53 @@
       return null;
     },
 
+    /* Configuração do TOP atual: nome, data, prazo e se as inscrições estão abertas.
+       Fica no banco (tabela configuracao); o banco recusa inscrições fora do prazo. */
+    async config() {
+      const base = {
+        evento_nome: CFG.EVENTO_NOME || "", evento_data: CFG.EVENTO_DATA || "",
+        inscricoes_abertas: true, prazo: CFG.PRAZO_INSCRICAO || "2027-02-28T23:59:59-04:00"
+      };
+      if (sb) {
+        try {
+          const { data, error } = await sb.from("configuracao").select("*").eq("id", 1).maybeSingle();
+          if (error) { console.warn(error); return { ...base, prazo: CFG.PRAZO_INSCRICAO || null }; }
+          return data ? { ...base, ...data } : base;
+        } catch (e) { console.warn(e); return { ...base, prazo: CFG.PRAZO_INSCRICAO || null }; }
+      }
+      try { return { ...base, ...(JSON.parse(localStorage.getItem("lgnd_demo_cfg_v1")) || {}) }; } catch { return base; }
+    },
+    async saveConfig(patch) {
+      const p = { ...patch, atualizado_por: this.auth.name() || null, atualizado_em: new Date().toISOString() };
+      if (sb) {
+        const { data, error } = await sb.from("configuracao").update(p).eq("id", 1).select().single();
+        if (error) throw error;
+        return data;
+      }
+      const cur = await this.config();
+      const next = { ...cur, ...p };
+      try { localStorage.setItem("lgnd_demo_cfg_v1", JSON.stringify(next)); } catch {}
+      return next;
+    },
+    isOpen(c) {
+      if (!c) return true;
+      if (c.inscricoes_abertas === false) return false;
+      return !c.prazo || new Date() <= new Date(c.prazo);
+    },
+    // Guarda tudo no arquivo do banco e esvazia inscrições e histórico (para o próximo TOP)
+    async resetForNextTop() {
+      if (sb) {
+        const { data, error } = await sb.rpc("zerar_para_proximo_top", { confirmacao: "ZERAR", quem: this.auth.name() || null });
+        if (error) throw error;
+        return data;
+      }
+      const n = demo.read().length;
+      this.clearDemo();
+      try { localStorage.removeItem("lgnd_demo_hist_v1"); } catch {}
+      this._hist = [];
+      return n;
+    },
+
     async submit(row) {
       if (sb) {
         let { error } = await sb.from(TABLE).insert(row);
@@ -102,6 +149,10 @@
         if (error && /cpf/i.test(error.message || "") && (error.code === "PGRST204" || error.code === "42703")) {
           const { cpf, ...rest } = row;
           ({ error } = await sb.from(TABLE).insert(rest));
+        }
+        // Recusado pela regra do banco: prazo encerrado ou inscrições fechadas pela coordenação
+        if (error && error.code === "42501") {
+          const e = new Error("encerrada"); e.closed = true; throw e;
         }
         if (error && error.code === "23505") {
           const e = new Error("duplicada");
@@ -111,6 +162,7 @@
         if (error) throw error;
         return;
       }
+      if (!this.isOpen(await this.config())) { const e = new Error("encerrada"); e.closed = true; throw e; }
       const dup = await this.alreadyRegistered(row.cpf, row.whatsapp);
       if (dup) { const e = new Error("duplicada"); e.duplicate = dup; throw e; }
       const rows = demo.read();

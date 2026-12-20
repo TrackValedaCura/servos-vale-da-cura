@@ -76,3 +76,14 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 - O bloqueio também está no banco (CPF e WhatsApp únicos), então nem enviando por fora dá para duplicar. Isso vem do arquivo `supabase-cpf.sql`, rodado uma vez no SQL Editor do Supabase (já incluído no fim do `supabase.sql`).
 - Quem quiser trocar de área fala com a coordenação, que muda a seleção no painel.
 - No painel, inscrições antigas repetidas (mesmo CPF, WhatsApp ou nome) aparecem com **⚠ Repetida**; abra a ficha, confira e exclua a que sobrar. O CPF aparece na ficha, na busca e nas planilhas.
+
+## Prazo das inscrições (abrir e encerrar)
+- No painel, o botão **Inscrições abertas / encerradas** (no topo) abre a tela de controle.
+- **Prazo automático**: as inscrições fecham sozinhas na data e hora escolhidas (horário de Boa Vista). Para o TOP 2034, o prazo é **28/02/2027 às 23:59**.
+- **Encerrar inscrições agora** / **Reabrir inscrições**: fecha ou abre na hora. Se o prazo já passou, reabrir tira o prazo; defina uma nova data se quiser.
+- A trava está no banco (tabela `configuracao`, arquivo `supabase-prazo.sql`): depois do prazo, ninguém consegue enviar, nem por fora do site. O formulário mostra "Inscrições encerradas".
+
+## Próximo TOP (reaproveitar o site)
+1. Depois do evento, no painel: **Inscrições** → **Zerar para o próximo TOP…**. O painel baixa a planilha completa, guarda uma cópia de tudo no banco (tabela `arquivo`) e esvazia inscrições e histórico. É preciso digitar ZERAR para confirmar.
+2. Na mesma tela, troque o nome do evento, a data e o prazo, e clique em **Salvar prazo e evento**.
+3. Reabra as inscrições. O mesmo link do formulário serve para o novo TOP.

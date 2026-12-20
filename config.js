@@ -17,13 +17,14 @@ window.APP_CONFIG = {
   // Crie no Supabase um usuário com este e-mail e use o código como senha.
   PAINEL_EMAIL: "painel@coordenacao-top.app",
 
-  // Textos do evento (aparecem no topo da página)
+  // Textos do evento. Com o banco configurado, valem os do painel (botão "Inscrições");
+  // estes só aparecem se o banco não responder.
   EVENTO_NOME: "TOP 2034 · Track Vale da Cura",
   EVENTO_DATA: "25 a 28 de março · Boa Vista/RR",
   EVENTO_EDICAO: "Pré-inscrição de servos",
 
-  // Prazo opcional: depois desta data o formulário fecha sozinho.
-  // Formato "2027-02-28T23:59:00-03:00". Deixe "" para nunca fechar.
+  // Prazo: agora é definido no painel (botão "Inscrições") e fica no banco.
+  // Este campo só vale no modo demonstração.
   PRAZO_INSCRICAO: "",
 
   // Áreas de serviço (aparecem em ordem alfabética)
