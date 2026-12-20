@@ -69,3 +69,9 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 - **Disponíveis de outras áreas**: com uma área filtrada, no fim da lista aparecem também os inscritos que escolheram outras áreas e ainda **não foram selecionados por ninguém** (etiqueta "Disponível · não escolheu Segurança"). Qualquer coordenador pode chamar essas pessoas para a sua área, e o histórico registra "(fora das opções)".
 - Clicando no nome abre a ficha completa: escolher área, chamar no WhatsApp, marcar documentos recebidos (certificados e áudios) e anotar observações.
 - Tudo atualiza **em tempo real** para todos os coordenadores (indicador verde "Ao vivo").
+
+## Inscrições duplicadas (CPF)
+- O formulário pede **CPF** (com conferência dos dígitos) no 1º passo. Se o CPF ou o WhatsApp já tiver pré-inscrição, a pessoa vê na hora: "Já existe uma pré-inscrição com este CPF... fale com a coordenação" e não consegue enviar de novo.
+- O bloqueio também está no banco (CPF e WhatsApp únicos), então nem enviando por fora dá para duplicar. Isso vem do arquivo `supabase-cpf.sql`, rodado uma vez no SQL Editor do Supabase (já incluído no fim do `supabase.sql`).
+- Quem quiser trocar de área fala com a coordenação, que muda a seleção no painel.
+- No painel, inscrições antigas repetidas (mesmo CPF, WhatsApp ou nome) aparecem com **⚠ Repetida**; abra a ficha, confira e exclua a que sobrar. O CPF aparece na ficha, na busca e nas planilhas.
