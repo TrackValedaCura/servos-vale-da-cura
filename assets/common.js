@@ -207,6 +207,34 @@
       bc && bc.postMessage({ type: "INSERT", row: full });
     },
 
+    /* Áreas que só o painel conhece (vêm do banco, só para coordenadores logados) */
+    async loadInternalAreas() {
+      if (!sb) return [];
+      try {
+        const { data, error } = await sb.from("areas_internas").select("id,nome,descr,ordem").order("ordem");
+        if (error || !data) return [];
+        data.forEach((a) => {
+          if (AREA_BY_ID[a.id]) return;
+          const area = { id: a.id, nome: a.nome, desc: a.descr || "", interna: true };
+          AREAS.push(area); AREA_BY_ID[a.id] = area;
+        });
+        return data;
+      } catch (e) { console.warn(e); return []; }
+    },
+
+    /* Consulta pública: o legendário vê só a situação da própria pré-inscrição */
+    async consultar(numero, nascimento) {
+      if (sb) {
+        const { data, error } = await comPrazo(sb.rpc("consultar_inscricao", { p_numero: numero, p_nascimento: nascimento }), 20000);
+        if (error) throw ehErroDeRede(error) ? erroDeRede() : error;
+        return data || { status: "nao_encontrada" };
+      }
+      const d = (v) => String(v || "").replace(/\D/g, "");
+      const r = demo.read().filter((x) => d(x.numero_legendario) === d(numero) && d(numero) && x.nascimento === nascimento).pop();
+      if (!r) return { status: "nao_encontrada" };
+      return r.status === "selecionado" && r.area_selecionada ? { status: "selecionado", area: r.area_selecionada } : { status: "aguardando" };
+    },
+
     async list() {
       if (sb) {
         const { data, error } = await sb.from(TABLE).select("*").order("created_at", { ascending: false });
@@ -371,6 +399,8 @@
     Store.subscribe = (cb, onStatus) => { onStatus && onStatus(false); return () => {}; };
     Store.auth.session = async () => null;
     Store.auth.signIn = falha;
+    Store.consultar = falha;
+    Store.loadInternalAreas = async () => [];
   }
 
   window.LGND = { CFG, AREAS, AREA_BY_ID, ICONS, iconSvg, TOPS_LABEL, esc, wireLogos, Store };
