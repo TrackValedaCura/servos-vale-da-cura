@@ -54,16 +54,18 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 ---
 
 ## Como os coordenadores entram
-- Abrem `.../painel.html`, digitam **o próprio nome** e o **código de acesso** que você passou.
+- Abrem `.../painel.html`, digitam **o próprio nome**, escolhem **a sua área** (ou "Coordenação geral") e o **código de acesso** que você passou. A área pode ser trocada depois no topo do painel.
 - O nome fica registrado em cada seleção ("Selecionado em Segurança por João"), para todos saberem quem escolheu quem.
 - O aparelho fica lembrado: não precisa digitar de novo até tocar em **Sair**.
 - O botão **Histórico** mostra quem entrou no painel e quem alterou o quê (seleções, mudanças de área, documentos, observações, exclusões e exportações), com data e hora.
 
 ## Como os coordenadores usam o painel
+- **Minha equipe** (abre primeiro): só quem o coordenador selecionou para a área dele, com a contagem, WhatsApp, igreja e pastor, e os documentos (certificados, áudios e exames) para marcar com um toque. Mostra quantos já estão com a documentação completa e quantos têm pendências.
+- **Aguardando**: todos os coordenadores veem quem ainda não foi selecionado por nenhuma área. Quem escolheu a sua área aparece primeiro, e o botão **Selecionar** já coloca a pessoa na sua equipe.
+- **Baixar planilha** (Excel): *Minha equipe* (só os selecionados da sua área, com WhatsApp clicável para chamar), *Aguardando seleção* e *Planilha completa* (aba de resumo, uma aba por área, aguardando e todos). Cada aba vem com colunas largas e filtro no cabeçalho.
 - **Números do topo**: total de pré-inscritos, selecionados, aguardando e participantes que estão sendo trazidos.
 - **Equipes por área**: o número grande é quantos já foram selecionados na área; embaixo, quantos escolheram como 1ª e 2ª opção. Toque numa área para filtrar.
 - Com uma área filtrada, aparece o botão **Selecionar** em cada linha. Se a pessoa já estiver em outra área, o botão mostra "Em Segurança", por exemplo; clicar traz ela para a área atual.
 - **Disponíveis de outras áreas**: com uma área filtrada, no fim da lista aparecem também os inscritos que escolheram outras áreas e ainda **não foram selecionados por ninguém** (etiqueta "Disponível · não escolheu Segurança"). Qualquer coordenador pode chamar essas pessoas para a sua área, e o histórico registra "(fora das opções)".
 - Clicando no nome abre a ficha completa: escolher área, chamar no WhatsApp, marcar documentos recebidos (certificados e áudios) e anotar observações.
 - Tudo atualiza **em tempo real** para todos os coordenadores (indicador verde "Ao vivo").
-- **Exportar planilha** baixa um arquivo que abre no Excel ou Google Planilhas (respeita os filtros ativos).
