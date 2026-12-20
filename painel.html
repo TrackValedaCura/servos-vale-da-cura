@@ -355,7 +355,7 @@
 
 <div class="toast-box" id="toasts"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
 <script src="config.js"></script>
 <script src="assets/common.js"></script>
 <script>
@@ -417,6 +417,7 @@
     me = Store.auth.name();
     if (sess && me && myArea) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
     if (Store.mode === "demo") $("login-lead").textContent = "Modo demonstração: digite seu nome e qualquer código para entrar.";
+    if (Store.mode === "offline") $("login-err").textContent = "Sem conexão com o sistema. Verifique a internet e recarregue a página.";
   }
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -434,7 +435,8 @@
       startApp();
     } catch (err) {
       console.error(err);
-      $("login-err").textContent = "Código de acesso incorreto.";
+      const rede = err && (err.offline || /fetch|network|retryable|load failed/i.test(`${err.name || ""} ${err.message || ""}`));
+      $("login-err").textContent = rede ? "Sem conexão com o sistema. Verifique a internet e tente de novo." : "Código de acesso incorreto.";
     } finally { $("login-btn").disabled = false; }
   });
   $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); location.reload(); });
@@ -940,7 +942,7 @@
     if (window.XLSX) return Promise.resolve(window.XLSX);
     if (!xlsxP) xlsxP = new Promise((ok, no) => {
       const sc = document.createElement("script");
-      sc.src = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"; // SheetJS com cores e negrito
+      sc.src = "assets/vendor/xlsx-js-style-1.2.0.js"; // SheetJS com cores e negrito
       sc.onload = () => ok(window.XLSX);
       sc.onerror = () => { xlsxP = null; no(new Error("xlsx")); };
       document.head.appendChild(sc);
