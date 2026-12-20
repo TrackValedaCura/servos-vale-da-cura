@@ -62,7 +62,8 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 ## Como os coordenadores usam o painel
 - **Minha equipe** (abre primeiro): só quem o coordenador selecionou para a área dele, com a contagem, WhatsApp, igreja e pastor, e os documentos (certificados, áudios e exames) para marcar com um toque. Mostra quantos já estão com a documentação completa e quantos têm pendências.
 - **Aguardando**: todos os coordenadores veem quem ainda não foi selecionado por nenhuma área. Quem escolheu a sua área aparece primeiro, e o botão **Selecionar** já coloca a pessoa na sua equipe.
-- **Baixar planilha** (Excel): *Minha equipe* (só os selecionados da sua área, com WhatsApp clicável para chamar), *Aguardando seleção* e *Planilha completa* (aba de resumo, uma aba por área, aguardando e todos). Cada aba vem com colunas largas e filtro no cabeçalho.
+- **Baixar equipe de [área]** (Excel): o botão mostra o nome da sua área (ex.: "Baixar equipe de ADM") e baixa só quem foi selecionado para ela, com todos os dados: CPF, WhatsApp clicável, idade, igreja, pastor, esposa/mãe, histórico, documentos (Recebido em verde, Falta em vermelho), quem selecionou e observações. A planilha vem com título laranja, cabeçalho em destaque, linhas alternadas e filtro.
+- Pelo menu do mesmo botão dá para baixar a equipe de **qualquer outra área** (Logística, Louvor...), a lista de quem está **Aguardando seleção** ou a **Planilha completa** (resumo + uma aba por área + todos).
 - **Números do topo**: total de pré-inscritos, selecionados, aguardando e participantes que estão sendo trazidos.
 - **Equipes por área**: o número grande é quantos já foram selecionados na área; embaixo, quantos escolheram como 1ª e 2ª opção. Toque numa área para filtrar.
 - Com uma área filtrada, aparece o botão **Selecionar** em cada linha. Se a pessoa já estiver em outra área, o botão mostra "Em Segurança", por exemplo; clicar traz ela para a área atual.

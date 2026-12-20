@@ -147,6 +147,12 @@
   .exp-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text); padding: 11px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; }
   .exp-menu button small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
   .exp-menu button:hover { background: var(--orange-soft); }
+  .exp-menu { max-height: 70vh; overflow-y: auto; }
+  .exp-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 12px 4px; }
+  .exp-menu .ea { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; }
+  .exp-menu .ea b { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .exp-menu .ea.mine { background: var(--orange-soft); }
+  .exp-menu .ea:disabled { opacity: .45; cursor: default; }
   .sep-row td { background: rgba(255,77,10,.06); color: var(--orange-2); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; padding: 10px 14px; border-top: 1px solid rgba(255,77,10,.35); }
   .avail { color: var(--orange-2); font-weight: 600; }
   tr.outside .p-name { opacity: .92; }
@@ -287,9 +293,11 @@
       <span class="chip-area" id="chip-area"><span id="chip-text"></span><button id="chip-x" aria-label="Limpar filtro de área"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
       <div class="exp-wrap">
         <button class="small-btn" id="export" style="padding:11px 14px">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Baixar planilha</button>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span id="export-label">Baixar planilha</span> ▾</button>
         <div class="exp-menu" id="exp-menu" hidden>
-          <button data-exp="equipe" id="exp-equipe">Minha equipe<small id="exp-equipe-sub">Selecionados da sua área, com WhatsApp e documentos</small></button>
+          <div class="exp-h">Equipe selecionada de uma área</div>
+          <div id="exp-areas"></div>
+          <div class="exp-h">Outras planilhas</div>
           <button data-exp="pendente">Aguardando seleção<small>Quem ainda não foi selecionado por nenhuma área</small></button>
           <button data-exp="completa">Planilha completa<small>Uma aba por área, aguardando e todos</small></button>
         </div>
@@ -534,11 +542,13 @@
     $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
     $("n-sel").textContent = sel;
     $("seg-equipe").hidden = !hasTeam();
-    $("exp-equipe").hidden = !hasTeam();
-    if (hasTeam()) {
-      $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
-      $("exp-equipe-sub").textContent = `Selecionados em ${areaName(myArea)}, com WhatsApp e documentos`;
-    }
+    if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
+    const nSel = (id) => rows.filter((r) => isSelected(r) && r.area_selecionada === id).length;
+    const ordered = hasTeam() ? [AREA_BY_ID[myArea], ...AREAS.filter((a) => a.id !== myArea)] : AREAS;
+    $("exp-areas").innerHTML = ordered.map((a) => { const n = nSel(a.id);
+      return `<button class="ea ${a.id === myArea ? "mine" : ""}" data-exp="area:${a.id}" ${n ? "" : "disabled"}>${esc(a.nome)}${a.id === myArea ? " (minha área)" : ""}<b>${n} ${n === 1 ? "selecionado" : "selecionados"}</b></button>`; }).join("");
+    const dlArea = state.view === "equipe" ? myArea : state.area;
+    $("export-label").textContent = dlArea && AREA_BY_ID[dlArea] ? `Baixar equipe de ${areaName(dlArea)}` : "Baixar planilha";
     if (state.view === "equipe" && !hasTeam()) state.view = "todos";
     $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
     state.status = state.view === "pendente" ? "pendente" : state.view === "selecionado" ? "selecionado" : "todos";
@@ -593,9 +603,9 @@
     const done = team.filter(docsComplete).length;
     $("team-bar").innerHTML = `<div><div class="eyebrow">Minha equipe</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
       <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com documentos completos</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
-      <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar minha equipe (Excel)</button>`;
+      <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar equipe de ${esc(areaName(myArea))} (Excel)</button>`;
     $("team-bar").classList.add("show");
-    $("tb-dl").onclick = () => doExport("equipe");
+    $("tb-dl").onclick = () => doExport("area:" + myArea);
     $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Documentos recebidos · toque para marcar</th><th class="hide-sm">Situação</th>`;
     const saved = state.status; state.status = "selecionado";
     const savedArea = state.area; state.area = null;
@@ -793,7 +803,7 @@
     if (window.XLSX) return Promise.resolve(window.XLSX);
     if (!xlsxP) xlsxP = new Promise((ok, no) => {
       const sc = document.createElement("script");
-      sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      sc.src = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"; // SheetJS com cores e negrito
       sc.onload = () => ok(window.XLSX);
       sc.onerror = () => { xlsxP = null; no(new Error("xlsx")); };
       document.head.appendChild(sc);
@@ -811,6 +821,7 @@
     wa: ["WhatsApp", (r) => r.whatsapp, 18, "wa"],
     num: ["Nº Legendário", (r) => r.numero_legendario, 13],
     idade: ["Idade", (r) => age(r.nascimento), 7],
+    nasc: ["Nascimento", (r) => (r.nascimento ? fmtDate(r.nascimento) : ""), 12],
     spec: ["Especialidade", spec, 18],
     igreja: ["Igreja", (r) => r.igreja, 28],
     pastor: ["Pastor", (r) => r.pastor, 24],
@@ -837,22 +848,49 @@
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "spec", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
   const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
   const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "selPor", "obs", "inscr"].map((k) => C[k]);
 
-  function makeSheet(X, cols, list) {
-    const aoa = [cols.map((c) => c[0]), ...list.map((r) => cols.map((c) => { const v = c[1](r); return v == null ? "" : v; }))];
+  // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
+  const XS = {
+    title: { font: { bold: true, sz: 14, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "FF4D0A" } }, alignment: { vertical: "center" } },
+    sub: { font: { italic: true, sz: 10, color: { rgb: "595959" } } },
+    head: { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1F1F1F" } }, alignment: { vertical: "center", wrapText: true }, border: { bottom: { style: "medium", color: { rgb: "FF4D0A" } } } },
+    cell: { alignment: { vertical: "top", wrapText: true }, border: { bottom: { style: "thin", color: { rgb: "E0E0E0" } } } },
+    zebra: { alignment: { vertical: "top", wrapText: true }, fill: { fgColor: { rgb: "FFF3EC" } }, border: { bottom: { style: "thin", color: { rgb: "E0E0E0" } } } },
+    link: { color: { rgb: "0B6E3B" }, underline: true },
+    ok: { color: { rgb: "0B6E3B" }, bold: true },
+    bad: { color: { rgb: "C0392B" }, bold: true }
+  };
+  function makeSheet(X, cols, list, title) {
+    const H = title ? 3 : 0; // linhas antes do cabeçalho: título, subtítulo, linha vazia
+    const aoa = [];
+    if (title) aoa.push([title], [`${list.length} ${list.length === 1 ? "pessoa" : "pessoas"} · gerado em ${new Date().toLocaleString("pt-BR")} · ${CFG.EVENTO_NOME || ""}`], []);
+    aoa.push(cols.map((c) => c[0]), ...list.map((r) => cols.map((c) => { const v = c[1](r); return v == null ? "" : v; })));
     const ws = X.utils.aoa_to_sheet(aoa);
     ws["!cols"] = cols.map((c) => ({ wch: c[2] || 14 }));
-    if (list.length) ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: list.length, c: cols.length - 1 } }) };
+    if (title) {
+      ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: Math.max(cols.length - 1, 0) } }, { s: { r: 1, c: 0 }, e: { r: 1, c: Math.max(cols.length - 1, 0) } }];
+      for (let c = 0; c < cols.length; c++) { const a = X.utils.encode_cell({ r: 0, c }); ws[a] = ws[a] || { t: "s", v: "" }; ws[a].s = XS.title; }
+      ws[X.utils.encode_cell({ r: 1, c: 0 })].s = XS.sub;
+      ws["!rows"] = [{ hpt: 26 }];
+    }
+    ws["!rows"] = ws["!rows"] || []; ws["!rows"][H] = { hpt: 30 };
     cols.forEach((c, ci) => {
-      if (c[3] !== "wa") return;
+      const h = ws[X.utils.encode_cell({ r: H, c: ci })]; if (h) h.s = XS.head;
       list.forEach((r, ri) => {
-        const cell = ws[X.utils.encode_cell({ r: ri + 1, c: ci })]; const v = c[1](r);
-        if (cell && v) cell.l = { Target: waLink(v), Tooltip: "Abrir no WhatsApp" };
+        const cell = ws[X.utils.encode_cell({ r: H + 1 + ri, c: ci })]; if (!cell) return;
+        const base = ri % 2 ? XS.zebra : XS.cell;
+        const v = cell.v;
+        let font = null;
+        if (c[3] === "wa" && v) { cell.l = { Target: waLink(v), Tooltip: "Abrir no WhatsApp" }; font = XS.link; }
+        else if (v === "Recebido" || v === "Completa") font = XS.ok;
+        else if (v === "Falta" || /^Faltam /.test(v)) font = XS.bad;
+        cell.s = font ? { ...base, font } : base;
       });
     });
+    if (list.length) ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: H, c: 0 }, e: { r: H + list.length, c: cols.length - 1 } }) };
     return ws;
   }
   const sheetName = (n) => String(n).replace(/[\\/?*[\]:]/g, "").slice(0, 31);
@@ -866,12 +904,14 @@
     const pend = rows.filter((r) => !isSelected(r)).sort(byName);
     const teamOf = (a) => rows.filter((r) => isSelected(r) && r.area_selecionada === a).sort(byName);
     let fname, detail;
-    if (kind === "equipe" && hasTeam()) {
-      const team = teamOf(myArea);
-      X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, team), sheetName("Equipe " + areaName(myArea)));
-      fname = "equipe-" + myArea; detail = `Minha equipe: ${areaName(myArea)} (${team.length})`;
+    if (kind === "equipe") kind = hasTeam() ? "area:" + myArea : "completa";
+    if (kind.startsWith("area:")) {
+      const a = kind.slice(5), team = teamOf(a);
+      if (!team.length) { toast(`Ninguém foi selecionado para ${areaName(a)} ainda.`, true); return; }
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, team, `Equipe selecionada · ${areaName(a)}`), sheetName("Equipe " + areaName(a)));
+      fname = "equipe-" + a; detail = `Equipe de ${areaName(a)} (${team.length})`;
     } else if (kind === "pendente") {
-      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend), "Aguardando seleção");
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend, "Aguardando seleção"), "Aguardando seleção");
       fname = "aguardando-selecao"; detail = `Aguardando seleção (${pend.length})`;
     } else {
       const resumo = [["Área", "Selecionados", "Documentação completa", "Com pendências", "Escolheram como 1ª opção", "Escolheram como 2ª opção"],
@@ -879,19 +919,20 @@
           return [a.nome, t.length, ok, t.length - ok, rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
         [], ["Aguardando seleção", pend.length], ["Total de pré-inscritos", rows.length], ["Gerado em", new Date().toLocaleString("pt-BR")]];
       const wsR = X.utils.aoa_to_sheet(resumo);
+      for (let c = 0; c < 6; c++) { const h = wsR[X.utils.encode_cell({ r: 0, c })]; if (h) h.s = XS.head; }
       wsR["!cols"] = [{ wch: 24 }, { wch: 13 }, { wch: 22 }, { wch: 15 }, { wch: 24 }, { wch: 24 }];
       X.utils.book_append_sheet(wb, wsR, "Resumo");
-      AREAS.forEach((a) => X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, teamOf(a.id)), sheetName(a.nome)));
-      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend), "Aguardando seleção");
+      AREAS.forEach((a) => X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, teamOf(a.id), `Equipe selecionada · ${a.nome}`), sheetName(a.nome)));
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend, "Aguardando seleção"), "Aguardando seleção");
       const all = rows.slice().sort((a, b) => (isSelected(a) ? areaName(a.area_selecionada) : "~").localeCompare(isSelected(b) ? areaName(b.area_selecionada) : "~", "pt-BR") || byName(a, b));
-      X.utils.book_append_sheet(wb, makeSheet(X, COLS_TODOS, all), "Todos");
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_TODOS, all, "Todos os pré-inscritos"), "Todos");
       fname = "planilha-completa"; detail = `Planilha completa (${rows.length})`;
     }
     X.writeFile(wb, `servos-top-${fname}-${new Date().toISOString().slice(0, 10)}.xlsx`);
     Store.log({ acao: "baixou a planilha", detalhe: detail });
   }
   $("export").addEventListener("click", (e) => { e.stopPropagation(); $("exp-menu").hidden = !$("exp-menu").hidden; });
-  $("exp-menu").addEventListener("click", (e) => { const b = e.target.closest("button[data-exp]"); if (b) doExport(b.dataset.exp); });
+  $("exp-menu").addEventListener("click", (e) => { const b = e.target.closest("button[data-exp]"); if (b && !b.disabled) doExport(b.dataset.exp); });
   document.addEventListener("click", (e) => { if (!e.target.closest(".exp-wrap")) $("exp-menu").hidden = true; });
 
   boot();
