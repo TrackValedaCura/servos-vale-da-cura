@@ -458,6 +458,29 @@
     render();
   }
 
+  /* ---------- Inscrições repetidas (mesmo CPF, WhatsApp ou nome) ---------- */
+  const normName = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const onlyDigits = (t) => String(t || "").replace(/\D/g, "");
+  let dupCache = { rows: null, n: -1, map: new Map() };
+  function dupOf(r) {
+    if (dupCache.rows !== rows || dupCache.n !== rows.length) {
+      const by = { cpf: new Map(), wa: new Map(), nome: new Map() };
+      const add = (m, k, x) => { if (k) m.set(k, (m.get(k) || []).concat(x)); };
+      rows.forEach((x) => { add(by.cpf, onlyDigits(x.cpf), x); add(by.wa, onlyDigits(x.whatsapp), x); add(by.nome, normName(x.nome), x); });
+      const map = new Map();
+      rows.forEach((x) => {
+        const why = [];
+        if ((by.cpf.get(onlyDigits(x.cpf)) || []).length > 1) why.push("CPF");
+        if ((by.wa.get(onlyDigits(x.whatsapp)) || []).length > 1) why.push("WhatsApp");
+        if ((by.nome.get(normName(x.nome)) || []).length > 1) why.push("nome");
+        if (why.length) map.set(x.id, `Possível inscrição repetida (mesmo ${why.join(", ")}). Confira e exclua a que sobrar.`);
+      });
+      dupCache = { rows, n: rows.length, map };
+    }
+    return dupCache.map.get(r.id) || "";
+  }
+  const dupTag = (r) => (dupOf(r) ? `<span style="color:var(--orange);font-weight:600" title="${esc(dupOf(r))}">⚠ Repetida</span> · ` : "");
+
   /* ---------- Render ---------- */
   const isSelected = (r) => r.status === "selecionado" && !!r.area_selecionada;
   const isOutside = (r, area) => !!area && r.area_1 !== area && r.area_2 !== area && r.area_selecionada !== area;
@@ -468,8 +491,8 @@
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
       if (state.area && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
-        const hay = [r.nome, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (!hay.includes(q) && !String(r.whatsapp || "").replace(/\D/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
+        const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (!hay.includes(q) && !(String(r.whatsapp || "") + " " + String(r.cpf || "")).replace(/[^\d ]/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
       }
       return true;
     }).sort((a, b) => {
@@ -549,7 +572,7 @@
         else quick = `<button class="qbtn" data-act="sel" data-id="${esc(r.id)}">Selecionar</button>`;
       }
       return sep + `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}${outside ? " outside" : ""}">
-        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${outside ? ` · <span class="avail">Disponível · não escolheu ${esc(areaName(state.area))}</span>` : ""}${state.area && (r.historico_areas || {})[state.area] ? ` · <span style="color:var(--orange-2)">já serviu aqui ${(r.historico_areas || {})[state.area]}x</span>` : ""}</div></td>
+        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${outside ? ` · <span class="avail">Disponível · não escolheu ${esc(areaName(state.area))}</span>` : ""}${state.area && (r.historico_areas || {})[state.area] ? ` · <span style="color:var(--orange-2)">já serviu aqui ${(r.historico_areas || {})[state.area]}x</span>` : ""}</div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><span class="tag${hl(r.area_1)}"><span class="r r1">1ª</span>${esc(areaName(r.area_1))}${specTag(r, r.area_1)}</span></td>
         <td class="hide-md"><span class="tag${hl(r.area_2)}"><span class="r r2">2ª</span>${esc(areaName(r.area_2))}${specTag(r, r.area_2)}</span></td>
@@ -585,7 +608,7 @@
     $("tbody").innerHTML = list.map((r) => {
       const docs = r.docs || {}, miss = missingDocs(r), sp = specOf(r, myArea);
       return `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}">
-        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
+        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
         <td><div class="dpills">${DOCS.map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div></td>
@@ -696,6 +719,8 @@
       <div class="d-sec">
         <h4>Respostas</h4>
         <dl class="dl">
+          ${dupOf(r) ? `<dt style="color:var(--orange)">Atenção</dt><dd style="color:var(--orange)">${esc(dupOf(r))}</dd>` : ""}
+          <dt>CPF</dt><dd>${esc(r.cpf || "—")}</dd>
           <dt>Nascimento</dt><dd>${fmtDate(r.nascimento)}</dd>
           <dt>1ª opção</dt><dd>${esc(areaName(r.area_1))}</dd>
           <dt>2ª opção</dt><dd>${esc(areaName(r.area_2))}</dd>
@@ -782,6 +807,7 @@
   // [título, valor, largura, "wa" = vira link do WhatsApp]
   const C = {
     nome: ["Nome", (r) => r.nome, 30],
+    cpf: ["CPF", (r) => r.cpf || "", 15],
     wa: ["WhatsApp", (r) => r.whatsapp, 18, "wa"],
     num: ["Nº Legendário", (r) => r.numero_legendario, 13],
     idade: ["Idade", (r) => age(r.nascimento), 7],
@@ -811,9 +837,9 @@
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "num", "idade", "spec", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs"].map((k) => C[k]);
-  const COLS_PEND = ["nome", "wa", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
-  const COLS_TODOS = ["nome", "wa", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "selPor", "obs", "inscr"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "spec", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs"].map((k) => C[k]);
+  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "selPor", "obs", "inscr"].map((k) => C[k]);
 
   function makeSheet(X, cols, list) {
     const aoa = [cols.map((c) => c[0]), ...list.map((r) => cols.map((c) => { const v = c[1](r); return v == null ? "" : v; }))];
