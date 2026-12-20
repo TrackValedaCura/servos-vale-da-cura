@@ -93,3 +93,7 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 - Com o banco configurado, o site publicado **nunca** entra em modo demonstração. Se não conseguir conectar, mostra "Sem conexão" e não finge que enviou.
 - A inscrição é enviada inteira, de uma vez, só no último passo. Com internet fraca o site tenta 3 vezes; se não der, mostra "Sua pré-inscrição ainda NÃO foi enviada" com o botão "Tentar enviar de novo" (os dados continuam preenchidos).
 - Permissões do banco: `supabase-permissoes.sql` (público só envia inscrição e lê a configuração do evento).
+
+## Consultar minha inscrição (20/12)
+- `consulta.html`: o legendário digita o número de legendário e a data de nascimento e vê se já foi selecionado (e para qual equipe) ou se ainda está aguardando. Usa a função `consultar_inscricao` do banco, que devolve só a situação, sem dados pessoais.
+- O painel também carrega áreas extras da tabela `areas_internas` (só coordenadores logados conseguem ler). Ver `supabase-areas-consulta.sql`.

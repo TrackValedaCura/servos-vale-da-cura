@@ -26,6 +26,9 @@
   .topbar .top-mark { height: 46px; width: auto; }
   .top-right { display: flex; align-items: center; gap: 18px; }
   .coord-link { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; padding: 9px 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(10,10,10,.45); backdrop-filter: blur(6px); transition: border-color .2s, color .2s; }
+  .consulta-link { display: inline-block; margin-top: 18px; color: var(--muted); font-size: 15px; text-decoration: none; border-bottom: 1px solid var(--line-2); padding-bottom: 2px; }
+  .consulta-link b { color: var(--orange-2); font-weight: 600; }
+  .consulta-link:hover { color: var(--text); border-color: var(--orange); }
   .coord-link:hover { border-color: var(--orange); color: var(--orange); }
   .coord-link svg { width: 16px; height: 16px; color: var(--orange); }
   @media (max-width: 760px) { .coord-link span { display: none; } .coord-link { padding: 9px; } .top-right { gap: 12px; } }
@@ -344,6 +347,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <small>Leva cerca de 3 minutos</small>
       </div>
+      <a class="consulta-link" href="consulta.html">Já se inscreveu? <b>Consulte se foi selecionado</b></a>
     </div>
   </div>
   <div class="scroll-cue">Desfrute o caminho</div>
@@ -621,6 +625,7 @@
         <p class="ahu">AHU!</p>
         <p style="color:var(--dim);font-size:14px">Enquanto isso, vá separando o certificado do Training Day, o certificado do Top Service Global, os áudios do seu pastor e da sua esposa e os seus <b style="color:var(--text)">exames médicos válidos (feitos há no máximo 1 ano)</b>.</p>
         <dl class="recap" id="recap"></dl>
+        <p style="color:var(--dim);font-size:14px;margin-top:18px">Para saber se foi selecionado, acesse <a href="consulta.html">Consultar minha inscrição</a> com o seu número de legendário e a sua data de nascimento.</p>
 
       </div>
 
@@ -628,6 +633,7 @@
         <div class="eyebrow" style="margin-bottom:12px">Pré-inscrições encerradas</div>
         <h2 class="display" style="font-size:44px;margin:0 0 10px">Prazo encerrado</h2>
         <p style="color:var(--muted)" id="closed-text">O período de pré-inscrição de servos para este TOP terminou. Fale com a coordenação.</p>
+        <p style="margin-top:16px"><a class="btn btn-ghost" href="consulta.html">Consultar minha inscrição</a></p>
       </div>
     </div>
   </div>

@@ -380,7 +380,13 @@
   /* ---------- Área de cada coordenador (fica lembrada no aparelho) ---------- */
   const AREA_KEY = "lgnd_minha_area_v1";
   let myArea = (() => { try { return localStorage.getItem(AREA_KEY) || ""; } catch { return ""; } })();
+  const savedArea = myArea; // pode ser uma área que só aparece depois do login
   if (myArea && myArea !== "geral" && !AREA_BY_ID[myArea]) myArea = "";
+  async function loadExtraAreas() {
+    await Store.loadInternalAreas();
+    if (savedArea && AREA_BY_ID[savedArea] && AREA_BY_ID[savedArea].interna && (!myArea || myArea === "geral")) setMyArea(savedArea);
+  }
+  const isInterna = (id) => !!(AREA_BY_ID[id] && AREA_BY_ID[id].interna);
   const hasTeam = () => !!myArea && myArea !== "geral";
   const setMyArea = (v) => { myArea = v; try { localStorage.setItem(AREA_KEY, v); } catch {} };
   const areaOpts = (sel) => AREAS.map((a) => `<option value="${a.id}" ${sel === a.id ? "selected" : ""}>${esc(a.nome)}</option>`).join("") +
@@ -415,6 +421,7 @@
   async function boot() {
     const sess = await Store.auth.session();
     me = Store.auth.name();
+    if (sess && me) await loadExtraAreas();
     if (sess && me && myArea) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
     if (Store.mode === "demo") $("login-lead").textContent = "Modo demonstração: digite seu nome e qualquer código para entrar.";
     if (Store.mode === "offline") $("login-err").textContent = "Sem conexão com o sistema. Verifique a internet e recarregue a página.";
@@ -430,6 +437,7 @@
       await Store.auth.signIn(nome, code);
       me = nome;
       setMyArea(area);
+      await loadExtraAreas();
       Store.log({ acao: "entrou no painel", detalhe: areaName(area) });
       $("login").hidden = true;
       startApp();
@@ -518,7 +526,7 @@
     return rows.filter((r) => {
       if (state.status !== "todos" && (r.status || "pendente") !== state.status) return false;
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
-      if (state.area && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
+      if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
         const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         if (!hay.includes(q) && !(String(r.whatsapp || "") + " " + String(r.cpf || "")).replace(/[^\d ]/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
@@ -593,7 +601,7 @@
     $("tbody").innerHTML = list.map((r) => {
       const outside = isOutside(r, state.area);
       let sep = "";
-      if (outside && !sepDone) { sepDone = true; sep = `<tr class="sep-row"><td colspan="8">Disponíveis de outras áreas · ainda não foram selecionados por ninguém e podem ser chamados para ${esc(areaName(state.area))}</td></tr>`; }
+      if (outside && !sepDone) { sepDone = true; sep = `<tr class="sep-row"><td colspan="8">${isInterna(state.area) ? `Inscritos de todas as áreas · toque em Selecionar para convocar para ${esc(areaName(state.area))}` : `Disponíveis de outras áreas · ainda não foram selecionados por ninguém e podem ser chamados para ${esc(areaName(state.area))}`}</td></tr>`; }
       const isSel = r.status === "selecionado" && r.area_selecionada;
       const hl = (id) => (state.area === id ? " hl" : "");
       let quick = "";
