@@ -384,6 +384,11 @@
               <span class="err">Informe seu nome completo.</span>
             </div>
             <div class="field">
+              <label for="cpf">CPF</label>
+              <input class="input" id="cpf" name="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" required>
+              <span class="err" data-default="Informe um CPF válido.">Informe um CPF válido.</span>
+            </div>
+            <div class="field">
               <label for="numero">Número de legendário</label>
               <input class="input" id="numero" name="numero_legendario" inputmode="numeric" placeholder="Ex.: 12345" required>
               <span class="err">Informe seu número de legendário.</span>
@@ -725,6 +730,37 @@
     if (d.length > 7) v = `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
     wa.value = v;
   }));
+  /* ---------- CPF: máscara e validação ---------- */
+  const cpfOk = (v) => {
+    const d = digits(v);
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    for (const k of [9, 10]) {
+      let s = 0;
+      for (let i = 0; i < k; i++) s += +d[i] * (k + 1 - i);
+      const r = (s * 10) % 11 % 10;
+      if (r !== +d[k]) return false;
+    }
+    return true;
+  };
+  document.getElementById("cpf").addEventListener("input", (e) => {
+    const d = digits(e.target.value).slice(0, 11);
+    e.target.value = d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+  });
+  const DUP_MSG = {
+    cpf: "Já existe uma pré-inscrição com este CPF. Não é possível se inscrever duas vezes. Se quiser mudar de área, fale com a coordenação.",
+    whatsapp: "Já existe uma pré-inscrição com este WhatsApp. Não é possível se inscrever duas vezes. Se quiser mudar de área, fale com a coordenação."
+  };
+  function showDup(kind) {
+    const f = document.getElementById(kind === "cpf" ? "cpf" : "whatsapp").closest(".field");
+    const err = f.querySelector(".err");
+    if (!err.dataset.default) err.dataset.default = err.textContent;
+    err.textContent = DUP_MSG[kind];
+    f.classList.add("invalid");
+    const box = document.getElementById("form-error");
+    box.textContent = DUP_MSG[kind];
+    box.classList.add("show");
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   document.getElementById("numero").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[^\d.\-]/g, ""); });
   const nasc = document.getElementById("nascimento");
   nasc.max = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10);
@@ -832,7 +868,9 @@
       const f = inp.closest(".field");
       let valid = inp.value.trim().length > 0;
       if (inp.id === "nome") valid = inp.value.trim().split(/\s+/).length >= 2;
+      if (inp.id === "whatsapp" || inp.id === "cpf") { const err = f.querySelector(".err"); if (err.dataset.default) err.textContent = err.dataset.default; }
       if (inp.id === "whatsapp") valid = digits(inp.value).length >= 10;
+      if (inp.id === "cpf") valid = cpfOk(inp.value);
       if (inp.classList.contains("phone")) {
         const err = f.querySelector(".err");
         err.textContent = err.dataset.default;
@@ -878,6 +916,12 @@
   prev.addEventListener("click", () => { show(cur - 1); scrollToCard(); });
   next.addEventListener("click", async () => {
     if (!validate(cur)) return;
+    if (cur === 0) {
+      next.disabled = true;
+      const dup = await Store.alreadyRegistered(form.cpf.value, form.whatsapp.value);
+      next.disabled = false;
+      if (dup) return showDup(dup);
+    }
     if (cur < steps.length - 1) { show(cur + 1); scrollToCard(); return; }
     await submit();
   });
@@ -890,6 +934,7 @@
     const levando = radioVal("levando_participante") === "sim";
     const row = {
       nome: form.nome.value.trim().replace(/\s+/g, " "),
+      cpf: form.cpf.value.trim(),
       numero_legendario: form.numero_legendario.value.trim(),
       whatsapp: form.whatsapp.value.trim(),
       nascimento: form.nascimento.value,
@@ -916,6 +961,9 @@
       done(row);
     } catch (err) {
       console.error(err);
+      next.disabled = false; prev.disabled = false;
+      next.innerHTML = SEND_HTML;
+      if (err && err.duplicate) { show(0); scrollToCard(); return showDup(err.duplicate); }
       const box = document.getElementById("form-error");
       box.textContent = "Não foi possível enviar agora. Verifique sua internet e tente novamente. Se o problema continuar, fale com a coordenação.";
       box.classList.add("show");

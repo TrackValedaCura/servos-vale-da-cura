@@ -79,12 +79,40 @@
     mode: hasSupabase ? "supabase" : "demo",
     client: sb,
 
+    // Devolve "cpf" ou "whatsapp" se já houver pré-inscrição com esse dado; senão null.
+    async alreadyRegistered(cpf, whatsapp) {
+      const d = (v) => String(v || "").replace(/\D/g, "");
+      if (sb) {
+        try {
+          const { data, error } = await sb.rpc("ja_inscrito", { p_cpf: cpf, p_whatsapp: whatsapp });
+          if (error) { console.warn(error); return null; }
+          return data || null;
+        } catch (e) { console.warn(e); return null; }
+      }
+      const rows = demo.read();
+      if (d(cpf) && rows.some((r) => d(r.cpf) === d(cpf))) return "cpf";
+      if (d(whatsapp).length >= 10 && rows.some((r) => d(r.whatsapp) === d(whatsapp))) return "whatsapp";
+      return null;
+    },
+
     async submit(row) {
       if (sb) {
-        const { error } = await sb.from(TABLE).insert(row);
+        let { error } = await sb.from(TABLE).insert(row);
+        // Banco ainda sem a coluna cpf (supabase-cpf.sql não rodado): envia sem ela para não perder a inscrição
+        if (error && /cpf/i.test(error.message || "") && (error.code === "PGRST204" || error.code === "42703")) {
+          const { cpf, ...rest } = row;
+          ({ error } = await sb.from(TABLE).insert(rest));
+        }
+        if (error && error.code === "23505") {
+          const e = new Error("duplicada");
+          e.duplicate = /whatsapp/i.test(error.message || "") ? "whatsapp" : "cpf";
+          throw e;
+        }
         if (error) throw error;
         return;
       }
+      const dup = await this.alreadyRegistered(row.cpf, row.whatsapp);
+      if (dup) { const e = new Error("duplicada"); e.duplicate = dup; throw e; }
       const rows = demo.read();
       const full = { id: demo.uuid(), created_at: new Date().toISOString(), status: "pendente", docs: {}, ...row };
       rows.push(full);
