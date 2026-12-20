@@ -1,0 +1,249 @@
+/* Código compartilhado entre a página de pré-inscrição e o painel. */
+(function () {
+  const CFG = window.APP_CONFIG || {};
+  const collator = new Intl.Collator("pt-BR", { sensitivity: "base" });
+
+  const AREAS = (CFG.AREAS || []).slice().sort((a, b) => collator.compare(a.nome, b.nome));
+  const AREA_BY_ID = Object.fromEntries(AREAS.map((a) => [a.id, a]));
+
+  // Ícones de traço simples (24x24)
+  const ICONS = {
+    adm: '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z"/><path d="M8 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2"/><path d="M9 12h6M9 16h4"/>',
+    comunicacao: '<rect x="7" y="8" width="10" height="13" rx="1.5"/><path d="M10 8V3"/><path d="M10 12h4M10 15h4"/><circle cx="12" cy="18" r=".8"/><path d="M15 4.5a3 3 0 0 1 2.5 2.5M15 2a5.5 5.5 0 0 1 5 5"/>',
+    midia: '<rect x="3" y="7" width="12" height="10" rx="1.5"/><path d="m15 10.5 6-3v9l-6-3"/><circle cx="7" cy="10" r=".9"/>',
+    doc: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M5 17a3 3 0 0 1 3-3h10"/><path d="M11.5 6.5v5M9.5 8.5h4"/>',
+    eventos: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    hakunas: '<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9V3.5Z"/>',
+    logistica: '<path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+    louvor: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    qap: '<path d="M3 21h18"/><path d="M5 21V9l5-3v15"/><path d="M10 21V4h9v17"/><path d="M13 8h3M13 11.5h3M13 15h3M7 12h1M7 15.5h1"/>',
+    seguranca: '<path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>'
+  };
+  const iconSvg = (id, cls = "ico") =>
+    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
+
+  const TOPS_LABEL = {
+    nunca: "Primeira vez (nunca servi)",
+    "1-2": "1 ou 2 TOPs",
+    "3-4": "3 ou 4 TOPs",
+    "5+": "5 TOPs ou mais"
+  };
+
+  const esc = (v) =>
+    String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Logos: se o arquivo não existir, mostra a marca em texto no lugar.
+  function wireLogos(root = document) {
+    root.querySelectorAll("img[data-logo]").forEach((img) => {
+      const fallback = () => {
+        const span = document.createElement("span");
+        span.className = "logo-fallback " + (img.dataset.logoClass || "");
+        span.textContent = img.dataset.logo;
+        img.replaceWith(span);
+      };
+      if (img.complete && img.naturalWidth === 0) fallback();
+      else img.addEventListener("error", fallback, { once: true });
+    });
+  }
+
+  /* ---------------- Camada de dados ---------------- */
+  const hasSupabase = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+  const TABLE = "inscricoes";
+  const DEMO_KEY = "lgnd_demo_inscricoes_v1";
+  let bc = null;
+  try { bc = "BroadcastChannel" in window ? new BroadcastChannel("lgnd_demo") : null; } catch { bc = null; }
+
+  let sb = null;
+  if (hasSupabase) {
+    sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+  }
+
+  let memRows = null; // se o navegador bloquear o armazenamento, guarda só na memória
+  const demo = {
+    read() {
+      try { const v = localStorage.getItem(DEMO_KEY); if (v) return JSON.parse(v) || []; } catch {}
+      return memRows ? memRows.slice() : [];
+    },
+    write(rows) {
+      memRows = rows.slice();
+      try { localStorage.setItem(DEMO_KEY, JSON.stringify(rows)); } catch {}
+    },
+    uuid() {
+      return (crypto.randomUUID && crypto.randomUUID()) || "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+  };
+
+  const Store = {
+    mode: hasSupabase ? "supabase" : "demo",
+    client: sb,
+
+    async submit(row) {
+      if (sb) {
+        const { error } = await sb.from(TABLE).insert(row);
+        if (error) throw error;
+        return;
+      }
+      const rows = demo.read();
+      const full = { id: demo.uuid(), created_at: new Date().toISOString(), status: "pendente", docs: {}, ...row };
+      rows.push(full);
+      demo.write(rows);
+      bc && bc.postMessage({ type: "INSERT", row: full });
+    },
+
+    async list() {
+      if (sb) {
+        const { data, error } = await sb.from(TABLE).select("*").order("created_at", { ascending: false });
+        if (error) throw error;
+        return data;
+      }
+      return demo.read().sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+
+    async update(id, patch) {
+      if (sb) {
+        const { data, error } = await sb.from(TABLE).update(patch).eq("id", id).select().single();
+        if (error) throw error;
+        return data;
+      }
+      const rows = demo.read();
+      const i = rows.findIndex((r) => r.id === id);
+      if (i < 0) throw new Error("Inscrição não encontrada");
+      rows[i] = { ...rows[i], ...patch };
+      demo.write(rows);
+      bc && bc.postMessage({ type: "UPDATE", row: rows[i] });
+      return rows[i];
+    },
+
+    async remove(id) {
+      if (sb) {
+        const { error } = await sb.from(TABLE).delete().eq("id", id);
+        if (error) throw error;
+        return;
+      }
+      demo.write(demo.read().filter((r) => r.id !== id));
+      bc && bc.postMessage({ type: "DELETE", row: { id } });
+    },
+
+    // cb(type, row) — type: INSERT | UPDATE | DELETE ; status(cb) para indicador "ao vivo"
+    subscribe(cb, onStatus) {
+      if (sb) {
+        const ch = sb
+          .channel("inscricoes-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: TABLE }, (p) => {
+            cb(p.eventType, p.eventType === "DELETE" ? p.old : p.new);
+          })
+          .subscribe((status) => onStatus && onStatus(status === "SUBSCRIBED"));
+        return () => sb.removeChannel(ch);
+      }
+      const h = (e) => cb(e.data.type, e.data.row);
+      bc && bc.addEventListener("message", h);
+      const s = (e) => { if (e.key === DEMO_KEY) cb("RELOAD", null); };
+      window.addEventListener("storage", s);
+      onStatus && onStatus(true);
+      return () => { bc && bc.removeEventListener("message", h); window.removeEventListener("storage", s); };
+    },
+
+    /* Histórico de ações dos coordenadores */
+    async log(entry) {
+      const e = { quem: this.auth.name() || "?", ...entry };
+      if (sb) { const { error } = await sb.from("historico").insert(e); if (error) console.error(error); return; }
+      let l = []; try { l = JSON.parse(localStorage.getItem("lgnd_demo_hist_v1")) || []; } catch {}
+      l.unshift({ id: Date.now(), created_at: new Date().toISOString(), ...e });
+      try { localStorage.setItem("lgnd_demo_hist_v1", JSON.stringify(l.slice(0, 500))); } catch { this._hist = l; }
+    },
+    async history() {
+      if (sb) {
+        const { data, error } = await sb.from("historico").select("*").order("created_at", { ascending: false }).limit(300);
+        if (error) throw error;
+        return data;
+      }
+      try { return JSON.parse(localStorage.getItem("lgnd_demo_hist_v1")) || this._hist || []; } catch { return this._hist || []; }
+    },
+
+    /* Login dos coordenadores: um código único, igual para todos */
+    auth: {
+      NAME_KEY: "lgnd_coord_nome",
+      name() { try { return localStorage.getItem(this.NAME_KEY) || ""; } catch { return ""; } },
+      async session() {
+        if (!sb) {
+          try { return sessionStorage.getItem("lgnd_demo_login") ? { user: {} } : null; } catch { return null; }
+        }
+        const { data } = await sb.auth.getSession();
+        return data.session;
+      },
+      async signIn(nome, code) {
+        try { localStorage.setItem(this.NAME_KEY, nome); } catch {}
+        if (!sb) {
+          try { sessionStorage.setItem("lgnd_demo_login", "1"); } catch {}
+          return { user: {} };
+        }
+        const { data, error } = await sb.auth.signInWithPassword({ email: CFG.PAINEL_EMAIL, password: String(code).trim() });
+        if (error) throw error;
+        return data.session;
+      },
+      async signOut() {
+        if (sb) await sb.auth.signOut();
+        else try { sessionStorage.removeItem("lgnd_demo_login"); } catch {}
+      }
+    },
+
+    // Só no modo demonstração: cria inscrições fictícias para visualizar o painel
+    seedDemo() {
+      if (sb) return;
+      const nomes = [
+        ["João Batista Ferreira", "seguranca", "eventos", "3-4", true, true],
+        ["Marcos Vinícius Rocha", "louvor", "comunicacao", "1-2", true, false],
+        ["Pr. André Luiz Souza", "doc", "adm", "5+", true, true],
+        ["Rafael Monteiro Alves", "logistica", "seguranca", "nunca", false, false],
+        ["Thiago Henrique Lima", "comunicacao", "eventos", "1-2", true, true],
+        ["Carlos Eduardo Nunes", "qap", "logistica", "3-4", true, true],
+        ["Paulo Sérgio Andrade", "hakunas", "logistica", "nunca", true, false],
+        ["Felipe Augusto Prado", "eventos", "louvor", "1-2", false, true],
+        ["Gustavo Ribeiro Costa", "seguranca", "qap", "5+", true, true],
+        ["Lucas Gabriel Martins", "midia", "comunicacao", "nunca", false, false],
+        ["Daniel Oliveira Santos", "hakunas", "eventos", "3-4", true, true],
+        ["Bruno César Teixeira", "logistica", "hakunas", "1-2", true, false]
+      ];
+      const now = Date.now();
+      const rows = nomes.map((n, i) => ({
+        id: demo.uuid(),
+        created_at: new Date(now - (nomes.length - i) * 3600e3 * 5).toISOString(),
+        nome: n[0],
+        numero_legendario: String(1200 + i * 137),
+        whatsapp: "(11) 9" + String(8000 + i * 71).padStart(4, "0") + "-" + String(1000 + i * 313).slice(0, 4),
+        nascimento: `19${78 + (i % 18)}-0${(i % 9) + 1}-1${i % 9}`,
+        area_1: n[1],
+        area_2: n[2],
+        titulo_ministerial: [n[1], n[2]].includes("doc") ? "Pastor" : null,
+        area_saude: [n[1], n[2]].includes("hakunas") ? ["Enfermeiro", "Fisioterapeuta", "Médico", "Massoterapeuta"][i % 4] : null,
+        tops_servidos: n[3],
+        historico_areas: n[3] === "nunca" ? {} : n[3] === "1-2" ? { [n[2]]: 1 } : n[3] === "3-4" ? { [n[1]]: 2, [n[2]]: 1 } : { [n[1]]: 4, [n[2]]: 2 },
+        train_day: n[4],
+        top_service_global: n[5],
+        levando_participante: i % 3 === 0,
+        participantes: i % 3 === 0 ? ["Mateus Ferreira"] : [],
+        igreja: ["Igreja Batista Vale da Cura", "Comunidade Videira", "Assembleia de Deus Central"][i % 3],
+        pastor: ["Pr. Ricardo Mendes", "Pr. Samuel Tavares", "Pr. Jonas Freitas"][i % 3],
+        esposa_ou_mae: ["Ana Paula", "Juliana", "Maria das Graças", "Renata"][i % 4],
+        telefone_pastor: "(95) 99" + String(410 + i * 7) + "-" + String(2200 + i * 41),
+        telefone_esposa_ou_mae: "(95) 98" + String(520 + i * 9) + "-" + String(3100 + i * 57),
+        status: i % 4 === 0 ? "selecionado" : "pendente",
+        area_selecionada: i % 4 === 0 ? n[1] : null,
+        selecionado_por: i % 4 === 0 ? "coordenador@demo" : null,
+        selecionado_em: i % 4 === 0 ? new Date(now - i * 600e3).toISOString() : null,
+        docs: i % 4 === 0 ? { train_day: true, tsg: true } : {},
+        observacoes: ""
+      }));
+      demo.write(demo.read().concat(rows)); // mantém o que já foi enviado no teste
+      bc && bc.postMessage({ type: "RELOAD" });
+    },
+    clearDemo() {
+      demo.write([]);
+      bc && bc.postMessage({ type: "RELOAD" });
+    }
+  };
+
+  window.LGND = { CFG, AREAS, AREA_BY_ID, ICONS, iconSvg, TOPS_LABEL, esc, wireLogos, Store };
+})();
