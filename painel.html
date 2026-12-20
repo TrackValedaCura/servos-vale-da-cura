@@ -123,6 +123,30 @@
   .qbtn:hover { background: var(--orange); color: #fff; }
   .qbtn.done { background: var(--orange); color: #fff; }
   .qbtn.other { border-color: var(--line-2); color: var(--muted); }
+  /* Minha área / equipe */
+  .area-sel { width: auto; max-width: 210px; background: #0d0d0c; border: 1px solid rgba(255,77,10,.5); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .seg button .n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 9px; font-size: 12px; background: rgba(255,255,255,.08); }
+  .seg button.on .n { background: rgba(0,0,0,.22); }
+  .team-bar { display: none; align-items: center; gap: 18px; flex-wrap: wrap; margin: 0 0 14px; padding: 16px 18px; border: 1px solid rgba(255,77,10,.45); border-radius: 14px; background: linear-gradient(90deg, rgba(255,77,10,.12), rgba(255,77,10,.03)); }
+  .team-bar.show { display: flex; }
+  .team-bar .tb-title { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
+  .team-bar .tb-stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+  .team-bar .tb-stats b { color: var(--text); font-size: 18px; margin-right: 4px; }
+  .team-bar .tb-stats .ok b { color: #7fe0a8; }
+  .team-bar .tb-stats .warn b { color: var(--orange-2); }
+  .team-bar .sp { flex: 1; }
+  .dpills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dpill { border: 1px solid var(--line-2); background: transparent; color: var(--dim); border-radius: 7px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .dpill:hover { border-color: var(--muted); color: var(--text); }
+  .dpill.on { border-color: rgba(62,194,122,.55); color: #7fe0a8; background: rgba(62,194,122,.1); }
+  .dpill.on::before { content: "✓ "; }
+  .status.ok { color: #7fe0a8; background: rgba(62,194,122,.1); border: 1px solid rgba(62,194,122,.4); }
+  .status.warn { color: var(--orange-2); background: var(--orange-soft); }
+  .exp-wrap { position: relative; }
+  .exp-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 300px; background: #151514; border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+  .exp-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text); padding: 11px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .exp-menu button small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+  .exp-menu button:hover { background: var(--orange-soft); }
   .sep-row td { background: rgba(255,77,10,.06); color: var(--orange-2); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; padding: 10px 14px; border-top: 1px solid rgba(255,77,10,.35); }
   .avail { color: var(--orange-2); font-weight: 600; }
   tr.outside .p-name { opacity: .92; }
@@ -181,6 +205,7 @@
     .hide-md { display: none; }
   }
   @media (max-width: 640px) {
+    .head .wrap { gap: 8px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
     .hide-sm { display: none; }
     .head .title span { display: none; }
     .kpi b { font-size: 34px; }
@@ -198,9 +223,10 @@
     <img src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura" data-logo="Vale da Cura">
     <div class="eyebrow">Acesso restrito</div>
     <h1 class="display">Painel dos coordenadores</h1>
-    <p id="login-lead">Digite seu nome e o código de acesso que a coordenação geral passou para você.</p>
+    <p id="login-lead">Digite seu nome, escolha a sua área e use o código de acesso que a coordenação geral passou para você.</p>
     <form id="login-form">
       <input class="input" id="login-nome" placeholder="Seu nome (ex.: João · Segurança)" autocomplete="name" required>
+      <select class="input" id="login-area" required><option value="">Qual é a sua área?</option></select>
       <input class="input code-input" id="login-code" type="password" autocomplete="current-password" placeholder="Código de acesso" required>
       <div class="login-err" id="login-err"></div>
       <button class="btn btn-primary" type="submit" id="login-btn">Entrar no painel</button>
@@ -228,6 +254,7 @@
       <div class="sp"></div>
       <span class="live" id="live"><i></i>Ao vivo</span>
       <span class="who" id="who"></span>
+      <select class="area-sel" id="my-area" title="Sua área (troque se coordenar outra)"></select>
       <button class="small-btn" id="hist-btn" title="Quem entrou e quem alterou o quê">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="hide-sm">Histórico</span></button>
       <button class="small-btn" id="logout" title="Sair">
@@ -252,15 +279,24 @@
         <input class="input" id="q" placeholder="Buscar por nome, nº de legendário, igreja ou WhatsApp">
       </div>
       <div class="seg" id="seg">
-        <button data-f="todos" class="on">Todos</button>
-        <button data-f="pendente">Aguardando</button>
-        <button data-f="selecionado">Selecionados</button>
+        <button data-v="equipe" id="seg-equipe">Minha equipe<span class="n" id="n-equipe">0</span></button>
+        <button data-v="pendente">Aguardando<span class="n" id="n-pend">0</span></button>
+        <button data-v="selecionado">Selecionados<span class="n" id="n-sel">0</span></button>
+        <button data-v="todos">Todos<span class="n" id="n-todos">0</span></button>
       </div>
       <span class="chip-area" id="chip-area"><span id="chip-text"></span><button id="chip-x" aria-label="Limpar filtro de área"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
-      <button class="small-btn" id="export" style="padding:11px 14px">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Exportar planilha</button>
+      <div class="exp-wrap">
+        <button class="small-btn" id="export" style="padding:11px 14px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Baixar planilha</button>
+        <div class="exp-menu" id="exp-menu" hidden>
+          <button data-exp="equipe" id="exp-equipe">Minha equipe<small id="exp-equipe-sub">Selecionados da sua área, com WhatsApp e documentos</small></button>
+          <button data-exp="pendente">Aguardando seleção<small>Quem ainda não foi selecionado por nenhuma área</small></button>
+          <button data-exp="completa">Planilha completa<small>Uma aba por área, aguardando e todos</small></button>
+        </div>
+      </div>
     </div>
 
+    <div class="team-bar" id="team-bar"></div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -304,7 +340,7 @@
 
   let rows = [];
   let me = "";
-  const state = { q: "", status: "todos", area: null, openId: null };
+  const state = { q: "", status: "todos", area: null, openId: null, view: "todos" };
   const $ = (id) => document.getElementById(id);
   const SPEC_OPTS = {
     doc: { field: "titulo_ministerial", label: "Título ministerial", opts: ["Apóstolo", "Bispo", "Evangelista", "Pastor"] },
@@ -313,7 +349,22 @@
   const specOf = (r, area) => (area === "doc" ? r.titulo_ministerial : area === "hakunas" ? r.area_saude : "") || "";
   const specTag = (r, area) => { const v = specOf(r, area); return v ? ` <span class="spec">${esc(v)}</span>` : ""; };
   const histText = (h) => Object.entries(h || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${areaName(k)} ${v}x`).join(" · ");
-  const areaName = (id) => (AREA_BY_ID[id] ? AREA_BY_ID[id].nome : id || "—");
+  const areaName = (id) => (AREA_BY_ID[id] ? AREA_BY_ID[id].nome : id === "geral" ? "Coordenação geral" : id || "—");
+
+  /* ---------- Área de cada coordenador (fica lembrada no aparelho) ---------- */
+  const AREA_KEY = "lgnd_minha_area_v1";
+  let myArea = (() => { try { return localStorage.getItem(AREA_KEY) || ""; } catch { return ""; } })();
+  if (myArea && myArea !== "geral" && !AREA_BY_ID[myArea]) myArea = "";
+  const hasTeam = () => !!myArea && myArea !== "geral";
+  const setMyArea = (v) => { myArea = v; try { localStorage.setItem(AREA_KEY, v); } catch {} };
+  const areaOpts = (sel) => AREAS.map((a) => `<option value="${a.id}" ${sel === a.id ? "selected" : ""}>${esc(a.nome)}</option>`).join("") +
+    `<option value="geral" ${sel === "geral" ? "selected" : ""}>Coordenação geral (todas as áreas)</option>`;
+  // Área usada no botão Selecionar: a área filtrada no quadro ou, se nenhuma, a área do coordenador
+  const targetArea = () => state.area || (hasTeam() ? myArea : null);
+  const DOC_SHORT = { train_day: "Cert. TD", tsg: "Cert. TSG", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
+  const missingDocs = (r) => DOCS.filter(([k]) => !(r.docs || {})[k]).length;
+  const docsComplete = (r) => missingDocs(r) === 0;
+  $("login-area").insertAdjacentHTML("beforeend", areaOpts(myArea));
 
   function toast(msg, err) {
     const t = document.createElement("div");
@@ -338,19 +389,21 @@
   async function boot() {
     const sess = await Store.auth.session();
     me = Store.auth.name();
-    if (sess && me) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
+    if (sess && me && myArea) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
     if (Store.mode === "demo") $("login-lead").textContent = "Modo demonstração: digite seu nome e qualquer código para entrar.";
   }
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("login-err").textContent = "";
-    const nome = $("login-nome").value.trim(), code = $("login-code").value;
+    const nome = $("login-nome").value.trim(), code = $("login-code").value, area = $("login-area").value;
     if (!nome) { $("login-err").textContent = "Digite seu nome."; return; }
+    if (!area) { $("login-err").textContent = "Escolha a sua área."; return; }
     $("login-btn").disabled = true;
     try {
       await Store.auth.signIn(nome, code);
       me = nome;
-      Store.log({ acao: "entrou no painel" });
+      setMyArea(area);
+      Store.log({ acao: "entrou no painel", detalhe: areaName(area) });
       $("login").hidden = true;
       startApp();
     } catch (err) {
@@ -365,6 +418,14 @@
     if (started) return; started = true;
     $("app").hidden = false;
     $("who").textContent = me;
+    $("my-area").innerHTML = areaOpts(myArea);
+    $("my-area").addEventListener("change", (e) => {
+      setMyArea(e.target.value);
+      Store.log({ acao: "trocou de área", detalhe: areaName(myArea) });
+      state.view = hasTeam() ? "equipe" : "todos";
+      render();
+    });
+    state.view = hasTeam() ? "equipe" : "todos";
     if (Store.mode === "demo") {
       $("demo-bar").hidden = false;
       $("seed").addEventListener("click", () => { Store.seedDemo(); reload(); });
@@ -412,8 +473,9 @@
       }
       return true;
     }).sort((a, b) => {
-      if (state.area) { // na área: quem foi selecionado aqui, depois 1ª opção, depois 2ª
-        const rank = (r) => (r.area_selecionada === state.area ? 0 : r.area_1 === state.area ? 1 : r.area_2 === state.area ? 2 : 3);
+      const ra = state.area || (state.status === "pendente" ? targetArea() : null);
+      if (ra) { // na área: quem foi selecionado aqui, depois 1ª opção, depois 2ª
+        const rank = (r) => (r.area_selecionada === ra ? 0 : r.area_1 === ra ? 1 : r.area_2 === ra ? 2 : 3);
         const d = rank(a) - rank(b); if (d) return d;
       }
       return String(b.created_at).localeCompare(String(a.created_at));
@@ -444,11 +506,29 @@
         <span class="bar"><i style="width:${(s / maxSel) * 100}%"></i></span></button>`;
     }).join("");
 
+    // Abas
+    $("n-todos").textContent = total;
+    $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
+    $("n-sel").textContent = sel;
+    $("seg-equipe").hidden = !hasTeam();
+    $("exp-equipe").hidden = !hasTeam();
+    if (hasTeam()) {
+      $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
+      $("exp-equipe-sub").textContent = `Selecionados em ${areaName(myArea)}, com WhatsApp e documentos`;
+    }
+    if (state.view === "equipe" && !hasTeam()) state.view = "todos";
+    $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
+    state.status = state.view === "pendente" ? "pendente" : state.view === "selecionado" ? "selecionado" : "todos";
+    if (state.view === "equipe") { $("chip-area").classList.remove("show"); renderTeam(); flashIds.clear(); if (state.openId) renderDrawer(); return; }
+    $("team-bar").classList.remove("show");
+    $("thead-row").innerHTML = THEAD_MAIN;
+    const tgt = targetArea();
+
     // Filtro de área
     $("chip-area").classList.toggle("show", !!state.area);
     $("chip-text").textContent = state.area ? "Área: " + areaName(state.area) : "";
-    document.querySelector(".col-quick").hidden = !state.area;
-    document.querySelector(".col-quick").textContent = state.area ? "Seleção" : "";
+    document.querySelector(".col-quick").hidden = !tgt;
+    document.querySelector(".col-quick").textContent = tgt ? (state.area ? "Seleção" : "Para " + areaName(tgt)) : "";
 
     const list = filtered();
     if (!list.length) {
@@ -463,9 +543,9 @@
       const isSel = r.status === "selecionado" && r.area_selecionada;
       const hl = (id) => (state.area === id ? " hl" : "");
       let quick = "";
-      if (state.area) {
-        if (r.area_selecionada === state.area) quick = `<button class="qbtn done" data-act="unsel" data-id="${esc(r.id)}">✓ Selecionado</button>`;
-        else if (isSel) quick = `<button class="qbtn other" data-act="sel" data-id="${esc(r.id)}" title="Já está em ${esc(areaName(r.area_selecionada))}. Clique para trazer para ${esc(areaName(state.area))}.">Em ${esc(areaName(r.area_selecionada))}</button>`;
+      if (tgt) {
+        if (r.area_selecionada === tgt) quick = `<button class="qbtn done" data-act="unsel" data-id="${esc(r.id)}">✓ Selecionado</button>`;
+        else if (isSel) quick = `<button class="qbtn other" data-act="sel" data-id="${esc(r.id)}" title="Já está em ${esc(areaName(r.area_selecionada))}. Clique para trazer para ${esc(areaName(tgt))}.">Em ${esc(areaName(r.area_selecionada))}</button>`;
         else quick = `<button class="qbtn" data-act="sel" data-id="${esc(r.id)}">Selecionar</button>`;
       }
       return sep + `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}${outside ? " outside" : ""}">
@@ -476,11 +556,42 @@
         <td class="hide-md" style="color:var(--muted);white-space:nowrap" title="${esc(histText(r.historico_areas))}">${esc(r.tops_servidos === "nunca" ? "1ª vez" : (TOPS_LABEL[r.tops_servidos] || "—"))}${Object.keys(r.historico_areas || {}).length ? `<div class="p-sub">${esc(histText(r.historico_areas))}</div>` : ""}</td>
         <td class="hide-sm"><span class="cert"><span class="${r.train_day ? "y" : ""}" title="Training Day">TD</span><span class="${r.top_service_global ? "y" : ""}" title="Top Service Global">TSG</span></span></td>
         <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}</td>
-        ${state.area ? `<td class="quick">${quick}</td>` : ""}
+        ${tgt ? `<td class="quick">${quick}</td>` : ""}
       </tr>`;
     }).join("");
     flashIds.clear();
     if (state.openId) renderDrawer();
+  }
+
+  /* ---------- Minha equipe ---------- */
+  const THEAD_MAIN = $("thead-row").innerHTML;
+  function renderTeam() {
+    const team = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea);
+    const done = team.filter(docsComplete).length;
+    $("team-bar").innerHTML = `<div><div class="eyebrow">Minha equipe</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
+      <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com documentos completos</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
+      <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar minha equipe (Excel)</button>`;
+    $("team-bar").classList.add("show");
+    $("tb-dl").onclick = () => doExport("equipe");
+    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Documentos recebidos · toque para marcar</th><th class="hide-sm">Situação</th>`;
+    const saved = state.status; state.status = "selecionado";
+    const savedArea = state.area; state.area = null;
+    const list = filtered().filter((r) => r.area_selecionada === myArea).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    state.status = saved; state.area = savedArea;
+    if (!list.length) {
+      $("tbody").innerHTML = `<tr><td colspan="5" class="empty"><b>${team.length ? "Ninguém neste filtro" : "Sua equipe ainda está vazia"}</b>${team.length ? "Ajuste a busca." : "Abra a aba Aguardando e toque em Selecionar para montar a equipe de " + esc(areaName(myArea)) + "."}</td></tr>`;
+      return;
+    }
+    $("tbody").innerHTML = list.map((r) => {
+      const docs = r.docs || {}, miss = missingDocs(r), sp = specOf(r, myArea);
+      return `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}">
+        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
+        <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
+        <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
+        <td><div class="dpills">${DOCS.map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div></td>
+        <td class="hide-sm">${miss ? `<span class="status warn">Faltam ${miss}</span>` : `<span class="status ok">Completo</span>`}</td>
+      </tr>`;
+    }).join("");
   }
 
   /* ---------- Ações ---------- */
@@ -517,20 +628,27 @@
   $("board").addEventListener("click", (e) => {
     const b = e.target.closest(".abox"); if (!b) return;
     state.area = state.area === b.dataset.area ? null : b.dataset.area;
+    if (state.view === "equipe") state.view = "todos";
     render();
   });
   $("chip-x").addEventListener("click", () => { state.area = null; render(); });
   $("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   $("seg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    state.status = b.dataset.f;
-    $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    state.view = b.dataset.v;
     render();
   });
   $("tbody").addEventListener("click", (e) => {
     if (e.target.closest("a")) return;
+    const dp = e.target.closest(".dpill");
+    if (dp) {
+      e.stopPropagation();
+      const r = rows.find((x) => x.id === dp.dataset.id); if (!r) return;
+      const v = !(r.docs || {})[dp.dataset.doc];
+      return patch(r.id, { docs: { ...(r.docs || {}), [dp.dataset.doc]: v } }, null, [v ? "marcou documento recebido" : "desmarcou documento", DOCS.find((d) => d[0] === dp.dataset.doc)[1]]);
+    }
     const q = e.target.closest(".qbtn");
-    if (q) { e.stopPropagation(); return q.dataset.act === "unsel" ? unselect(q.dataset.id) : select(q.dataset.id, state.area); }
+    if (q) { e.stopPropagation(); return q.dataset.act === "unsel" ? unselect(q.dataset.id) : select(q.dataset.id, targetArea()); }
     const tr = e.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id);
   });
 
@@ -644,35 +762,111 @@
   }
   $("hist-btn").addEventListener("click", openHistory);
 
-  /* ---------- Exportar CSV (abre no Excel / Google Planilhas) ---------- */
-  $("export").addEventListener("click", () => {
-    const cols = [
-      ["Nome", (r) => r.nome], ["Nº Legendário", (r) => r.numero_legendario], ["WhatsApp", (r) => r.whatsapp],
-      ["Nascimento", (r) => fmtDate(r.nascimento)], ["Idade", (r) => age(r.nascimento)],
-      ["1ª opção", (r) => areaName(r.area_1)], ["2ª opção", (r) => areaName(r.area_2)],
-      ["Título ministerial (DOC)", (r) => r.titulo_ministerial || ""], ["Área na saúde (Hakunas)", (r) => r.area_saude || ""],
-      ["Situação", (r) => (r.status === "selecionado" ? "Selecionado" : "Aguardando")],
-      ["Área selecionada", (r) => (r.area_selecionada ? areaName(r.area_selecionada) : "")],
-      ["Selecionado por", (r) => r.selecionado_por || ""],
-      ["Já serviu", (r) => TOPS_LABEL[r.tops_servidos] || ""],
-      ["Áreas em que já serviu", (r) => histText(r.historico_areas)],
-      ["Training Day", (r) => (r.train_day ? "Sim" : "Não")], ["Top Service Global", (r) => (r.top_service_global ? "Sim" : "Não")],
-      ["Levando participante", (r) => (r.levando_participante ? "Sim" : "Não")], ["Participantes", (r) => (r.participantes || []).join("; ")],
-      ["Igreja que frequenta", (r) => r.igreja], ["Pastor", (r) => r.pastor], ["Tel. pastor", (r) => r.telefone_pastor || ""], ["Esposa/Mãe", (r) => r.esposa_ou_mae], ["Tel. esposa/mãe", (r) => r.telefone_esposa_ou_mae || ""],
-      ["Cert. Training Day recebido", (r) => ((r.docs || {}).train_day ? "Sim" : "")], ["Cert. TSG recebido", (r) => ((r.docs || {}).tsg ? "Sim" : "")],
-      ["Áudio pastor recebido", (r) => ((r.docs || {}).audio_pastor ? "Sim" : "")], ["Áudio esposa recebido", (r) => ((r.docs || {}).audio_esposa ? "Sim" : "")], ["Exames válidos recebidos", (r) => ((r.docs || {}).exames ? "Sim" : "")],
-      ["Observações", (r) => r.observacoes || ""], ["Inscrito em", (r) => fmtDT(r.created_at)]
-    ];
-    const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const csv = [cols.map((c) => cell(c[0])).join(";"), ...filtered().map((r) => cols.map((c) => cell(c[1](r))).join(";"))].join("\r\n");
-    Store.log({ acao: "exportou a planilha", detalhe: state.area ? "Área: " + areaName(state.area) : "Todos" });
-    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `pre-inscricoes-servos${state.area ? "-" + state.area : ""}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  });
+  /* ---------- Baixar planilha Excel (.xlsx) ---------- */
+  let xlsxP = null;
+  function loadXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxP) xlsxP = new Promise((ok, no) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      sc.onload = () => ok(window.XLSX);
+      sc.onerror = () => { xlsxP = null; no(new Error("xlsx")); };
+      document.head.appendChild(sc);
+    });
+    return xlsxP;
+  }
+  const docMark = (k) => (r) => ((r.docs || {})[k] ? "Recebido" : "Falta");
+  const spec = (r) => specOf(r, r.area_selecionada) || r.titulo_ministerial || r.area_saude || "";
+  const docStatus = (r) => (docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
+  const yesNo = (b) => (b ? "Sim" : "Não");
+  // [título, valor, largura, "wa" = vira link do WhatsApp]
+  const C = {
+    nome: ["Nome", (r) => r.nome, 30],
+    wa: ["WhatsApp", (r) => r.whatsapp, 18, "wa"],
+    num: ["Nº Legendário", (r) => r.numero_legendario, 13],
+    idade: ["Idade", (r) => age(r.nascimento), 7],
+    spec: ["Especialidade", spec, 18],
+    igreja: ["Igreja", (r) => r.igreja, 28],
+    pastor: ["Pastor", (r) => r.pastor, 24],
+    waPastor: ["WhatsApp do pastor", (r) => r.telefone_pastor, 19, "wa"],
+    esposa: ["Esposa / mãe", (r) => r.esposa_ou_mae, 24],
+    waEsposa: ["WhatsApp esposa / mãe", (r) => r.telefone_esposa_ou_mae, 21, "wa"],
+    dTD: ["Cert. Training Day", docMark("train_day"), 15],
+    dTSG: ["Cert. TSG", docMark("tsg"), 11],
+    dAP: ["Áudio pastor", docMark("audio_pastor"), 12],
+    dAE: ["Áudio esposa", docMark("audio_esposa"), 12],
+    dEx: ["Exames (até 1 ano)", docMark("exames"), 16],
+    docs: ["Documentação", docStatus, 14],
+    selPor: ["Selecionado por", (r) => r.selecionado_por || "", 18],
+    selEm: ["Selecionado em", (r) => (r.selecionado_em ? fmtDT(r.selecionado_em) : ""), 15],
+    obs: ["Observações", (r) => r.observacoes || "", 40],
+    op1: ["1ª opção", (r) => areaName(r.area_1), 13],
+    op2: ["2ª opção", (r) => areaName(r.area_2), 13],
+    tops: ["Já serviu", (r) => TOPS_LABEL[r.tops_servidos] || "", 15],
+    hist: ["Áreas em que já serviu", (r) => histText(r.historico_areas), 26],
+    td: ["Fez Training Day", (r) => yesNo(r.train_day), 15],
+    tsg: ["Fez TSG", (r) => yesNo(r.top_service_global), 9],
+    part: ["Traz participante", (r) => (r.levando_participante ? (r.participantes || []).join(", ") || "Sim" : ""), 24],
+    situ: ["Situação", (r) => (isSelected(r) ? "Selecionado" : "Aguardando"), 13],
+    areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
+    inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
+  };
+  const COLS_EQUIPE = ["nome", "wa", "num", "idade", "spec", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs"].map((k) => C[k]);
+  const COLS_PEND = ["nome", "wa", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "selPor", "obs", "inscr"].map((k) => C[k]);
+
+  function makeSheet(X, cols, list) {
+    const aoa = [cols.map((c) => c[0]), ...list.map((r) => cols.map((c) => { const v = c[1](r); return v == null ? "" : v; }))];
+    const ws = X.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = cols.map((c) => ({ wch: c[2] || 14 }));
+    if (list.length) ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: list.length, c: cols.length - 1 } }) };
+    cols.forEach((c, ci) => {
+      if (c[3] !== "wa") return;
+      list.forEach((r, ri) => {
+        const cell = ws[X.utils.encode_cell({ r: ri + 1, c: ci })]; const v = c[1](r);
+        if (cell && v) cell.l = { Target: waLink(v), Tooltip: "Abrir no WhatsApp" };
+      });
+    });
+    return ws;
+  }
+  const sheetName = (n) => String(n).replace(/[\\/?*[\]:]/g, "").slice(0, 31);
+  const byName = (a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR");
+
+  async function doExport(kind) {
+    $("exp-menu").hidden = true;
+    let X;
+    try { X = await loadXLSX(); } catch (e) { toast("Não foi possível gerar a planilha. Confira a internet e tente de novo.", true); return; }
+    const wb = X.utils.book_new();
+    const pend = rows.filter((r) => !isSelected(r)).sort(byName);
+    const teamOf = (a) => rows.filter((r) => isSelected(r) && r.area_selecionada === a).sort(byName);
+    let fname, detail;
+    if (kind === "equipe" && hasTeam()) {
+      const team = teamOf(myArea);
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, team), sheetName("Equipe " + areaName(myArea)));
+      fname = "equipe-" + myArea; detail = `Minha equipe: ${areaName(myArea)} (${team.length})`;
+    } else if (kind === "pendente") {
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend), "Aguardando seleção");
+      fname = "aguardando-selecao"; detail = `Aguardando seleção (${pend.length})`;
+    } else {
+      const resumo = [["Área", "Selecionados", "Documentação completa", "Com pendências", "Escolheram como 1ª opção", "Escolheram como 2ª opção"],
+        ...AREAS.map((a) => { const t = teamOf(a.id); const ok = t.filter(docsComplete).length;
+          return [a.nome, t.length, ok, t.length - ok, rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
+        [], ["Aguardando seleção", pend.length], ["Total de pré-inscritos", rows.length], ["Gerado em", new Date().toLocaleString("pt-BR")]];
+      const wsR = X.utils.aoa_to_sheet(resumo);
+      wsR["!cols"] = [{ wch: 24 }, { wch: 13 }, { wch: 22 }, { wch: 15 }, { wch: 24 }, { wch: 24 }];
+      X.utils.book_append_sheet(wb, wsR, "Resumo");
+      AREAS.forEach((a) => X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, teamOf(a.id)), sheetName(a.nome)));
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend), "Aguardando seleção");
+      const all = rows.slice().sort((a, b) => (isSelected(a) ? areaName(a.area_selecionada) : "~").localeCompare(isSelected(b) ? areaName(b.area_selecionada) : "~", "pt-BR") || byName(a, b));
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_TODOS, all), "Todos");
+      fname = "planilha-completa"; detail = `Planilha completa (${rows.length})`;
+    }
+    X.writeFile(wb, `servos-top-${fname}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    Store.log({ acao: "baixou a planilha", detalhe: detail });
+  }
+  $("export").addEventListener("click", (e) => { e.stopPropagation(); $("exp-menu").hidden = !$("exp-menu").hidden; });
+  $("exp-menu").addEventListener("click", (e) => { const b = e.target.closest("button[data-exp]"); if (b) doExport(b.dataset.exp); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".exp-wrap")) $("exp-menu").hidden = true; });
 
   boot();
 })();
