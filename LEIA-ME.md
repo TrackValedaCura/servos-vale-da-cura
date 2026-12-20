@@ -1,0 +1,69 @@
+# Pré-inscrição de Servos · TOP 2034 · Track Vale da Cura
+
+Dois endereços:
+
+| Página | Para quem | Arquivo |
+|---|---|---|
+| **Pré-inscrição** | link enviado aos legendários | `index.html` |
+| **Painel de seleção** | só coordenadores (com login) | `painel.html` |
+
+Enquanto o banco não estiver configurado, tudo funciona em **modo demonstração** (os dados ficam no navegador de quem testa). No painel, o botão "Gerar inscrições de exemplo" mostra como fica com gente inscrita.
+
+---
+
+## Colocar no ar (uns 20 minutos, tudo grátis)
+
+### 1. Banco de dados (Supabase)
+1. Crie uma conta em **supabase.com** e clique em **New project** (região: São Paulo).
+2. No menu lateral, abra **SQL Editor**, cole todo o conteúdo de `supabase.sql` e clique em **Run**.
+3. **Código de acesso do painel (o mesmo para todos os coordenadores):** em **Authentication → Users → Add user → Create new user**:
+   - E-mail: `painel@coordenacao-top.app` (o mesmo de `PAINEL_EMAIL` no `config.js`)
+   - Senha: o **código** que você vai passar aos coordenadores. Use pelo menos 8 caracteres misturando letras e números (ex.: `VALE2034aguia`).
+   - Marque **Auto Confirm User**.
+4. Em **Authentication → Sign In / Providers**, desligue **"Allow new users to sign up"**, para ninguém criar outra conta.
+5. **Para trocar o código** (por exemplo, se vazar), rode no SQL Editor:
+   ```sql
+   update auth.users set encrypted_password = crypt('NOVO-CODIGO-AQUI', gen_salt('bf'))
+   where email = 'painel@coordenacao-top.app';
+   -- desconecta todo mundo que já estava dentro:
+   delete from auth.sessions
+   where user_id = (select id from auth.users where email = 'painel@coordenacao-top.app');
+   ```
+6. Em **Project Settings → API**, copie a **Project URL** e a chave **anon public**.
+
+### 2. Ligar o site ao banco
+Abra `config.js` e cole os dois valores:
+```js
+SUPABASE_URL: "https://xxxx.supabase.co",
+SUPABASE_ANON_KEY: "eyJhbGciOi...",
+```
+(A chave "anon" pode ficar no site, ela é pública. A segurança vem das regras do `supabase.sql`: o público só consegue **enviar**; só quem está na lista de coordenadores consegue **ver e selecionar**.)
+
+Em `config.js` você também muda o nome do evento, a data, um prazo para fechar as inscrições automaticamente e as áreas.
+
+### 3. Publicar (Netlify)
+1. Entre em **app.netlify.com/drop**.
+2. Arraste a pasta `site-legendarios` inteira para a página.
+3. Pronto: você recebe um link tipo `https://algum-nome.netlify.app`. Em **Site configuration → Change site name** dá para trocar para algo como `servos-valedacura.netlify.app`.
+
+- Link para os legendários: `https://seu-site.netlify.app`
+- Link para os coordenadores: `https://seu-site.netlify.app/painel.html`
+
+Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
+
+---
+
+## Como os coordenadores entram
+- Abrem `.../painel.html`, digitam **o próprio nome** e o **código de acesso** que você passou.
+- O nome fica registrado em cada seleção ("Selecionado em Segurança por João"), para todos saberem quem escolheu quem.
+- O aparelho fica lembrado: não precisa digitar de novo até tocar em **Sair**.
+- O botão **Histórico** mostra quem entrou no painel e quem alterou o quê (seleções, mudanças de área, documentos, observações, exclusões e exportações), com data e hora.
+
+## Como os coordenadores usam o painel
+- **Números do topo**: total de pré-inscritos, selecionados, aguardando e participantes que estão sendo trazidos.
+- **Equipes por área**: o número grande é quantos já foram selecionados na área; embaixo, quantos escolheram como 1ª e 2ª opção. Toque numa área para filtrar.
+- Com uma área filtrada, aparece o botão **Selecionar** em cada linha. Se a pessoa já estiver em outra área, o botão mostra "Em Segurança", por exemplo; clicar traz ela para a área atual.
+- **Disponíveis de outras áreas**: com uma área filtrada, no fim da lista aparecem também os inscritos que escolheram outras áreas e ainda **não foram selecionados por ninguém** (etiqueta "Disponível · não escolheu Segurança"). Qualquer coordenador pode chamar essas pessoas para a sua área, e o histórico registra "(fora das opções)".
+- Clicando no nome abre a ficha completa: escolher área, chamar no WhatsApp, marcar documentos recebidos (certificados e áudios) e anotar observações.
+- Tudo atualiza **em tempo real** para todos os coordenadores (indicador verde "Ao vivo").
+- **Exportar planilha** baixa um arquivo que abre no Excel ou Google Planilhas (respeita os filtros ativos).

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Seleção · TOP 2034 · Track Vale da Cura</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:search" content="Painel em tempo real para coordenadores acompanharem pré-inscritos de um TOP. Mostra totais, equipes por área, primeira e segunda opção de cada inscrito e permite selecionar cada pessoa para uma área. Visual escuro com laranja, parecido com um painel administrativo.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="assets/escudo-vale-da-cura.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+  body { min-height: 100vh; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 32px); }
+
+  /* Login */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 30px 18px; position: relative; isolation: isolate; }
+  .login::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 50% at 50% 30%, rgba(255,77,10,.14), transparent 70%), url("assets/paisagem.jpg") center/cover; opacity: .5; }
+  .login::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,10,10,.6), var(--bg) 85%); }
+  .login-box { width: 100%; max-width: 400px; background: rgba(21,21,20,.92); border: 1px solid var(--line); border-radius: 18px; padding: 34px 30px 30px; text-align: center; backdrop-filter: blur(6px); }
+  .login-box img { width: 120px; margin: -6px auto 14px; }
+  .login-box h1 { font-size: 36px; margin: 6px 0 6px; }
+  .login-box p { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+  .login-box form { display: grid; gap: 12px; text-align: left; }
+  .input { width: 100%; background: #0d0d0c; border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 13px 14px; font-size: 16px; }
+  .input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-soft); }
+  .code-input { text-align: center; font-size: 22px; letter-spacing: .25em; font-family: var(--display); font-weight: 700; }
+  .link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; padding: 4px; }
+  .back-link { display: inline-block; margin-top: 18px; color: var(--muted); font-size: 14px; text-decoration: none; }
+  .back-link:hover { color: var(--text); }
+  .login-err { color: #ffb3ad; font-size: 14px; min-height: 20px; }
+
+  /* Header */
+  .head { position: sticky; top: 0; z-index: 20; background: rgba(10,10,10,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .head .wrap { display: flex; align-items: center; gap: 16px; height: 70px; }
+  .head .shield { height: 46px; width: auto; }
+  .head .lgnd { height: 28px; width: auto; opacity: .9; }
+  .head .title { display: flex; flex-direction: column; line-height: 1.1; }
+  .head .title b { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 21px; letter-spacing: .04em; }
+  .head .title span { font-size: 12.5px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; font-family: var(--display); font-weight: 600; }
+  .head .sp { flex: 1; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 700; letter-spacing: .16em; font-size: 12px; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-2); padding: 6px 11px; border-radius: 999px; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .live.on { color: var(--text); }
+  .live.on i { background: var(--ok); box-shadow: 0 0 0 0 rgba(62,194,122,.6); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(62,194,122,.55); } 70% { box-shadow: 0 0 0 8px rgba(62,194,122,0); } 100% { box-shadow: 0 0 0 0 rgba(62,194,122,0); } }
+  .who { font-size: 13px; color: var(--muted); }
+  .small-btn { background: transparent; border: 1px solid var(--line-2); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .small-btn:hover { border-color: var(--muted); }
+  .small-btn svg { width: 15px; height: 15px; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 26px 0 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .kpi span { font-family: var(--display); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12.5px; color: var(--muted); }
+  .kpi b { display: block; font-family: var(--display); font-weight: 800; font-size: 42px; line-height: 1.05; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi.accent b { color: var(--orange); }
+  .kpi small { color: var(--dim); font-size: 12.5px; }
+
+  /* Áreas */
+  .sec-title { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 12px; }
+  .sec-title h2 { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: 15px; color: var(--muted); margin: 0; }
+  .sec-title small { color: var(--dim); font-size: 12.5px; }
+  .area-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .abox { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px 12px; cursor: pointer; transition: border-color .15s, background .15s; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; }
+  .abox:hover { border-color: var(--line-2); }
+  .abox.active { border-color: var(--orange); background: linear-gradient(160deg, rgba(255,77,10,.13), var(--panel) 70%); }
+  .abox .ico { width: 22px; height: 22px; color: var(--orange); }
+  .abox .nm { font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .abox .sel { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .abox .sub { grid-column: 1 / -1; display: flex; gap: 12px; font-size: 12.5px; color: var(--dim); }
+  .abox .sub b { color: var(--muted); font-weight: 600; }
+  .abox .bar { grid-column: 1 / -1; height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .abox .bar i { display: block; height: 100%; background: var(--orange); }
+
+  /* Toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 26px 0 12px; }
+  .search { flex: 1 1 260px; position: relative; }
+  .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--dim); }
+  .search .input { padding-left: 40px; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line-2); }
+  .seg button.on { background: var(--orange); color: #fff; }
+  .chip-area { display: none; align-items: center; gap: 8px; background: var(--orange-soft); border: 1px solid rgba(255,77,10,.5); color: var(--text); border-radius: 10px; padding: 9px 12px; font-weight: 600; font-size: 14px; }
+  .chip-area.show { display: inline-flex; }
+  .chip-area button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; display: grid; }
+  .chip-area button:hover { color: var(--text); }
+
+  /* Tabela */
+  .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 60px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-family: var(--display); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; color: var(--dim); padding: 13px 14px; border-bottom: 1px solid var(--line); background: #121211; white-space: nowrap; }
+  td { padding: 13px 14px; border-bottom: 1px solid var(--line); font-size: 14.5px; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { cursor: pointer; transition: background .12s; }
+  tbody tr:hover { background: #1a1a18; }
+  tbody tr.flash { animation: flash 2.4s ease; }
+  @keyframes flash { 0%, 30% { background: rgba(255,77,10,.18); } 100% { background: transparent; } }
+  .p-name { font-weight: 600; }
+  .p-sub { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+  .wa { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; white-space: nowrap; }
+  .wa svg { width: 15px; height: 15px; color: #3ec27a; }
+  .wa:hover { color: var(--orange-2); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+  .tag .r { font-family: var(--display); font-weight: 800; font-size: 11.5px; padding: 1px 6px; border-radius: 5px; }
+  .tag .r1 { background: var(--orange); color: #fff; }
+  .tag .r2 { border: 1px solid var(--orange); color: var(--orange); }
+  .tag.hl { color: var(--text); font-weight: 700; }
+  .spec { font-size: 11.5px; font-weight: 600; color: var(--orange-2); background: var(--orange-soft); border-radius: 5px; padding: 1px 6px; margin-left: 2px; }
+  .cert { display: inline-flex; gap: 5px; }
+  .cert span { font-family: var(--display); font-weight: 700; font-size: 11.5px; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--dim); }
+  .cert span.y { border-color: rgba(62,194,122,.5); color: #7fe0a8; background: rgba(62,194,122,.08); }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; padding: 5px 10px; border-radius: 999px; }
+  .status.pend { color: var(--muted); background: #1f1f1d; }
+  .status.sel { color: #fff; background: rgba(255,77,10,.2); border: 1px solid rgba(255,77,10,.55); }
+  .status.sel i { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+  .quick { white-space: nowrap; }
+  .qbtn { border: 1px solid var(--orange); background: transparent; color: var(--orange); font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .qbtn:hover { background: var(--orange); color: #fff; }
+  .qbtn.done { background: var(--orange); color: #fff; }
+  .qbtn.other { border-color: var(--line-2); color: var(--muted); }
+  .sep-row td { background: rgba(255,77,10,.06); color: var(--orange-2); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; padding: 10px 14px; border-top: 1px solid rgba(255,77,10,.35); }
+  .avail { color: var(--orange-2); font-weight: 600; }
+  tr.outside .p-name { opacity: .92; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--dim); }
+  .empty b { display: block; font-family: var(--display); font-size: 22px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+
+  /* Gaveta de detalhes */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: var(--bg-2); border-left: 1px solid var(--line); z-index: 41; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.7,.2,1); display: flex; flex-direction: column; }
+  .drawer.show { transform: none; }
+  .d-head { padding: 22px 24px 18px; border-bottom: 1px solid var(--line); position: relative; }
+  .d-head h3 { font-family: var(--display); font-weight: 800; font-size: 30px; text-transform: uppercase; margin: 0 40px 4px 0; line-height: 1; }
+  .d-head .p-sub { font-size: 14px; }
+  .d-close { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .d-body { flex: 1; overflow-y: auto; padding: 20px 24px 30px; }
+  .d-sec { margin-bottom: 26px; }
+  .d-sec h4 { font-family: var(--display); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: var(--orange); margin: 0 0 12px; }
+  .pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pick { position: relative; background: #0e0e0d; border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 10px; cursor: pointer; text-align: left; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 15px; letter-spacing: .03em; color: var(--text); }
+  .pick:hover { border-color: var(--muted); }
+  .pick small { display: block; font-family: var(--body); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 11.5px; color: var(--orange); min-height: 14px; }
+  .pick.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .pick.on small { color: #fff; }
+  .sel-info { margin-top: 12px; font-size: 13.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dl { display: grid; grid-template-columns: 150px 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .dl dt, .dl dd { margin: 0; padding: 10px 13px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .dl dt { color: var(--dim); background: #121211; }
+  .dl dd { font-weight: 500; }
+  .dl dt:nth-last-of-type(1), .dl dd:last-of-type { border-bottom: 0; }
+  .checks { display: grid; gap: 8px; }
+  .checks label { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14.5px; }
+  .checks input { width: 18px; height: 18px; accent-color: var(--orange); }
+  .checks label.ok { border-color: rgba(62,194,122,.45); }
+  textarea.input { min-height: 90px; resize: vertical; font-size: 14.5px; }
+  .danger-zone { border-top: 1px solid var(--line); padding-top: 18px; }
+  .danger-btn { background: none; border: 1px solid rgba(255,90,79,.4); color: #ff8a80; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .danger-btn.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  .h-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .h-time { color: var(--dim); font-size: 12.5px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .toast-box { position: fixed; bottom: 18px; right: 18px; z-index: 60; display: grid; gap: 8px; }
+  .toast { background: #1d1d1b; border: 1px solid var(--line-2); border-left: 3px solid var(--orange); padding: 12px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 20px 40px -20px #000; animation: tin .25s ease both; max-width: 340px; }
+  .toast.err { border-left-color: var(--danger); }
+  @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .demo-bar { background: #1a1410; border-bottom: 1px solid rgba(255,77,10,.3); color: #e7c9b6; font-size: 13.5px; }
+  .demo-bar .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 9px; padding-bottom: 9px; }
+  .demo-bar b { color: var(--orange); }
+
+  .loading { padding: 50px; text-align: center; color: var(--dim); }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .head .lgnd, .who { display: none; }
+    .hide-md { display: none; }
+  }
+  @media (max-width: 640px) {
+    .hide-sm { display: none; }
+    .head .title span { display: none; }
+    .kpi b { font-size: 34px; }
+    .pick-grid { grid-template-columns: repeat(2, 1fr); }
+    .dl { grid-template-columns: 120px 1fr; }
+    td, th { padding: 11px 10px; }
+  }
+</style>
+</head>
+<body class="grain">
+
+<!-- LOGIN -->
+<section class="login" id="login" hidden>
+  <div class="login-box">
+    <img src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura" data-logo="Vale da Cura">
+    <div class="eyebrow">Acesso restrito</div>
+    <h1 class="display">Painel dos coordenadores</h1>
+    <p id="login-lead">Digite seu nome e o código de acesso que a coordenação geral passou para você.</p>
+    <form id="login-form">
+      <input class="input" id="login-nome" placeholder="Seu nome (ex.: João · Segurança)" autocomplete="name" required>
+      <input class="input code-input" id="login-code" type="password" autocomplete="current-password" placeholder="Código de acesso" required>
+      <div class="login-err" id="login-err"></div>
+      <button class="btn btn-primary" type="submit" id="login-btn">Entrar no painel</button>
+    </form>
+    <a href="index.html" class="back-link">← Voltar para a pré-inscrição</a>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <div class="demo-bar" id="demo-bar" hidden>
+    <div class="wrap">
+      <span><b>Modo demonstração.</b> Os dados ficam só neste navegador até o banco ser configurado no arquivo config.js.</span>
+      <button class="small-btn" id="seed">Gerar inscrições de exemplo</button>
+      <button class="small-btn" id="clear">Limpar</button>
+      <a class="small-btn" href="index.html" style="text-decoration:none">Abrir formulário</a>
+    </div>
+  </div>
+
+  <header class="head">
+    <div class="wrap">
+      <img class="shield" src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura" data-logo="VC">
+      <div class="title"><b>Painel de seleção</b><span id="ev-line">TOP 2034 · Track Vale da Cura</span></div>
+      <img class="lgnd" src="assets/logo-legendarios.png" alt="Legendários" data-logo="Legendários">
+      <div class="sp"></div>
+      <span class="live" id="live"><i></i>Ao vivo</span>
+      <span class="who" id="who"></span>
+      <button class="small-btn" id="hist-btn" title="Quem entrou e quem alterou o quê">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="hide-sm">Histórico</span></button>
+      <button class="small-btn" id="logout" title="Sair">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span class="hide-sm">Sair</span></button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="kpis">
+      <div class="kpi"><span>Pré-inscritos</span><b id="k-total">0</b><small id="k-total-sub">&nbsp;</small></div>
+      <div class="kpi accent"><span>Selecionados</span><b id="k-sel">0</b><small id="k-sel-sub">&nbsp;</small></div>
+      <div class="kpi"><span>Aguardando seleção</span><b id="k-pend">0</b><small>ainda sem área definida</small></div>
+      <div class="kpi"><span>Participantes trazidos</span><b id="k-part">0</b><small id="k-part-sub">&nbsp;</small></div>
+    </div>
+
+    <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque para filtrar</small></div>
+    <div class="area-board" id="board"></div>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" id="q" placeholder="Buscar por nome, nº de legendário, igreja ou WhatsApp">
+      </div>
+      <div class="seg" id="seg">
+        <button data-f="todos" class="on">Todos</button>
+        <button data-f="pendente">Aguardando</button>
+        <button data-f="selecionado">Selecionados</button>
+      </div>
+      <span class="chip-area" id="chip-area"><span id="chip-text"></span><button id="chip-x" aria-label="Limpar filtro de área"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
+      <button class="small-btn" id="export" style="padding:11px 14px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Exportar planilha</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="thead-row">
+            <th>Legendário</th>
+            <th class="hide-sm">WhatsApp</th>
+            <th class="hide-md">1ª opção</th>
+            <th class="hide-md">2ª opção</th>
+            <th class="hide-md">TOPs</th>
+            <th class="hide-sm">Certificações</th>
+            <th>Situação</th>
+            <th class="col-quick" hidden></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><tr><td colspan="8" class="loading">Carregando inscrições…</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="d-head">
+    <h3 id="d-name"></h3>
+    <div class="p-sub" id="d-sub"></div>
+    <button class="d-close" id="d-close" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="d-body" id="d-body"></div>
+</aside>
+
+<div class="toast-box" id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  const { CFG, AREAS, AREA_BY_ID, iconSvg, TOPS_LABEL, Store, esc, wireLogos } = window.LGND;
+  wireLogos();
+  if (CFG.EVENTO_NOME) document.getElementById("ev-line").textContent = CFG.EVENTO_NOME;
+
+  let rows = [];
+  let me = "";
+  const state = { q: "", status: "todos", area: null, openId: null };
+  const $ = (id) => document.getElementById(id);
+  const SPEC_OPTS = {
+    doc: { field: "titulo_ministerial", label: "Título ministerial", opts: ["Apóstolo", "Bispo", "Evangelista", "Pastor"] },
+    hakunas: { field: "area_saude", label: "Área na saúde", opts: ["Dentista", "Enfermeiro", "Fisioterapeuta", "Massoterapeuta", "Médico", "Nutricionista", "Quiropraxista", "Técnico de enfermagem"] }
+  };
+  const specOf = (r, area) => (area === "doc" ? r.titulo_ministerial : area === "hakunas" ? r.area_saude : "") || "";
+  const specTag = (r, area) => { const v = specOf(r, area); return v ? ` <span class="spec">${esc(v)}</span>` : ""; };
+  const histText = (h) => Object.entries(h || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${areaName(k)} ${v}x`).join(" · ");
+  const areaName = (id) => (AREA_BY_ID[id] ? AREA_BY_ID[id].nome : id || "—");
+
+  function toast(msg, err) {
+    const t = document.createElement("div");
+    t.className = "toast" + (err ? " err" : "");
+    t.textContent = msg;
+    $("toasts").appendChild(t);
+    setTimeout(() => t.remove(), 4200);
+  }
+  const age = (d) => {
+    if (!d) return "";
+    const b = new Date(d + "T12:00:00"), n = new Date();
+    let a = n.getFullYear() - b.getFullYear();
+    if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
+    return a;
+  };
+  const fmtDate = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+  const fmtDT = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  const waLink = (w) => { const d = String(w || "").replace(/\D/g, ""); return "https://wa.me/" + (d.length <= 11 ? "55" + d : d); };
+  const waIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
+
+  /* ---------- Login: nome + código único ---------- */
+  async function boot() {
+    const sess = await Store.auth.session();
+    me = Store.auth.name();
+    if (sess && me) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
+    if (Store.mode === "demo") $("login-lead").textContent = "Modo demonstração: digite seu nome e qualquer código para entrar.";
+  }
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("login-err").textContent = "";
+    const nome = $("login-nome").value.trim(), code = $("login-code").value;
+    if (!nome) { $("login-err").textContent = "Digite seu nome."; return; }
+    $("login-btn").disabled = true;
+    try {
+      await Store.auth.signIn(nome, code);
+      me = nome;
+      Store.log({ acao: "entrou no painel" });
+      $("login").hidden = true;
+      startApp();
+    } catch (err) {
+      console.error(err);
+      $("login-err").textContent = "Código de acesso incorreto.";
+    } finally { $("login-btn").disabled = false; }
+  });
+  $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); location.reload(); });
+
+  let started = false;
+  async function startApp() {
+    if (started) return; started = true;
+    $("app").hidden = false;
+    $("who").textContent = me;
+    if (Store.mode === "demo") {
+      $("demo-bar").hidden = false;
+      $("seed").addEventListener("click", () => { Store.seedDemo(); reload(); });
+      $("clear").addEventListener("click", () => { Store.clearDemo(); reload(); });
+    }
+    await reload();
+    if (Store.mode === "demo" && rows.length < 3) { Store.seedDemo(); await reload(); } // o teste já abre com gente inscrita
+    Store.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
+  }
+  async function reload() {
+    try { rows = await Store.list(); render(); }
+    catch (err) {
+      console.error(err);
+      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Seu e-mail pode não estar na lista de coordenadores. Fale com a coordenação geral.</td></tr>';
+    }
+  }
+  const flashIds = new Set();
+  function onChange(type, row) {
+    if (type === "RELOAD") return reload();
+    if (type === "INSERT") {
+      if (!rows.some((r) => r.id === row.id)) { rows.unshift(row); flashIds.add(row.id); toast("Nova pré-inscrição: " + row.nome); }
+    } else if (type === "UPDATE") {
+      const i = rows.findIndex((r) => r.id === row.id);
+      if (i >= 0) rows[i] = row; else rows.unshift(row);
+      flashIds.add(row.id);
+    } else if (type === "DELETE") {
+      rows = rows.filter((r) => r.id !== row.id);
+      if (state.openId === row.id) closeDrawer();
+    }
+    render();
+  }
+
+  /* ---------- Render ---------- */
+  const isSelected = (r) => r.status === "selecionado" && !!r.area_selecionada;
+  const isOutside = (r, area) => !!area && r.area_1 !== area && r.area_2 !== area && r.area_selecionada !== area;
+  function filtered() {
+    const q = state.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return rows.filter((r) => {
+      if (state.status !== "todos" && (r.status || "pendente") !== state.status) return false;
+      // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
+      if (state.area && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
+      if (q) {
+        const hay = [r.nome, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (!hay.includes(q) && !String(r.whatsapp || "").replace(/\D/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      if (state.area) { // na área: quem foi selecionado aqui, depois 1ª opção, depois 2ª
+        const rank = (r) => (r.area_selecionada === state.area ? 0 : r.area_1 === state.area ? 1 : r.area_2 === state.area ? 2 : 3);
+        const d = rank(a) - rank(b); if (d) return d;
+      }
+      return String(b.created_at).localeCompare(String(a.created_at));
+    });
+  }
+
+  function render() {
+    const total = rows.length;
+    const sel = rows.filter((r) => r.status === "selecionado").length;
+    const part = rows.reduce((n, r) => n + (r.levando_participante ? (r.participantes || []).length : 0), 0);
+    $("k-total").textContent = total;
+    $("k-sel").textContent = sel;
+    $("k-pend").textContent = total - sel;
+    $("k-part").textContent = part;
+    $("k-total-sub").textContent = total ? `${rows.filter((r) => r.tops_servidos === "nunca").length} servindo pela 1ª vez` : "nenhuma ainda";
+    $("k-sel-sub").textContent = total ? Math.round((sel / total) * 100) + "% da lista" : " ";
+    $("k-part-sub").textContent = `por ${rows.filter((r) => r.levando_participante).length} legendários`;
+
+    // Quadro de áreas
+    const maxSel = Math.max(1, ...AREAS.map((a) => rows.filter((r) => r.area_selecionada === a.id).length));
+    $("board").innerHTML = AREAS.map((a) => {
+      const s = rows.filter((r) => r.area_selecionada === a.id).length;
+      const o1 = rows.filter((r) => r.area_1 === a.id).length;
+      const o2 = rows.filter((r) => r.area_2 === a.id).length;
+      return `<button class="abox ${state.area === a.id ? "active" : ""}" data-area="${a.id}">
+        ${iconSvg(a.id)}<span class="nm">${esc(a.nome)}</span><span class="sel">${s}</span>
+        <span class="sub"><span>1ª opção <b>${o1}</b></span><span>2ª opção <b>${o2}</b></span></span>
+        <span class="bar"><i style="width:${(s / maxSel) * 100}%"></i></span></button>`;
+    }).join("");
+
+    // Filtro de área
+    $("chip-area").classList.toggle("show", !!state.area);
+    $("chip-text").textContent = state.area ? "Área: " + areaName(state.area) : "";
+    document.querySelector(".col-quick").hidden = !state.area;
+    document.querySelector(".col-quick").textContent = state.area ? "Seleção" : "";
+
+    const list = filtered();
+    if (!list.length) {
+      $("tbody").innerHTML = `<tr><td colspan="8" class="empty"><b>${total ? "Ninguém neste filtro" : "Nenhuma pré-inscrição ainda"}</b>${total ? "Ajuste a busca ou os filtros." : "Assim que alguém enviar o formulário, aparece aqui na hora."}</td></tr>`;
+      return;
+    }
+    let sepDone = false;
+    $("tbody").innerHTML = list.map((r) => {
+      const outside = isOutside(r, state.area);
+      let sep = "";
+      if (outside && !sepDone) { sepDone = true; sep = `<tr class="sep-row"><td colspan="8">Disponíveis de outras áreas · ainda não foram selecionados por ninguém e podem ser chamados para ${esc(areaName(state.area))}</td></tr>`; }
+      const isSel = r.status === "selecionado" && r.area_selecionada;
+      const hl = (id) => (state.area === id ? " hl" : "");
+      let quick = "";
+      if (state.area) {
+        if (r.area_selecionada === state.area) quick = `<button class="qbtn done" data-act="unsel" data-id="${esc(r.id)}">✓ Selecionado</button>`;
+        else if (isSel) quick = `<button class="qbtn other" data-act="sel" data-id="${esc(r.id)}" title="Já está em ${esc(areaName(r.area_selecionada))}. Clique para trazer para ${esc(areaName(state.area))}.">Em ${esc(areaName(r.area_selecionada))}</button>`;
+        else quick = `<button class="qbtn" data-act="sel" data-id="${esc(r.id)}">Selecionar</button>`;
+      }
+      return sep + `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}${outside ? " outside" : ""}">
+        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${outside ? ` · <span class="avail">Disponível · não escolheu ${esc(areaName(state.area))}</span>` : ""}${state.area && (r.historico_areas || {})[state.area] ? ` · <span style="color:var(--orange-2)">já serviu aqui ${(r.historico_areas || {})[state.area]}x</span>` : ""}</div></td>
+        <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
+        <td class="hide-md"><span class="tag${hl(r.area_1)}"><span class="r r1">1ª</span>${esc(areaName(r.area_1))}${specTag(r, r.area_1)}</span></td>
+        <td class="hide-md"><span class="tag${hl(r.area_2)}"><span class="r r2">2ª</span>${esc(areaName(r.area_2))}${specTag(r, r.area_2)}</span></td>
+        <td class="hide-md" style="color:var(--muted);white-space:nowrap" title="${esc(histText(r.historico_areas))}">${esc(r.tops_servidos === "nunca" ? "1ª vez" : (TOPS_LABEL[r.tops_servidos] || "—"))}${Object.keys(r.historico_areas || {}).length ? `<div class="p-sub">${esc(histText(r.historico_areas))}</div>` : ""}</td>
+        <td class="hide-sm"><span class="cert"><span class="${r.train_day ? "y" : ""}" title="Training Day">TD</span><span class="${r.top_service_global ? "y" : ""}" title="Top Service Global">TSG</span></span></td>
+        <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}</td>
+        ${state.area ? `<td class="quick">${quick}</td>` : ""}
+      </tr>`;
+    }).join("");
+    flashIds.clear();
+    if (state.openId) renderDrawer();
+  }
+
+  /* ---------- Ações ---------- */
+  async function select(id, area) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    const from = r.area_selecionada;
+    const wasOutside = isOutside(r, area);
+    try {
+      const upd = await Store.update(id, { status: "selecionado", area_selecionada: area, selecionado_por: me, selecionado_em: new Date().toISOString() });
+      Object.assign(r, upd);
+      toast(from && from !== area ? `${r.nome.split(" ")[0]} saiu de ${areaName(from)} e foi para ${areaName(area)}` : `${r.nome.split(" ")[0]} selecionado em ${areaName(area)}`);
+      const fora = wasOutside ? " (fora das opções)" : "";
+      Store.log({ acao: from && from !== area ? "mudou de área" : "selecionou", inscricao_id: r.id, inscrito: r.nome, detalhe: (from && from !== area ? `${areaName(from)} → ${areaName(area)}` : areaName(area)) + fora });
+      render();
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo.", true); }
+  }
+  async function unselect(id) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    const prevArea = r.area_selecionada;
+    try {
+      const upd = await Store.update(id, { status: "pendente", area_selecionada: null, selecionado_por: null, selecionado_em: null });
+      Object.assign(r, upd);
+      toast(`${r.nome.split(" ")[0]} voltou para aguardando`);
+      Store.log({ acao: "removeu a seleção", inscricao_id: r.id, inscrito: r.nome, detalhe: areaName(prevArea) });
+      render();
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo.", true); }
+  }
+  async function patch(id, data, msg, logText) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    try { Object.assign(r, await Store.update(id, data)); if (msg) toast(msg); if (logText) Store.log({ acao: logText[0], inscricao_id: r.id, inscrito: r.nome, detalhe: logText[1] || null }); render(); }
+    catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo.", true); }
+  }
+
+  $("board").addEventListener("click", (e) => {
+    const b = e.target.closest(".abox"); if (!b) return;
+    state.area = state.area === b.dataset.area ? null : b.dataset.area;
+    render();
+  });
+  $("chip-x").addEventListener("click", () => { state.area = null; render(); });
+  $("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+  $("seg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    state.status = b.dataset.f;
+    $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    render();
+  });
+  $("tbody").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    const q = e.target.closest(".qbtn");
+    if (q) { e.stopPropagation(); return q.dataset.act === "unsel" ? unselect(q.dataset.id) : select(q.dataset.id, state.area); }
+    const tr = e.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id);
+  });
+
+  /* ---------- Gaveta ---------- */
+  function openDrawer(id) { state.openId = id; renderDrawer(); $("drawer").classList.add("show"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false"); }
+  function closeDrawer() { state.openId = null; $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); $("drawer").setAttribute("aria-hidden", "true"); }
+  $("d-close").addEventListener("click", closeDrawer);
+  $("scrim").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  const DOCS = [
+    ["train_day", "Certificado do Training Day"],
+    ["tsg", "Certificado do Top Service Global"],
+    ["audio_pastor", "Áudio do pastor"],
+    ["audio_esposa", "Áudio da esposa"],
+    ["exames", "Exames médicos válidos (até 1 ano)"]
+  ];
+  function renderDrawer() {
+    const r = rows.find((x) => x.id === state.openId);
+    if (!r) return closeDrawer();
+    $("d-name").textContent = r.nome;
+    $("d-sub").textContent = `Legendário nº ${r.numero_legendario} · ${age(r.nascimento)} anos · inscrito em ${fmtDT(r.created_at)}`;
+    const docs = r.docs || {};
+    const body = $("d-body");
+    const keepNote = body.querySelector("#d-note");
+    const noteFocused = keepNote && document.activeElement === keepNote;
+    if (noteFocused) return; // não atrapalha quem está digitando
+
+    body.innerHTML = `
+      <div class="d-sec">
+        <h4>Selecionar para a área</h4>
+        <div class="pick-grid">${AREAS.map((a) => `<button class="pick ${r.area_selecionada === a.id ? "on" : ""}" data-area="${a.id}">
+          <small>${r.area_1 === a.id ? "1ª opção" : r.area_2 === a.id ? "2ª opção" : ""}</small>${esc(a.nome)}${specOf(r, a.id) ? `<small style="margin-top:2px">${esc(specOf(r, a.id))}</small>` : ""}</button>`).join("")}</div>
+        <div class="sel-info">${r.area_selecionada
+          ? `<span>Selecionado em <b style="color:var(--text)">${esc(areaName(r.area_selecionada))}</b> por ${esc(r.selecionado_por || "—")} · ${fmtDT(r.selecionado_em)}</span><button class="small-btn" id="d-unsel">Remover seleção</button>`
+          : `<span>Ainda aguardando seleção.</span>`}</div>
+        ${SPEC_OPTS[r.area_selecionada] ? (() => { const sp = SPEC_OPTS[r.area_selecionada]; const cur = r[sp.field] || ""; const list = cur && !sp.opts.includes(cur) ? [cur, ...sp.opts] : sp.opts;
+          return `<label class="sel-info" style="margin-top:10px"><span>${sp.label}${cur ? "" : ' <b style="color:var(--orange)">(definir)</b>'}</span>
+          <select class="input" id="d-spec" style="width:auto;padding:8px 10px;font-size:14px"><option value="">Escolher…</option>${list.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; })() : ""}
+      </div>
+      <div class="d-sec">
+        <h4>Contato</h4>
+        <a class="btn btn-primary" style="padding:12px 18px;font-size:14px" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon.replace("<svg", '<svg style="width:18px;height:18px"')} Chamar no WhatsApp · ${esc(r.whatsapp)}</a>
+      </div>
+      <div class="d-sec">
+        <h4>Respostas</h4>
+        <dl class="dl">
+          <dt>Nascimento</dt><dd>${fmtDate(r.nascimento)}</dd>
+          <dt>1ª opção</dt><dd>${esc(areaName(r.area_1))}</dd>
+          <dt>2ª opção</dt><dd>${esc(areaName(r.area_2))}</dd>
+          ${r.titulo_ministerial ? `<dt>Título ministerial</dt><dd>${esc(r.titulo_ministerial)}</dd>` : ""}
+          ${r.area_saude ? `<dt>Área na saúde</dt><dd>${esc(r.area_saude)}</dd>` : ""}
+          <dt>Já serviu</dt><dd>${esc(TOPS_LABEL[r.tops_servidos] || "—")}</dd>
+          <dt>Áreas em que serviu</dt><dd>${esc(histText(r.historico_areas) || "—")}</dd>
+          <dt>Training Day</dt><dd>${r.train_day ? "Sim" : "Não"}</dd>
+          <dt>Top Service Global</dt><dd>${r.top_service_global ? "Sim" : "Não"}</dd>
+          <dt>Levando participante</dt><dd>${r.levando_participante ? esc((r.participantes || []).join(", ") || "Sim") : "Não"}</dd>
+          <dt>Igreja que frequenta</dt><dd>${esc(r.igreja)}</dd>
+          <dt>Pastor</dt><dd>${esc(r.pastor)}${r.telefone_pastor ? `<br><a class="wa" href="${waLink(r.telefone_pastor)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_pastor)}</a>` : ""}</dd>
+          <dt>Esposa / mãe</dt><dd>${esc(r.esposa_ou_mae)}${r.telefone_esposa_ou_mae ? `<br><a class="wa" href="${waLink(r.telefone_esposa_ou_mae)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_esposa_ou_mae)}</a>` : ""}</dd>
+        </dl>
+      </div>
+      <div class="d-sec">
+        <h4>Documentos recebidos</h4>
+        <div class="checks">${DOCS.map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
+      </div>
+      <div class="d-sec">
+        <h4>Observações da coordenação</h4>
+        <textarea class="input" id="d-note" placeholder="Anotações visíveis só para os coordenadores"></textarea>
+        <div style="margin-top:8px;text-align:right"><button class="small-btn" id="d-save-note">Salvar observação</button></div>
+      </div>
+      <div class="danger-zone"><button class="danger-btn" id="d-del">Excluir pré-inscrição</button></div>`;
+    $("d-note").value = r.observacoes || "";
+
+    body.querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => {
+      if (r.area_selecionada === b.dataset.area) unselect(r.id); else select(r.id, b.dataset.area);
+    }));
+    const sp = $("d-spec");
+    if (sp) sp.addEventListener("change", () => patch(r.id, { [SPEC_OPTS[r.area_selecionada].field]: sp.value || null }, "Atualizado", ["definiu " + SPEC_OPTS[r.area_selecionada].label.toLowerCase(), sp.value]));
+    const un = $("d-unsel"); if (un) un.addEventListener("click", () => unselect(r.id));
+    body.querySelectorAll("[data-doc]").forEach((c) => c.addEventListener("change", () => {
+      patch(r.id, { docs: { ...(r.docs || {}), [c.dataset.doc]: c.checked } }, null, [c.checked ? "marcou documento recebido" : "desmarcou documento", DOCS.find((d) => d[0] === c.dataset.doc)[1]]);
+    }));
+    $("d-save-note").addEventListener("click", () => patch(r.id, { observacoes: $("d-note").value.trim() }, "Observação salva", ["editou a observação", $("d-note").value.trim().slice(0, 120)]));
+    const del = $("d-del");
+    del.addEventListener("click", async () => {
+      if (!del.classList.contains("confirm")) { del.classList.add("confirm"); del.textContent = "Clique de novo para confirmar a exclusão"; setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Excluir pré-inscrição"; }, 4000); return; }
+      try { await Store.remove(r.id); Store.log({ acao: "excluiu a pré-inscrição", inscrito: r.nome, detalhe: "Nº " + r.numero_legendario }); rows = rows.filter((x) => x.id !== r.id); closeDrawer(); render(); toast("Pré-inscrição excluída"); }
+      catch (e) { toast("Não foi possível excluir.", true); }
+    });
+  }
+
+  /* ---------- Histórico ---------- */
+  async function openHistory() {
+    state.openId = null;
+    $("d-name").textContent = "Histórico";
+    $("d-sub").textContent = "Quem entrou no painel e quem alterou o quê, do mais recente para o mais antigo.";
+    $("d-body").innerHTML = `<input class="input" id="h-q" placeholder="Filtrar por coordenador ou inscrito" style="margin-bottom:14px"><div id="h-list"><div class="p-sub">Carregando…</div></div>`;
+    $("drawer").classList.add("show"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false");
+    let list = [];
+    try { list = await Store.history(); } catch (e) { $("h-list").innerHTML = '<div class="p-sub">Não foi possível carregar o histórico.</div>'; return; }
+    const draw = () => {
+      const q = $("h-q").value.toLowerCase();
+      const l = list.filter((h) => !q || [h.quem, h.inscrito, h.acao, h.detalhe].join(" ").toLowerCase().includes(q));
+      $("h-list").innerHTML = l.length ? l.map((h) => `<div class="h-row"><div class="h-time">${fmtDT(h.created_at)}</div>
+        <div><b>${esc(h.quem)}</b> ${esc(h.acao)}${h.inscrito ? ` <b>${esc(h.inscrito)}</b>` : ""}${h.detalhe ? `<div class="p-sub">${esc(h.detalhe)}</div>` : ""}</div></div>`).join("")
+        : '<div class="p-sub">Nada registrado ainda.</div>';
+    };
+    $("h-q").addEventListener("input", draw);
+    draw();
+  }
+  $("hist-btn").addEventListener("click", openHistory);
+
+  /* ---------- Exportar CSV (abre no Excel / Google Planilhas) ---------- */
+  $("export").addEventListener("click", () => {
+    const cols = [
+      ["Nome", (r) => r.nome], ["Nº Legendário", (r) => r.numero_legendario], ["WhatsApp", (r) => r.whatsapp],
+      ["Nascimento", (r) => fmtDate(r.nascimento)], ["Idade", (r) => age(r.nascimento)],
+      ["1ª opção", (r) => areaName(r.area_1)], ["2ª opção", (r) => areaName(r.area_2)],
+      ["Título ministerial (DOC)", (r) => r.titulo_ministerial || ""], ["Área na saúde (Hakunas)", (r) => r.area_saude || ""],
+      ["Situação", (r) => (r.status === "selecionado" ? "Selecionado" : "Aguardando")],
+      ["Área selecionada", (r) => (r.area_selecionada ? areaName(r.area_selecionada) : "")],
+      ["Selecionado por", (r) => r.selecionado_por || ""],
+      ["Já serviu", (r) => TOPS_LABEL[r.tops_servidos] || ""],
+      ["Áreas em que já serviu", (r) => histText(r.historico_areas)],
+      ["Training Day", (r) => (r.train_day ? "Sim" : "Não")], ["Top Service Global", (r) => (r.top_service_global ? "Sim" : "Não")],
+      ["Levando participante", (r) => (r.levando_participante ? "Sim" : "Não")], ["Participantes", (r) => (r.participantes || []).join("; ")],
+      ["Igreja que frequenta", (r) => r.igreja], ["Pastor", (r) => r.pastor], ["Tel. pastor", (r) => r.telefone_pastor || ""], ["Esposa/Mãe", (r) => r.esposa_ou_mae], ["Tel. esposa/mãe", (r) => r.telefone_esposa_ou_mae || ""],
+      ["Cert. Training Day recebido", (r) => ((r.docs || {}).train_day ? "Sim" : "")], ["Cert. TSG recebido", (r) => ((r.docs || {}).tsg ? "Sim" : "")],
+      ["Áudio pastor recebido", (r) => ((r.docs || {}).audio_pastor ? "Sim" : "")], ["Áudio esposa recebido", (r) => ((r.docs || {}).audio_esposa ? "Sim" : "")], ["Exames válidos recebidos", (r) => ((r.docs || {}).exames ? "Sim" : "")],
+      ["Observações", (r) => r.observacoes || ""], ["Inscrito em", (r) => fmtDT(r.created_at)]
+    ];
+    const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const csv = [cols.map((c) => cell(c[0])).join(";"), ...filtered().map((r) => cols.map((c) => cell(c[1](r))).join(";"))].join("\r\n");
+    Store.log({ acao: "exportou a planilha", detalhe: state.area ? "Área: " + areaName(state.area) : "Todos" });
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `pre-inscricoes-servos${state.area ? "-" + state.area : ""}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
