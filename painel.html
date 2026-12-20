@@ -192,6 +192,23 @@
   .danger-btn { background: none; border: 1px solid rgba(255,90,79,.4); color: #ff8a80; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
   .danger-btn.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
 
+  /* Inscrições abertas/encerradas */
+  .reg-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .reg-btn.open .dot { background: var(--ok); }
+  .reg-btn.closed { border-color: rgba(255,90,79,.5); color: #ff8a80; }
+  .reg-btn.closed .dot { background: var(--danger); }
+  .cfg-status { border: 1px solid var(--line-2); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+  .cfg-status.open { border-color: rgba(62,194,122,.45); }
+  .cfg-status.closed { border-color: rgba(255,90,79,.45); }
+  .cfg-status b { font-family: var(--display); font-weight: 800; font-size: 24px; text-transform: uppercase; letter-spacing: .03em; }
+  .cfg-status.open b { color: var(--ok); }
+  .cfg-status.closed b { color: #ff8a80; }
+  .cfg-field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13.5px; color: var(--muted); }
+  .cfg-field .input { font-size: 15px; padding: 10px 12px; }
+  .cfg-check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--muted); margin: -4px 0 12px; }
+  .cfg-check input { width: 17px; height: 17px; accent-color: var(--orange); }
+  .cfg-note { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }
+
   .h-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .h-time { color: var(--dim); font-size: 12.5px; font-variant-numeric: tabular-nums; padding-top: 2px; }
   .toast-box { position: fixed; bottom: 18px; right: 18px; z-index: 60; display: grid; gap: 8px; }
@@ -261,6 +278,7 @@
       <span class="live" id="live"><i></i>Ao vivo</span>
       <span class="who" id="who"></span>
       <select class="area-sel" id="my-area" title="Sua área (troque se coordenar outra)"></select>
+      <button class="small-btn reg-btn" id="reg-btn" title="Abrir ou encerrar as inscrições, prazo, nome do evento e próximo TOP"><i class="dot"></i><span id="reg-label" class="hide-sm">Inscrições</span></button>
       <button class="small-btn" id="hist-btn" title="Quem entrou e quem alterou o quê">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="hide-sm">Histórico</span></button>
       <button class="small-btn" id="logout" title="Sair">
@@ -439,6 +457,7 @@
       $("seed").addEventListener("click", () => { Store.seedDemo(); reload(); });
       $("clear").addEventListener("click", () => { Store.clearDemo(); reload(); });
     }
+    loadCfg().catch((e) => console.warn(e));
     await reload();
     if (Store.mode === "demo" && rows.length < 3) { Store.seedDemo(); await reload(); } // o teste já abre com gente inscrita
     Store.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
@@ -797,6 +816,124 @@
   }
   $("hist-btn").addEventListener("click", openHistory);
 
+  /* ---------- Inscrições: abrir/encerrar, prazo, evento e zerar para o próximo TOP ---------- */
+  let evCfg = null;
+  const TZ = "America/Boa_Vista"; // Roraima: UTC-4 o ano todo
+  const fmtPrazo = (p) => new Date(p).toLocaleString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+  const toLocalInput = (p) => (p ? new Date(new Date(p).getTime() - 4 * 3600e3).toISOString().slice(0, 16) : "");
+  const fromLocalInput = (v) => (v ? new Date(v + ":59-04:00").toISOString() : null);
+  async function loadCfg() {
+    evCfg = await Store.config();
+    if (evCfg.evento_nome) { CFG.EVENTO_NOME = evCfg.evento_nome; $("ev-line").textContent = evCfg.evento_nome; }
+    paintRegBtn();
+    return evCfg;
+  }
+  function paintRegBtn() {
+    if (!evCfg) return;
+    const open = Store.isOpen(evCfg);
+    $("reg-btn").classList.toggle("open", open);
+    $("reg-btn").classList.toggle("closed", !open);
+    $("reg-label").textContent = open ? "Inscrições abertas" : "Inscrições encerradas";
+  }
+  setInterval(paintRegBtn, 30e3); // vira "encerradas" sozinho quando o prazo passa
+
+  async function openSettings() {
+    state.openId = null;
+    $("d-name").textContent = "Inscrições e evento";
+    $("d-sub").textContent = "Vale para o formulário público. O banco de dados recusa inscrições fora do prazo.";
+    $("d-body").innerHTML = '<div class="p-sub">Carregando…</div>';
+    $("drawer").classList.add("show"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false");
+    try { await loadCfg(); } catch (e) { $("d-body").innerHTML = '<div class="p-sub">Não foi possível carregar a configuração.</div>'; return; }
+    drawSettings();
+  }
+  function drawSettings() {
+    const c = evCfg, open = Store.isOpen(c);
+    const expired = c.inscricoes_abertas !== false && c.prazo && new Date() > new Date(c.prazo);
+    const statusTxt = open
+      ? (c.prazo ? `Fecham sozinhas em <b style="font-size:inherit;color:var(--text)">${esc(fmtPrazo(c.prazo))}</b> (horário de Boa Vista).` : "Sem prazo: ficam abertas até alguém encerrar.")
+      : expired ? `O prazo terminou em ${esc(fmtPrazo(c.prazo))}.` : "Encerradas manualmente pela coordenação.";
+    $("d-body").innerHTML = `
+      <div class="d-sec">
+        <h4>Situação agora</h4>
+        <div class="cfg-status ${open ? "open" : "closed"}">
+          <b>${open ? "Inscrições abertas" : "Inscrições encerradas"}</b>
+          <div class="cfg-note" style="margin:0">${statusTxt}${c.atualizado_por ? `<br><span class="p-sub">Última alteração: ${esc(c.atualizado_por)} · ${fmtDT(c.atualizado_em)}</span>` : ""}</div>
+          <div>${open
+            ? '<button class="danger-btn" id="cfg-close">Encerrar inscrições agora</button>'
+            : '<button class="btn btn-primary" id="cfg-open" style="padding:10px 16px;font-size:14px">Reabrir inscrições</button>'}</div>
+        </div>
+      </div>
+      <div class="d-sec">
+        <h4>Prazo automático</h4>
+        <label class="cfg-field">Encerrar sozinho em (horário de Boa Vista)
+          <input class="input" type="datetime-local" id="cfg-prazo" value="${esc(toLocalInput(c.prazo))}"></label>
+        <label class="cfg-check"><input type="checkbox" id="cfg-noprazo" ${c.prazo ? "" : "checked"}> Sem prazo (só fecha quando alguém encerrar)</label>
+      </div>
+      <div class="d-sec">
+        <h4>Evento</h4>
+        <label class="cfg-field">Nome do evento<input class="input" id="cfg-nome" maxlength="120" value="${esc(c.evento_nome)}"></label>
+        <label class="cfg-field">Data e local<input class="input" id="cfg-data" maxlength="120" value="${esc(c.evento_data)}"></label>
+        <button class="btn btn-primary" id="cfg-save" style="padding:10px 16px;font-size:14px">Salvar prazo e evento</button>
+      </div>
+      <div class="d-sec danger-zone">
+        <h4>Preparar o próximo TOP</h4>
+        <p class="cfg-note">Depois do evento: baixa a planilha completa, guarda uma cópia de tudo no arquivo do banco e esvazia o painel (inscrições e histórico). Depois é só trocar o nome, a data e o prazo acima e reabrir.</p>
+        <div id="cfg-reset-box"><button class="danger-btn" id="cfg-reset">Zerar para o próximo TOP…</button></div>
+      </div>`;
+    const noP = $("cfg-noprazo"), pz = $("cfg-prazo");
+    pz.disabled = noP.checked;
+    noP.addEventListener("change", () => { pz.disabled = noP.checked; if (!noP.checked && !pz.value) pz.focus(); });
+    $("cfg-close") && $("cfg-close").addEventListener("click", () => saveCfg({ inscricoes_abertas: false }, "Inscrições encerradas.", "encerrou as inscrições"));
+    $("cfg-open") && $("cfg-open").addEventListener("click", () => {
+      const patch = { inscricoes_abertas: true };
+      let msg = "Inscrições reabertas.";
+      if (expired) { patch.prazo = null; msg = "Inscrições reabertas sem prazo. Se quiser, defina uma nova data em Prazo automático."; }
+      saveCfg(patch, msg, "reabriu as inscrições");
+    });
+    $("cfg-save").addEventListener("click", () => {
+      const nome = $("cfg-nome").value.trim(), data = $("cfg-data").value.trim();
+      if (!nome) { toast("Digite o nome do evento.", true); return; }
+      if (!noP.checked && !pz.value) { toast("Escolha a data do prazo ou marque Sem prazo.", true); return; }
+      const prazo = noP.checked ? null : fromLocalInput(pz.value);
+      saveCfg({ evento_nome: nome, evento_data: data, prazo }, "Prazo e evento salvos.", "alterou prazo/evento",
+        `${nome} · ${prazo ? "prazo " + fmtPrazo(prazo) : "sem prazo"}`);
+    });
+    $("cfg-reset").addEventListener("click", resetFlow);
+  }
+  async function saveCfg(patch, msg, logText, detail) {
+    try {
+      evCfg = { ...evCfg, ...(await Store.saveConfig(patch)) };
+      if (evCfg.evento_nome) { CFG.EVENTO_NOME = evCfg.evento_nome; $("ev-line").textContent = evCfg.evento_nome; }
+      paintRegBtn(); drawSettings(); toast(msg);
+      Store.log({ acao: logText, detalhe: detail || (Store.isOpen(evCfg) ? (evCfg.prazo ? "abertas até " + fmtPrazo(evCfg.prazo) : "abertas sem prazo") : "encerradas") });
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Confira a internet e tente de novo.", true); }
+  }
+  async function resetFlow() {
+    const box = $("cfg-reset-box");
+    box.innerHTML = '<div class="p-sub">Gerando a planilha completa…</div>';
+    if (rows.length && !(await doExport("completa"))) {
+      box.innerHTML = '<p class="cfg-note">Não consegui baixar a planilha, então nada foi apagado. Confira a internet e tente de novo.</p><button class="danger-btn" id="cfg-reset">Tentar de novo…</button>';
+      $("cfg-reset").addEventListener("click", resetFlow);
+      return;
+    }
+    box.innerHTML = `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
+      Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco).
+      Para confirmar, digite <b>ZERAR</b>:</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" id="cfg-zerar" autocomplete="off" style="max-width:160px;font-size:15px;padding:9px 12px" placeholder="ZERAR">
+      <button class="danger-btn confirm" id="cfg-zerar-ok">Zerar agora</button><button class="small-btn" id="cfg-zerar-no">Cancelar</button></div>`;
+    $("cfg-zerar-no").addEventListener("click", drawSettings);
+    $("cfg-zerar-ok").addEventListener("click", async () => {
+      if ($("cfg-zerar").value.trim().toUpperCase() !== "ZERAR") { toast("Digite ZERAR para confirmar.", true); return; }
+      $("cfg-zerar-ok").disabled = true;
+      try {
+        const n = await Store.resetForNextTop();
+        toast(`Painel zerado. ${n} ${n === 1 ? "inscrição guardada" : "inscrições guardadas"} no arquivo.`);
+        await reload(); drawSettings();
+      } catch (e) { console.error(e); toast("Não foi possível zerar. Nada foi apagado.", true); $("cfg-zerar-ok").disabled = false; }
+    });
+  }
+  $("reg-btn").addEventListener("click", openSettings);
+
   /* ---------- Baixar planilha Excel (.xlsx) ---------- */
   let xlsxP = null;
   function loadXLSX() {
@@ -899,7 +1036,7 @@
   async function doExport(kind) {
     $("exp-menu").hidden = true;
     let X;
-    try { X = await loadXLSX(); } catch (e) { toast("Não foi possível gerar a planilha. Confira a internet e tente de novo.", true); return; }
+    try { X = await loadXLSX(); } catch (e) { toast("Não foi possível gerar a planilha. Confira a internet e tente de novo.", true); return false; }
     const wb = X.utils.book_new();
     const pend = rows.filter((r) => !isSelected(r)).sort(byName);
     const teamOf = (a) => rows.filter((r) => isSelected(r) && r.area_selecionada === a).sort(byName);
@@ -930,6 +1067,7 @@
     }
     X.writeFile(wb, `servos-top-${fname}-${new Date().toISOString().slice(0, 10)}.xlsx`);
     Store.log({ acao: "baixou a planilha", detalhe: detail });
+    return true;
   }
   $("export").addEventListener("click", (e) => { e.stopPropagation(); $("exp-menu").hidden = !$("exp-menu").hidden; });
   $("exp-menu").addEventListener("click", (e) => { const b = e.target.closest("button[data-exp]"); if (b && !b.disabled) doExport(b.dataset.exp); });
