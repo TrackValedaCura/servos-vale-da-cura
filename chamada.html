@@ -65,9 +65,9 @@
   <div class="eyebrow kicker">Chamada dos servos</div>
   <h1 class="display">Santificação</h1>
   <p class="sub">TOP 2034 · <span>Legendários</span></p>
-  <p class="lead">Ao final da reunião, confirme a sua presença com o seu nome completo e o seu número de legendário.</p>
+  <p class="lead">Participou da reunião de santificação de hoje? Confirme a sua presença com o seu nome completo e o seu número de legendário.</p>
 
-  <div class="state" id="state"><i></i><span id="state-text">Verificando a chamada…</span></div>
+  <div class="state" id="state"><i></i><span id="state-text">Verificando…</span></div>
 
   <form class="card" id="f" novalidate>
     <div class="field">
@@ -101,24 +101,34 @@
   const ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>';
 
   const fmtDia = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-  let aberta = false;
+  const fmtSemana = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+  // Cada dia tem o seu próprio link: chamada.html?c=CODIGO
+  const codigo = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
   async function checkStatus() {
+    if (!codigo) return invalido();
     try {
-      const s = await Store.chamadaStatus();
-      aberta = !!s.aberta;
-      $("state").classList.toggle("open", aberta);
-      $("state-text").textContent = aberta
-        ? `Chamada aberta · ${s.dia}º dia${s.data ? " · " + fmtDia(s.data) : ""}`
-        : s.inscricoes_abertas ? "Disponível após o fim das pré-inscrições" : "Chamada fechada no momento";
+      const s = await Store.chamadaStatus(codigo);
+      if (!s.valido) return invalido();
+      const ok = s.hoje && !s.inscricoes_abertas;
+      $("state").classList.toggle("open", ok);
+      $("state-text").textContent = ok ? `Presença liberada · ${s.dia}º dia · ${fmtDia(s.data)}`
+        : s.inscricoes_abertas ? "Disponível após o fim das pré-inscrições"
+        : s.passou ? `Link do ${s.dia}º dia (${fmtDia(s.data)}) · encerrado`
+        : `Link do ${s.dia}º dia · abre em ${fmtSemana(s.data)}`;
     } catch (e) {
       $("state-text").textContent = "Sem conexão. Verifique a internet.";
     }
   }
+  function invalido() {
+    $("state").classList.remove("open");
+    $("state-text").textContent = "Link incompleto";
+    show("warn", "Link inválido", "Use o link do dia", ["Abra o link de presença que a coordenação mandou no chat da reunião de hoje. Cada dia de santificação tem um link diferente."], true);
+  }
   checkStatus();
-  setInterval(() => { if (!document.hidden) checkStatus(); }, 20000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkStatus(); });
+  setInterval(() => { if (!document.hidden && codigo) checkStatus(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && codigo) checkStatus(); });
 
-  function show(kind, eyebrow, title, lines) {
+  function show(kind, eyebrow, title, lines, semBotao) {
     out.innerHTML = "";
     const box = document.createElement("div");
     box.className = "result " + kind;
@@ -135,7 +145,7 @@
       if (kind === "ok") { nome.value = ""; numero.value = ""; }
       nome.focus();
     });
-    box.appendChild(again);
+    if (!semBotao) box.appendChild(again);
     out.appendChild(box);
     f.hidden = true;
     box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -149,7 +159,7 @@
     if (!num.replace(/\D/g, "")) return fail("Digite o seu número de legendário.");
     go.disabled = true; go.innerHTML = '<span class="spinner"></span> Confirmando';
     try {
-      const r = await Store.registrarPresenca(num, n);
+      const r = await Store.registrarPresenca(codigo, num, n);
       const area = r.area && AREA_BY_ID[r.area] ? AREA_BY_ID[r.area].nome : "";
       const dia = r.dia ? `${r.dia}º dia de santificação${r.total ? " de " + r.total : ""}` : "Santificação";
       if (r.status === "ok" || r.status === "ja_registrada") {
@@ -160,9 +170,11 @@
         checkStatus();
       } else if (r.status === "inscricoes_abertas") {
         show("warn", "Ainda não disponível", "Em breve", ["A chamada da santificação só começa depois que as pré-inscrições forem encerradas. Aguarde as orientações da coordenação."]);
-      } else if (r.status === "fechada") {
-        aberta = false; checkStatus();
-        show("warn", "Chamada fechada", "Chamada fechada", ["A chamada só aceita presença enquanto a coordenação estiver com ela aberta, ao final da reunião. Se você participou e não conseguiu marcar, fale com o coordenador da sua área."]);
+      } else if (r.status === "fora_do_dia") {
+        checkStatus();
+        show("warn", "Link de outro dia", "Este link não é de hoje", [`Este link é da santificação de ${r.data ? fmtSemana(r.data) : "outro dia"}. Use o link que a coordenação mandou no chat da reunião de hoje. Se você participou e não conseguiu marcar, fale com o coordenador da sua área.`]);
+      } else if (r.status === "link_invalido") {
+        invalido();
       } else if (r.status === "nao_selecionado") {
         show("warn", "Atenção", "Ainda não selecionado", ["Encontramos a sua pré-inscrição, mas você ainda não foi selecionado para uma equipe. Fale com a coordenação."]);
       } else {
