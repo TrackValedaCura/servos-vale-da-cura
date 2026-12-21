@@ -236,16 +236,16 @@
     },
 
     /* Chamada da santificação (página pública chamada.html) */
-    async chamadaStatus() {
+    async chamadaStatus(codigo) {
       if (!sb) throw erroDeRede();
-      const { data, error } = await comPrazo(sb.rpc("chamada_status"), 15000);
+      const { data, error } = await comPrazo(sb.rpc("chamada_status", { p_codigo: codigo || "" }), 15000);
       if (error) throw ehErroDeRede(error) ? erroDeRede() : error;
-      return data || { aberta: false };
+      return data || { valido: false };
     },
-    async registrarPresenca(numero, nome) {
+    async registrarPresenca(codigo, numero, nome) {
       if (!sb) throw erroDeRede();
       for (let tentativa = 1; tentativa <= 3; tentativa++) {
-        const { data, error } = await comPrazo(sb.rpc("registrar_presenca", { p_numero: numero, p_nome: nome }), 20000);
+        const { data, error } = await comPrazo(sb.rpc("registrar_presenca", { p_codigo: codigo || "", p_numero: numero, p_nome: nome }), 20000);
         if (!error) return data || { status: "nao_encontrado" };
         if (!ehErroDeRede(error)) throw error;
         if (tentativa < 3) await new Promise((ok) => setTimeout(ok, tentativa * 2000));

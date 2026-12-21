@@ -48,7 +48,7 @@
   .small-btn.danger { border-color: rgba(255,90,79,.55); color: #ff8a80; }
   .area-sel { width: auto; max-width: 210px; background: #0d0d0c; border: 1px solid rgba(255,77,10,.5); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
 
-  /* Chamada (controle) */
+  /* Link de presença */
   .call { margin: 24px 0 16px; border: 1px solid var(--line-2); border-radius: 16px; padding: 20px; background: var(--panel); display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
   .call.open { border-color: rgba(62,194,122,.55); background: linear-gradient(160deg, rgba(62,194,122,.1), var(--panel) 60%); }
   .call h2 { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 30px; margin: 4px 0 4px; line-height: 1; }
@@ -187,7 +187,7 @@
     <div class="legend">
       <span><i style="background:var(--ok);border-color:var(--ok)"></i>Presente</span>
       <span><i style="background:var(--danger);border-color:var(--danger)"></i>Faltou</span>
-      <span><i style="border-color:rgba(62,194,122,.6)"></i>Chamada aberta, ainda não marcou</span>
+      <span><i style="border-color:rgba(62,194,122,.6)"></i>Hoje, ainda não marcou</span>
       <span><i style="opacity:.45"></i>Dia ainda não chegou</span>
       <span>Toque no quadrado para marcar ou tirar a presença.</span>
     </div>
@@ -210,6 +210,7 @@
   const $ = (id) => document.getElementById(id);
   const TZ = "America/Boa_Vista";
   const CHAMADA_URL = new URL("chamada.html", location.href).href;
+  const linkDo = (d) => CHAMADA_URL + "?c=" + encodeURIComponent(d.codigo || "");
   const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
 
@@ -240,8 +241,9 @@
   const waLink = (w) => { const d = String(w || "").replace(/\D/g, ""); return "https://wa.me/" + (d.length <= 11 ? "55" + d : d); };
 
   /* ---------- Situação de cada dia ---------- */
-  const isOpen = (d) => !!d.aberta_ate && !d.encerrada && new Date(d.aberta_ate) > new Date();
-  const isDone = (d) => !isOpen(d) && (d.encerrada || (!!d.aberta_ate && new Date(d.aberta_ate) <= new Date()) || d.data < hojeBV());
+  // A presença fica liberada o dia inteiro em cada dia de santificação (Boa Vista); falta aparece a partir do dia seguinte
+  const isOpen = (d) => d.data === hojeBV() && !inscAbertas;
+  const isDone = (d) => d.data < hojeBV();
   const openDay = () => dias.find(isOpen) || null;
   const presMap = () => { const m = new Map(); pres.forEach((p) => m.set(p.dia_id + "|" + p.inscricao_id, p)); return m; };
   const selected = () => rows.filter((r) => r.status === "selecionado" && r.area_selecionada);
@@ -293,7 +295,7 @@
     }).catch(() => {});
     await reload();
     S.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
-    setInterval(() => renderCall(), 1000);          // contagem regressiva
+    setInterval(() => { if (!document.hidden) render(); }, 60000); // vira o dia sozinho
     setInterval(() => { if (!document.hidden) reload(); }, 60000); // garante que nada fique para trás
   }
   async function reload() {
@@ -327,64 +329,44 @@
 
   function render() { renderCall(); renderDays(); renderTable(); }
 
-  /* ---------- Controle da chamada ---------- */
+  /* ---------- Link de presença ---------- */
   let callSig = "";
   function renderCall() {
-    const od = openDay();
     const hoje = hojeBV();
-    const alvo = od || dias.find((d) => d.data === hoje && !isDone(d)) || dias.find((d) => d.data >= hoje && !isDone(d)) || null;
-    const team = selected();
-    const pm = presMap();
-    const presentes = alvo ? team.filter((r) => pm.has(alvo.id + "|" + r.id)).length : 0;
-    let left = "";
-    if (od) { const s = Math.max(0, Math.round((new Date(od.aberta_ate) - Date.now()) / 1000)); left = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
-    const sig = [od && od.id, od && od.aberta_ate, alvo && alvo.id, presentes, team.length, left, dias.length].join("|");
+    const od = openDay();
+    const alvo = od || dias.find((d) => d.data >= hoje) || null;
+    const team = selected(), pm = presMap();
+    const presentes = od ? team.filter((r) => pm.has(od.id + "|" + r.id)).length : 0;
+    const sig = [od && od.id, alvo && alvo.id, presentes, team.length, inscAbertas, hoje].join("|");
     if (sig === callSig) return;
     callSig = sig;
-    if (od && left === "0:00") setTimeout(reload, 1500);
     const n = alvo ? dias.indexOf(alvo) + 1 : 0;
     const box = $("call");
     box.classList.toggle("open", !!od);
-    const aviso = inscAbertas ? `<p style="margin-top:10px;color:var(--orange-2)"><b>As pré-inscrições ainda estão abertas.</b> A chamada só aceita presença depois que elas forem encerradas (no botão Inscrições do painel, ou no prazo).</p>` : "";
-    const link = aviso + `<div class="linkbox"><code>${esc(CHAMADA_URL)}</code><button class="small-btn" id="copy">Copiar link da chamada</button><a class="small-btn" href="chamada.html" target="_blank" rel="noopener">Abrir</a></div>`;
+    const aviso = inscAbertas ? `<p style="margin-top:10px;color:var(--orange-2)"><b>As pré-inscrições ainda estão abertas.</b> O link só aceita presença depois que elas forem encerradas (no prazo ou no botão Inscrições do painel).</p>` : "";
+    const link = aviso + (alvo ? `<div class="linkbox"><code>${esc(linkDo(alvo))}</code><button class="small-btn pri" id="copy">Copiar link do ${n}º dia</button><a class="small-btn" href="${esc(linkDo(alvo))}" target="_blank" rel="noopener">Abrir</a></div>` : "");
     if (od) {
-      box.innerHTML = `<div><div class="eyebrow">${n}º dia · ${esc(fmtDia(od.data))}</div><h2>Chamada aberta · ${left}</h2>
-        <p><b style="color:var(--text)">${presentes}</b> de ${team.length} servos já confirmaram. Fecha sozinha às ${fmtHora(od.aberta_ate)}.</p>${link}</div>
-        <div class="acts"><button class="small-btn" id="plus">+10 min</button><button class="small-btn danger" id="close">Encerrar chamada</button></div>`;
-      $("plus").onclick = () => saveDay(od, { aberta_ate: new Date(Math.max(Date.now(), new Date(od.aberta_ate)) + 10 * 60e3).toISOString() }, "Chamada prorrogada em 10 minutos.");
-      $("close").onclick = () => closeDay(od);
+      box.innerHTML = `<div><div class="eyebrow">Hoje · ${n}º dia · ${esc(fmtDia(od.data))}</div><h2>Presença liberada</h2>
+        <p><b style="color:var(--text)">${presentes}</b> de ${team.length} servos já marcaram presença hoje. Mande o link de hoje no chat do Google Meet. Ele só vale hoje, até 23h59 (Boa Vista).</p>${link}</div><div></div>`;
     } else if (alvo) {
-      box.innerHTML = `<div><div class="eyebrow">Próxima chamada · ${n}º dia</div><h2>${esc(fmtDia(alvo.data))}</h2>
-        <p>Ao final da reunião, abra a chamada e mande o link no grupo. Só quem foi <b style="color:var(--text)">selecionado</b> consegue marcar presença.</p>${link}</div>
-        <div class="acts"><select class="input" id="dur"><option value="15">por 15 min</option><option value="30" selected>por 30 min</option><option value="60">por 1 hora</option></select>
-        <button class="small-btn pri" id="open" style="padding:10px 16px">Abrir chamada do ${n}º dia</button></div>`;
-      $("open").onclick = () => openCall(alvo, +$("dur").value);
+      box.innerHTML = `<div><div class="eyebrow">Próxima santificação · ${n}º dia</div><h2>${esc(fmtDia(alvo.data))}</h2>
+        <p>Cada dia tem um link com código próprio, que só marca presença naquele dia. Mande no chat do Google Meet durante a reunião. Só quem foi <b style="color:var(--text)">selecionado</b> consegue marcar.</p>${link}</div><div></div>`;
     } else {
-      box.innerHTML = `<div><div class="eyebrow">Chamada</div><h2>Nenhum dia pendente</h2><p>Todos os dias já foram concluídos. Para mudar as datas, use os cartões abaixo.</p>${link}</div><div></div>`;
+      box.innerHTML = `<div><div class="eyebrow">Santificação</div><h2>Todos os dias concluídos</h2><p>Para mudar as datas, use os cartões abaixo.</p>${link}</div><div></div>`;
     }
-    $("copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(CHAMADA_URL); toast("Link da chamada copiado. É só colar no grupo."); }
-      catch { prompt("Copie o link da chamada:", CHAMADA_URL); }
-    };
+    if (alvo) $("copy").onclick = () => copiar(linkDo(alvo));
+  }
+  async function copiar(url) {
+    try { await navigator.clipboard.writeText(url); toast("Link copiado. É só colar no chat do Meet."); }
+    catch { prompt("Copie o link de presença:", url); }
   }
   async function saveDay(d, patch, msg, logText) {
     try {
       const row = await S.salvarDia(d.id, patch);
-      upsert(dias, row); render();
+      upsert(dias, row); dias.sort((a, b) => a.data.localeCompare(b.data)); render();
       if (msg) toast(msg);
       if (logText) Store.log({ acao: logText, detalhe: "Santificação " + fmtCurto(row.data) });
-    } catch (e) { console.error(e); toast("Não foi possível salvar. Verifique a internet.", true); }
-  }
-  async function openCall(d, min) {
-    if (inscAbertas && !confirm("As pré-inscrições ainda estão abertas, então a chamada NÃO vai aceitar presença até elas serem encerradas. Abrir mesmo assim?")) return;
-    const others = dias.filter((x) => x.id !== d.id && isOpen(x));
-    for (const o of others) await saveDay(o, { aberta_ate: new Date().toISOString() });
-    await saveDay(d, { aberta_em: new Date().toISOString(), aberta_ate: new Date(Date.now() + min * 60e3).toISOString(), encerrada: false },
-      "Chamada aberta. Mande o link no grupo!", "abriu a chamada");
-  }
-  function closeDay(d) {
-    if (!confirm("Encerrar a chamada agora? Quem não marcou presença fica com falta neste dia (você ainda pode marcar à mão).")) return;
-    saveDay(d, { aberta_ate: new Date().toISOString(), encerrada: true }, "Chamada encerrada.", "encerrou a chamada");
+    } catch (e) { console.error(e); toast(e && e.code === "23505" ? "Já existe um dia com essa data." : "Não foi possível salvar. Verifique a internet.", true); }
   }
 
   /* ---------- Dias ---------- */
@@ -394,12 +376,13 @@
     $("days").innerHTML = dias.map((d, i) => {
       const open = isOpen(d), done = isDone(d);
       const n = team.filter((r) => pm.has(d.id + "|" + r.id)).length;
-      const st = open ? '<span style="color:var(--ok);font-weight:700">Chamada aberta</span>' : done ? `<b>${n}</b> presentes · <b style="color:#ff8a80">${team.length - n}</b> faltas` : "Aguardando o dia";
+      const st = open ? `<span style="color:var(--ok);font-weight:700">Hoje · ${n} presentes</span>` : done ? `<b>${n}</b> presentes · <b style="color:#ff8a80">${team.length - n}</b> faltas` : "Aguardando o dia";
       return `<div class="day ${open ? "open" : done ? "done" : ""}" data-id="${d.id}">
         <div class="dn">${i + 1}º dia</div><div class="dd">${esc(fmtDia(d.data))}</div><div class="ds">${st}</div>
+        <div class="ds">Código <b style="font-family:var(--display);letter-spacing:.12em;color:var(--orange-2)">${esc(d.codigo || "")}</b></div>
         <div class="row">
-          ${open ? "" : `<button class="small-btn" data-act="open">${done ? "Reabrir chamada" : "Abrir chamada"}</button>`}
-          ${done && !open ? "" : ""}
+          <button class="small-btn${open ? " pri" : ""}" data-act="copy" title="Copiar o link de presença deste dia">Copiar link</button>
+          <button class="small-btn" data-act="code" title="Gerar outro código (o link antigo deste dia para de funcionar)">Novo código</button>
           <button class="small-btn" data-act="date" title="Mudar a data">Data</button>
           <button class="small-btn danger" data-act="del" title="Excluir este dia">Excluir</button>
         </div></div>`;
@@ -417,7 +400,12 @@
     }
     const b = e.target.closest("button[data-act]"); if (!b) return;
     const d = dias.find((x) => String(x.id) === b.closest(".day").dataset.id); if (!d) return;
-    if (b.dataset.act === "open") openCall(d, 30);
+    if (b.dataset.act === "copy") copiar(linkDo(d));
+    if (b.dataset.act === "code") {
+      if (!confirm(`Gerar um novo código para o dia ${fmtCurto(d.data)}? O link antigo deste dia para de funcionar.`)) return;
+      const c = Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+      saveDay(d, { codigo: c }, "Novo código gerado. Copie o link de novo.", "trocou o código da santificação");
+    }
     if (b.dataset.act === "date") {
       const v = askDate("Nova data deste dia (dd/mm/aaaa):", d.data);
       if (v && v !== d.data) saveDay(d, { data: v }, "Data alterada.", "mudou a data da santificação");
@@ -483,7 +471,7 @@
         const open = isOpen(d), done = isDone(d);
         if (p) return `<td class="c"><button class="cell p${p.origem === "coordenador" ? " man" : ""}" data-d="${d.id}" data-r="${esc(r.id)}" title="Presente · ${fmtHora(p.created_at)}${p.origem === "coordenador" ? " · marcado por " + esc(p.marcado_por || "coordenador") : ""}">${ICON_OK}</button></td>`;
         if (done) return `<td class="c"><button class="cell f" data-d="${d.id}" data-r="${esc(r.id)}" title="Faltou. Toque para marcar presença.">${ICON_X}</button></td>`;
-        if (open) return `<td class="c"><button class="cell w" data-d="${d.id}" data-r="${esc(r.id)}" title="Chamada aberta. Ainda não marcou.">?</button></td>`;
+        if (open) return `<td class="c"><button class="cell w" data-d="${d.id}" data-r="${esc(r.id)}" title="Hoje. Ainda não marcou presença.">?</button></td>`;
         return `<td class="c"><span class="cell fut" title="Dia ainda não chegou">–</span></td>`;
       }).join("");
       const badge = s.inapto ? '<span class="badge in">Inapto</span>' : s.faltas > 0 ? '<span class="badge at">1 falta</span>' : '<span class="badge ok">Apto</span>';
