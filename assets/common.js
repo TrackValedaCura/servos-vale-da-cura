@@ -235,6 +235,67 @@
       return r.status === "selecionado" && r.area_selecionada ? { status: "selecionado", area: r.area_selecionada } : { status: "aguardando" };
     },
 
+    /* Chamada da santificação (página pública chamada.html) */
+    async chamadaStatus() {
+      if (!sb) throw erroDeRede();
+      const { data, error } = await comPrazo(sb.rpc("chamada_status"), 15000);
+      if (error) throw ehErroDeRede(error) ? erroDeRede() : error;
+      return data || { aberta: false };
+    },
+    async registrarPresenca(numero, nome) {
+      if (!sb) throw erroDeRede();
+      for (let tentativa = 1; tentativa <= 3; tentativa++) {
+        const { data, error } = await comPrazo(sb.rpc("registrar_presenca", { p_numero: numero, p_nome: nome }), 20000);
+        if (!error) return data || { status: "nao_encontrado" };
+        if (!ehErroDeRede(error)) throw error;
+        if (tentativa < 3) await new Promise((ok) => setTimeout(ok, tentativa * 2000));
+      }
+      throw erroDeRede();
+    },
+
+    /* Santificação no painel (só coordenadores) */
+    santificacao: {
+      async dias() {
+        const { data, error } = await sb.from("santificacao_dias").select("*").order("data");
+        if (error) throw error;
+        return data || [];
+      },
+      async presencas() {
+        const { data, error } = await sb.from("santificacao_presencas").select("*");
+        if (error) throw error;
+        return data || [];
+      },
+      async salvarDia(id, patch) {
+        const q = id ? sb.from("santificacao_dias").update(patch).eq("id", id) : sb.from("santificacao_dias").insert(patch);
+        const { data, error } = await q.select().single();
+        if (error) throw error;
+        return data;
+      },
+      async excluirDia(id) {
+        const { error } = await sb.from("santificacao_dias").delete().eq("id", id);
+        if (error) throw error;
+      },
+      async marcar(diaId, inscricaoId, quem) {
+        const { data, error } = await sb.from("santificacao_presencas")
+          .upsert({ dia_id: diaId, inscricao_id: inscricaoId, origem: "coordenador", marcado_por: quem }, { onConflict: "dia_id,inscricao_id", ignoreDuplicates: true })
+          .select();
+        if (error) throw error;
+        return data;
+      },
+      async desmarcar(diaId, inscricaoId) {
+        const { error } = await sb.from("santificacao_presencas").delete().eq("dia_id", diaId).eq("inscricao_id", inscricaoId);
+        if (error) throw error;
+      },
+      subscribe(cb, onStatus) {
+        const ch = sb.channel("santificacao-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "santificacao_presencas" }, (p) => cb("presenca", p.eventType, p.eventType === "DELETE" ? p.old : p.new))
+          .on("postgres_changes", { event: "*", schema: "public", table: "santificacao_dias" }, (p) => cb("dia", p.eventType, p.eventType === "DELETE" ? p.old : p.new))
+          .on("postgres_changes", { event: "*", schema: "public", table: TABLE }, (p) => cb("inscricao", p.eventType, p.eventType === "DELETE" ? p.old : p.new))
+          .subscribe((status) => onStatus && onStatus(status === "SUBSCRIBED"));
+        return () => sb.removeChannel(ch);
+      }
+    },
+
     async list() {
       if (sb) {
         const { data, error } = await sb.from(TABLE).select("*").order("created_at", { ascending: false });
@@ -401,6 +462,8 @@
     Store.auth.signIn = falha;
     Store.consultar = falha;
     Store.loadInternalAreas = async () => [];
+    Store.chamadaStatus = falha;
+    Store.registrarPresenca = falha;
   }
 
   window.LGND = { CFG, AREAS, AREA_BY_ID, ICONS, iconSvg, TOPS_LABEL, esc, wireLogos, Store };
