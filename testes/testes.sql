@@ -11,7 +11,7 @@ grant execute on all functions in schema public to anon, authenticated;
 insert into inscricoes (nome,numero_legendario,whatsapp,nascimento,area_1,area_2,tops_servidos,train_day,top_service_global,igreja,pastor,esposa_ou_mae,telefone_pastor,telefone_esposa_ou_mae,cpf,status,area_selecionada,docs)
 values ('José Teste','111','95900000001','1980-01-01','adm','doc','nunca',true,true,'i','p','e','95900000002','95900000003','52998224725','selecionado','adm','{"train_day":true,"tsg":true,"audio_pastor":true,"audio_esposa":true}'),
 ('Não Selecionado','222','95900000011','1990-01-01','adm','doc','nunca',true,true,'i','p','e','95900000012','95900000013','11144477735','pendente',null,'{}');
-insert into acessos (nome,numero,doc_hash,pode) values ('Geral','1',extensions.crypt('01011970',extensions.gen_salt('bf',4)),array['santificacao','triagem','decide','controle','cronograma','acessos']);
+insert into acessos (nome,numero,doc_hash,pode) values ('Geral','1',extensions.crypt('01011970',extensions.gen_salt('bf',4)),array['selecao','santificacao','triagem','decide','controle','cronograma','acessos']);
 select quem('{"email":"painel@coordenacao-top.app","session_id":"s1"}');
 set role authenticated;
 select t('senha única não abre triagem', nega('select triagem_lista()'));
@@ -19,8 +19,8 @@ select t('senha única não abre controle', nega('select controle_lista()'));
 select t('senha única não lê tabelas', nega('select * from pessoas') and nega('select * from exames') and nega('select * from acessos') and nega('select * from privado.sessoes'));
 select t('coordenador vê o que falta', (falta_selecionados()::text like '%"ergo" : "falta"%'));
 select t('coordenador não autoriza gente', nega($$select acesso_salvar(null,'x',null,'5','52998224725','{triagem}')$$));
-select t('documento errado não abre', abrir_area('acessos','1','02011970')->>'status'='nao_autorizado');
-select t('certo abre', abrir_area('acessos','1','01/01/1970')->>'status'='ok');
+select t('documento errado não abre', entrar('1','02011970')->>'status'='nao_autorizado');
+select t('certo abre', entrar('1','01/01/1970')->>'status'='ok');
 select t('cadastra Hakuna por CPF', acesso_salvar(null,'Hakuna',null,'2','529.982.247-25','{triagem,decide}')->>'status'='ok');
 select t('cadastra ADM por e-mail', acesso_salvar(null,'Adm','ADM@x.com',null,null,'{controle}')->>'status'='ok');
 select t('repetido avisa', acesso_salvar(null,'Adm','adm@x.com',null,null,'{controle}')->>'status'='ja_existe');
@@ -36,12 +36,11 @@ with u as (update cronograma set atividade='x' returning 1) select t('coordenado
 select t('coordenador não cria atividade', nega($$insert into cronograma (dia,atividade) values (0,'z')$$));
 select t('coordenador não cronometra', nega($$insert into cronograma_marcas (atividade_id,equipe,inicio) values ('00000000-0000-0000-0000-000000000001','1',1)$$));
 select t('coordenador não abre santificação nem zera', (select count(*)=0 from santificacao_dias) and nega($$select zerar_para_proximo_top('ZERAR')$$));
-select t('Hakuna não abre ADM', abrir_area('controle','2','52998224725')->>'status'='nao_autorizado');
-select t('Hakuna não abre santificação', abrir_area('santificacao','2','52998224725')->>'status'='nao_autorizado');
-select t('Hakuna abre triagem', abrir_area('triagem','2','52998224725')->>'status'='ok');
+select t('Hakuna abre triagem', entrar('2','52998224725')->>'status'='ok');
 reset role; update acessos set doc2_hash=extensions.crypt('03041985',extensions.gen_salt('bf',4)) where numero='2'; set role authenticated;
-select t('vale o CPF ou o nascimento', abrir_area('triagem','2','03/04/1985')->>'status'='ok' and abrir_area('triagem','2','52998224725')->>'status'='ok');
+select t('vale o CPF ou o nascimento', entrar('2','03/04/1985')->>'status'='ok' and entrar('2','52998224725')->>'status'='ok');
 select t('Hakuna lê triagem', triagem_lista()::text like '%José Teste%' and triagem_lista()::text not like '%Não Selecionado%');
+select t('Hakuna não abre santificação nem zera', nega($$select zerar_para_proximo_top('ZERAR')$$) and (meu_acesso()->'pode')::text not like '%santifica%');
 select t('Hakuna não vê controle nem autorizados', nega('select controle_lista()') and nega('select acessos_lista()'));
 select quem('{"email":"adm@x.com","session_id":"s3"}');
 select t('ADM vê controle', controle_lista()::text like '%José Teste%');
@@ -55,15 +54,20 @@ with u as (update cronograma set atividade='x' returning 1) select t('ADM não e
 select t('ADM importa planilha', controle_planilha('[{"nome":"Pedro Novo","cpf":"111.444.777-35","nascimento":"1991-05-20","termo":true},{"nome":"José Teste","cpf":"52998224725","termo":true},{"nome":"Sem Cpf Silva","termo":true}]')::text='{"status" : "ok", "novos" : 2, "tem" : 1}');
 select t('importar de novo não repete CPF', (controle_planilha('[{"nome":"Pedro Novo","cpf":"11144477735"}]')->>'novos')='0');
 reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s1"}'); set role authenticated;
-select t('cadastra ADM por número', acesso_salvar(null,'Adm Numero',null,'7','02/09/1983','{controle,triagem}')->>'status'='ok');
+select t('cadastra ADM por número', acesso_salvar(null,'Adm Numero',null,'7','02/09/1983','{controle}')->>'status'='ok');
 select quem('{"is_anonymous":true,"session_id":"a1"}');
 select t('anônimo sem número não vê nada', nega('select controle_lista()') and (select count(*)=0 from inscricoes) and (select count(*)=0 from cronograma) and meu_acesso()->>'coordenacao'='false');
-select t('anônimo não abre triagem nem com número certo', abrir_area('triagem','7','02091983')->>'status'='nao_autorizado');
-select t('ADM entra por número sem a senha única', abrir_area('controle','7','02091983')->>'status'='ok' and controle_lista()::text like '%José Teste%');
+select t('ADM entra por número sem a senha única', entrar('7','02091983')->>'status'='ok' and controle_lista()::text like '%José Teste%');
 select t('ADM por número só tem controle e cronograma', nega('select triagem_lista()') and nega('select falta_selecionados()') and (select count(*)=0 from inscricoes) and (select count(*)=1 from cronograma) and (meu_acesso()->'pode')::text='["controle"]');
-select t('geral pela porta do ADM não ganha tudo', abrir_area('controle','1','01011970')->>'status'='ok' and nega('select acessos_lista()') and nega('select triagem_lista()'));
+select t('trocar de pessoa no mesmo aparelho troca o acesso', entrar('1','01011970')->>'status'='ok');
+select t('e passa a ver tudo', not nega('select acessos_lista()') and (select count(*)>0 from inscricoes));
+select fechar_area(); select t('sair tira tudo', nega('select acessos_lista()') and (select count(*)=0 from inscricoes));
+reset role; insert into acessos (nome,numero,doc_hash,pode) values ('Coord Area','8',extensions.crypt('03031983',extensions.gen_salt('bf',4)),'{selecao}'); select quem('{"is_anonymous":true,"session_id":"a2"}'); set role authenticated;
+select t('coordenador de área entra pelo número e vê a seleção', entrar('8','03/03/1983')->>'status'='ok');
+select t('e vê a seleção e o cronograma', (select count(*)>0 from inscricoes) and (select count(*)=1 from cronograma) and meu_acesso()->>'nome'='Coord Area');
+select t('coordenador de área não vê triagem, controle nem autorizados', nega('select triagem_lista()') and nega('select controle_lista()') and nega('select acessos_lista()') and (select count(*)=0 from santificacao_dias));
 select quem('{"email":"estranho@x.com","session_id":"s4"}');
-select t('e-mail estranho não vê nada', nega('select controle_lista()') and (select count(*)=0 from cronograma) and abrir_area('triagem','2','52998224725')->>'status'='sem_login');
+select t('e-mail estranho não vê nada', nega('select controle_lista()') and (select count(*)=0 from cronograma));
 reset role; select quem(''); set role anon;
 select t('público não chama a equipe', nega('select controle_lista()') and nega('select triagem_lista()') and nega('select falta_selecionados()') and nega('select meu_acesso()') and nega('select * from pessoas') and nega('select * from cronograma') and nega('select privado.junta_selecionados()'));
 select t('participante menor recusado', pessoa_participante('{"cpf":"11144477735","nascimento":"2015-01-01","nome":"A B"}')->>'status'='nascimento_invalido');
@@ -102,8 +106,8 @@ reset role; select quem('{"email":"adm@x.com","session_id":"s3"}'); set role aut
 select t('ADM não vê motivo, resposta ou arquivo', controle_lista()::text not like '%apagado%' and controle_lista()::text not like '%O+%' and (select count(*)=0 from storage.objects) and (select count(*)=0 from intercorrencias));
 select t('ADM não dá ok faltando algo', controle_marca(:'p','ok',true)->>'status'='falta_algo');
 reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s5"}'); set role authenticated;
-select count(abrir_area('triagem','2','11111111')) from generate_series(1,5) \g /dev/null
-select t('bloqueia a equipe após 5 erros', abrir_area('triagem','2','52998224725')->>'status'='bloqueado');
+select count(entrar('2','11111111')) from generate_series(1,5) \g /dev/null
+select t('bloqueia a equipe após 5 erros', entrar('2','52998224725')->>'status'='bloqueado');
 reset role; delete from inscricoes where numero_legendario='111';
 select t('zerar/excluir pré-inscrição continua funcionando', not exists(select 1 from privado.todos where tipo='leg'));
 

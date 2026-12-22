@@ -509,7 +509,7 @@
     try { [rows] = await Promise.all([Store.list(), carregaFalta()]); render(); }
     catch (err) {
       console.error(err);
-      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Seu e-mail pode não estar na lista de coordenadores. Fale com a coordenação geral.</td></tr>';
+      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Sua entrada pode ter vencido. Saia e entre de novo.</td></tr>';
     }
   }
   const flashIds = new Set();

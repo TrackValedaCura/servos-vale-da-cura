@@ -4,7 +4,7 @@ const novo=async()=>{const c=await b.newContext({viewport:{width:W,height:850},a
 const foto=async(p,n)=>{await p.waitForTimeout(250);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(o>1)ok(n+' rolagem lateral '+o,false);await p.screenshot({path:`/tmp/f/${W}-${n}.png`})};
 const etapa=async(n,f)=>{try{await f()}catch(e){ok(n+': '+e.message.split('\n').slice(0,4).join(' | '),false)}};
 const tem=(p,t,ms=5000)=>p.getByText(t).first().waitFor({timeout:ms}).then(()=>true,()=>false);
-const entra=async(p,num,doc)=>{await p.fill('#h-num',num);await p.fill('#h-doc',doc);await p.click('[data-a=entranum]');await p.waitForFunction(()=>!document.querySelector('[data-a=entranum]'),null,{timeout:5000})};
-const equipe=async(p,h)=>{await p.goto(U+'#'+h);await p.fill('#h-email','painel@coordenacao-top.app');await p.fill('#h-senha','senha-local');await p.click('[data-a=entrasenha]');await p.waitForSelector('iframe');if(h!=='selecao')await p.goto(U+'#'+h)};
-const adm=async(p,h)=>{await p.goto(U+'#'+h);await p.click('[data-a=souadm]');await p.fill('#h-num','90007');await p.fill('#h-doc','02091983');await p.click('[data-a=entraadm]')};
+const entra=async(p,num,doc)=>{await p.waitForSelector('#h-num');await p.fill('#h-num',num);await p.fill('#h-doc',doc);await p.click('[data-a=entranum]')};
+const equipe=async(p,h,num='90000',doc='10/01/1980')=>{await p.goto(U+'#'+h);await entra(p,num,doc);await p.waitForFunction(()=>!document.querySelector('[data-a=entranum]'))};
+const adm=(p,h)=>equipe(p,h,'90007','02091983');
 await roteiro({U,ok,novo,foto,etapa,tem,entra,equipe,adm});console.log(nome,W,falhas+' falhas');await b.close()};

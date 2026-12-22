@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const SEG='segredo-local-de-teste-com-mais-de-32-letras',b64=x=>Buffer.from(typeof x==='string'?x:JSON.stringify(x)).toString('base64url');
 const jwt=c=>{const h=b64({alg:'HS256',typ:'JWT'})+'.'+b64(c);return h+'.'+crypto.createHmac('sha256',SEG).update(h).digest('base64url')};
 const sql=q=>execFileSync('psql',['-h','/tmp','-p','5544','-U','postgres','-d','t','-Atq','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8'});
-const ANON=jwt({role:'anon',exp:4e9}),SITE=path.join(__dirname,'..'),ARQ={},USUARIOS=['painel@coordenacao-top.app'];
+const ANON=jwt({role:'anon',exp:4e9}),SITE=path.join(__dirname,'../site'),ARQ={},USUARIOS=['painel@coordenacao-top.app'];
 fs.writeFileSync('/tmp/pgrst/c.conf',`db-uri="postgres://postgres@/t?host=/tmp&port=5544"\ndb-schemas="public"\ndb-anon-role="anon"\njwt-secret="${SEG}"\nserver-port=5601\n`);
 const pr=spawn('/tmp/pgrst/postgrest',['/tmp/pgrst/c.conf'],{stdio:['ignore','ignore',fs.openSync('/tmp/pgrst.log','w')]});process.on('exit',()=>pr.kill());process.on('SIGTERM',()=>process.exit());
 const sessao=(email,anon)=>{const sid=crypto.randomUUID(),u={id:crypto.randomUUID(),email,role:'authenticated',aud:'authenticated',app_metadata:{},user_metadata:{}};return{access_token:jwt({role:'authenticated',email,is_anonymous:!!anon,session_id:sid,sub:u.id,exp:Math.floor(Date.now()/1000)+3600}),token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r',user:u}};

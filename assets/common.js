@@ -60,7 +60,7 @@
   let sb = null;
   if (hasSupabase) {
     sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true }
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: "top_sessao" }
     });
   }
 
