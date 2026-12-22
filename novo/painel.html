@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script>if(window.top===window)location.replace('./#selecao')</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Seleção · TOP 2034 · Track Vale da Cura</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="assets/escudo-vale-da-cura.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+  body { min-height: 100vh; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 32px); }
+
+  /* Login */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 30px 18px; position: relative; isolation: isolate; }
+  .login::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 50% at 50% 30%, rgba(255,77,10,.14), transparent 70%), url("assets/paisagem.jpg") center/cover; opacity: .5; }
+  .login::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,10,10,.6), var(--bg) 85%); }
+  .login-box { width: 100%; max-width: 400px; background: rgba(21,21,20,.92); border: 1px solid var(--line); border-radius: 18px; padding: 34px 30px 30px; text-align: center; backdrop-filter: blur(6px); }
+  .login-box img { width: 120px; margin: -6px auto 14px; }
+  .login-box h1 { font-size: 36px; margin: 6px 0 6px; }
+  .login-box p { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+  .login-box form { display: grid; gap: 12px; text-align: left; }
+  .input { width: 100%; background: #0d0d0c; border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 13px 14px; font-size: 16px; }
+  .input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-soft); }
+  .code-input { text-align: center; font-size: 22px; letter-spacing: .25em; font-family: var(--display); font-weight: 700; }
+  .link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; padding: 4px; }
+  .back-link { display: inline-block; margin-top: 18px; color: var(--muted); font-size: 14px; text-decoration: none; }
+  .back-link:hover { color: var(--text); }
+  .login-err { color: #ffb3ad; font-size: 14px; min-height: 20px; }
+
+  /* Header */
+  .head { position: sticky; top: 0; z-index: 20; background: rgba(10,10,10,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .head .wrap { display: flex; align-items: center; gap: 16px; height: 70px; }
+  .head .shield { height: 46px; width: auto; }
+  .head .lgnd { height: 28px; width: auto; opacity: .9; }
+  .head .title { display: flex; flex-direction: column; line-height: 1.1; }
+  .head .title b { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 21px; letter-spacing: .04em; }
+  .head .title span { font-size: 12.5px; color: var(--dim); letter-spacing: .08em; text-transform: uppercase; font-family: var(--display); font-weight: 600; }
+  .head .sp { flex: 1; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 700; letter-spacing: .16em; font-size: 12px; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-2); padding: 6px 11px; border-radius: 999px; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .live.on { color: var(--text); }
+  .live.on i { background: var(--ok); box-shadow: 0 0 0 0 rgba(62,194,122,.6); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(62,194,122,.55); } 70% { box-shadow: 0 0 0 8px rgba(62,194,122,0); } 100% { box-shadow: 0 0 0 0 rgba(62,194,122,0); } }
+  .who { font-size: 13px; color: var(--muted); }
+  .small-btn { background: transparent; border: 1px solid var(--line-2); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .small-btn:hover { border-color: var(--muted); }
+  .small-btn svg { width: 15px; height: 15px; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 26px 0 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .kpi span { font-family: var(--display); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12.5px; color: var(--muted); }
+  .kpi b { display: block; font-family: var(--display); font-weight: 800; font-size: 42px; line-height: 1.05; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi.accent b { color: var(--orange); }
+  .kpi small { color: var(--dim); font-size: 12.5px; }
+
+  /* Áreas */
+  .sec-title { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 12px; }
+  .sec-title h2 { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: 15px; color: var(--muted); margin: 0; }
+  .sec-title small { color: var(--dim); font-size: 12.5px; }
+  .area-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .abox { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px 12px; cursor: pointer; transition: border-color .15s, background .15s; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; }
+  .abox:hover { border-color: var(--line-2); }
+  .abox.active { border-color: var(--orange); background: linear-gradient(160deg, rgba(255,77,10,.13), var(--panel) 70%); }
+  .abox .ico { width: 22px; height: 22px; color: var(--orange); }
+  .abox .nm { font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .abox .sel { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .abox .sub { grid-column: 1 / -1; display: flex; gap: 12px; font-size: 12.5px; color: var(--dim); }
+  .abox .sub b { color: var(--muted); font-weight: 600; }
+  .abox .bar { grid-column: 1 / -1; height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .abox .bar i { display: block; height: 100%; background: var(--orange); }
+
+  /* Toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 26px 0 12px; }
+  .search { flex: 1 1 260px; position: relative; }
+  .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--dim); }
+  .search .input { padding-left: 40px; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+  .seg button { background: transparent; border: 0; padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line-2); }
+  .seg button.on { background: var(--orange); color: #fff; }
+  .chip-area { display: none; align-items: center; gap: 8px; background: var(--orange-soft); border: 1px solid rgba(255,77,10,.5); color: var(--text); border-radius: 10px; padding: 9px 12px; font-weight: 600; font-size: 14px; }
+  .chip-area.show { display: inline-flex; }
+  .chip-area button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; display: grid; }
+  .chip-area button:hover { color: var(--text); }
+
+  /* Tabela */
+  .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 60px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-family: var(--display); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; color: var(--dim); padding: 13px 14px; border-bottom: 1px solid var(--line); background: #121211; white-space: nowrap; }
+  td { padding: 13px 14px; border-bottom: 1px solid var(--line); font-size: 14.5px; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { cursor: pointer; transition: background .12s; }
+  tbody tr:hover { background: #1a1a18; }
+  tbody tr.flash { animation: flash 2.4s ease; }
+  @keyframes flash { 0%, 30% { background: rgba(255,77,10,.18); } 100% { background: transparent; } }
+  .p-name { font-weight: 600; }
+  .p-sub { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+  .wa { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; white-space: nowrap; }
+  .wa svg { width: 15px; height: 15px; color: #3ec27a; }
+  .wa:hover { color: var(--orange-2); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+  .tag .r { font-family: var(--display); font-weight: 800; font-size: 11.5px; padding: 1px 6px; border-radius: 5px; }
+  .tag .r1 { background: var(--orange); color: #fff; }
+  .tag .r2 { border: 1px solid var(--orange); color: var(--orange); }
+  .tag.hl { color: var(--text); font-weight: 700; }
+  .spec { font-size: 11.5px; font-weight: 600; color: var(--orange-2); background: var(--orange-soft); border-radius: 5px; padding: 1px 6px; margin-left: 2px; }
+  .cert { display: inline-flex; gap: 5px; }
+  .cert span { font-family: var(--display); font-weight: 700; font-size: 11.5px; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--dim); }
+  .cert span.y { border-color: rgba(62,194,122,.5); color: #7fe0a8; background: rgba(62,194,122,.08); }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; padding: 5px 10px; border-radius: 999px; }
+  .status.pend { color: var(--muted); background: #1f1f1d; }
+  .status.sel { color: #fff; background: rgba(255,77,10,.2); border: 1px solid rgba(255,77,10,.55); }
+  .status.sel i { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+  .quick { white-space: nowrap; }
+  .qbtn { border: 1px solid var(--orange); background: transparent; color: var(--orange); font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .qbtn:hover { background: var(--orange); color: #fff; }
+  .qbtn.done { background: var(--orange); color: #fff; }
+  .qbtn.other { border-color: var(--line-2); color: var(--muted); }
+  /* Minha área / equipe */
+  .area-sel { width: auto; max-width: 210px; background: #0d0d0c; border: 1px solid rgba(255,77,10,.5); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .seg button .n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 9px; font-size: 12px; background: rgba(255,255,255,.08); }
+  .seg button.on .n { background: rgba(0,0,0,.22); }
+  .team-bar { display: none; align-items: center; gap: 18px; flex-wrap: wrap; margin: 0 0 14px; padding: 16px 18px; border: 1px solid rgba(255,77,10,.45); border-radius: 14px; background: linear-gradient(90deg, rgba(255,77,10,.12), rgba(255,77,10,.03)); }
+  .team-bar.show { display: flex; }
+  .team-bar .tb-title { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
+  .team-bar .tb-stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+  .team-bar .tb-stats b { color: var(--text); font-size: 18px; margin-right: 4px; }
+  .team-bar .tb-stats .ok b { color: #7fe0a8; }
+  .team-bar .tb-stats .warn b { color: var(--orange-2); }
+  .team-bar .sp { flex: 1; }
+  .dpills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dpill { border: 1px solid var(--line-2); background: transparent; color: var(--dim); border-radius: 7px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .dpill:hover { border-color: var(--muted); color: var(--text); }
+  .dpill.on { border-color: rgba(62,194,122,.55); color: #7fe0a8; background: rgba(62,194,122,.1); }
+  .dpill.on::before { content: "✓ "; }
+  .status.bad { color: #ff9d8f; background: rgba(255,77,60,.12); border: 1px solid rgba(255,77,60,.45); }
+  .macro { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; margin: 0 0 26px; padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(255,77,10,.55); background: rgba(255,77,10,.1); color: var(--text); cursor: pointer; font: inherit; }
+  .macro:hover, .macro.on { border-color: var(--orange); background: rgba(255,77,10,.18); }
+  .macro b { display: block; font-size: 18px; } .macro small { color: var(--muted); font-size: 14.5px; }
+  .macro i { font-style: normal; font-size: 32px; font-weight: 800; color: var(--orange); }
+  .fs-w { margin-top: 8px; }
+  .toolbar { scroll-margin-top: 76px; }
+  .so-sm { display: none; margin-top: 8px; }
+  @media (max-width: 760px) { .so-sm { display: block; } }
+  .fs { display: grid; gap: 7px; justify-items: start; }
+  .fs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; max-width: 330px; }
+  .fs li { font-size: 12.5px; line-height: 1.3; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; }
+  .status.ok { color: #7fe0a8; background: rgba(62,194,122,.1); border: 1px solid rgba(62,194,122,.4); }
+  .status.warn { color: var(--orange-2); background: var(--orange-soft); }
+  .exp-wrap { position: relative; }
+  .exp-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 300px; background: #151514; border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+  .exp-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text); padding: 11px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .exp-menu button small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+  .exp-menu button:hover { background: var(--orange-soft); }
+  .exp-menu { max-height: 70vh; overflow-y: auto; }
+  .exp-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 12px 4px; }
+  .exp-menu .ea { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; }
+  .exp-menu .ea b { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .exp-menu .ea.mine { background: var(--orange-soft); }
+  .exp-menu .ea:disabled { opacity: .45; cursor: default; }
+  .sep-row td { background: rgba(255,77,10,.06); color: var(--orange-2); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; padding: 10px 14px; border-top: 1px solid rgba(255,77,10,.35); }
+  .avail { color: var(--orange-2); font-weight: 600; }
+  tr.outside .p-name { opacity: .92; }
+  .empty { padding: 60px 20px; text-align: center; color: var(--dim); }
+  .empty b { display: block; font-family: var(--display); font-size: 22px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+
+  /* Gaveta de detalhes */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: var(--bg-2); border-left: 1px solid var(--line); z-index: 41; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.7,.2,1); display: flex; flex-direction: column; }
+  .drawer.show { transform: none; }
+  .d-head { padding: 22px 24px 18px; border-bottom: 1px solid var(--line); position: relative; }
+  .d-head h3 { font-family: var(--display); font-weight: 800; font-size: 30px; text-transform: uppercase; margin: 0 40px 4px 0; line-height: 1; }
+  .d-head .p-sub { font-size: 14px; }
+  .d-close { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .d-body { flex: 1; overflow-y: auto; padding: 20px 24px 30px; }
+  .d-sec { margin-bottom: 26px; }
+  .d-sec h4 { font-family: var(--display); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: var(--orange); margin: 0 0 12px; }
+  .pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pick { position: relative; background: #0e0e0d; border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 10px; cursor: pointer; text-align: left; font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 15px; letter-spacing: .03em; color: var(--text); }
+  .pick:hover { border-color: var(--muted); }
+  .pick small { display: block; font-family: var(--body); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 11.5px; color: var(--orange); min-height: 14px; }
+  .pick.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .pick.on small { color: #fff; }
+  .sel-info { margin-top: 12px; font-size: 13.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dl { display: grid; grid-template-columns: 150px 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .dl dt, .dl dd { margin: 0; padding: 10px 13px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .dl dt { color: var(--dim); background: #121211; }
+  .dl dd { font-weight: 500; }
+  .dl dt:nth-last-of-type(1), .dl dd:last-of-type { border-bottom: 0; }
+  .checks { display: grid; gap: 8px; }
+  .checks label { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14.5px; }
+  .checks input { width: 18px; height: 18px; accent-color: var(--orange); }
+  .checks label.ok { border-color: rgba(62,194,122,.45); }
+  textarea.input { min-height: 90px; resize: vertical; font-size: 14.5px; }
+  .danger-zone { border-top: 1px solid var(--line); padding-top: 18px; }
+  .danger-btn { background: none; border: 1px solid rgba(255,90,79,.4); color: #ff8a80; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .danger-btn.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  /* Inscrições abertas/encerradas */
+  .reg-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .reg-btn.open .dot { background: var(--ok); }
+  .reg-btn.closed { border-color: rgba(255,90,79,.5); color: #ff8a80; }
+  .reg-btn.closed .dot { background: var(--danger); }
+  .cfg-status { border: 1px solid var(--line-2); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+  .cfg-status.open { border-color: rgba(62,194,122,.45); }
+  .cfg-status.closed { border-color: rgba(255,90,79,.45); }
+  .cfg-status b { font-family: var(--display); font-weight: 800; font-size: 24px; text-transform: uppercase; letter-spacing: .03em; }
+  .cfg-status.open b { color: var(--ok); }
+  .cfg-status.closed b { color: #ff8a80; }
+  .cfg-field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13.5px; color: var(--muted); }
+  .cfg-field .input { font-size: 15px; padding: 10px 12px; }
+  .cfg-check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--muted); margin: -4px 0 12px; }
+  .cfg-check input { width: 17px; height: 17px; accent-color: var(--orange); }
+  .cfg-note { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }
+
+  .h-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .h-time { color: var(--dim); font-size: 12.5px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .toast-box { position: fixed; bottom: 18px; right: 18px; z-index: 60; display: grid; gap: 8px; }
+  .toast { background: #1d1d1b; border: 1px solid var(--line-2); border-left: 3px solid var(--orange); padding: 12px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 20px 40px -20px #000; animation: tin .25s ease both; max-width: 340px; }
+  .toast.err { border-left-color: var(--danger); }
+  @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .demo-bar { background: #1a1410; border-bottom: 1px solid rgba(255,77,10,.3); color: #e7c9b6; font-size: 13.5px; }
+  .demo-bar .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 9px; padding-bottom: 9px; }
+  .demo-bar b { color: var(--orange); }
+
+  .loading { padding: 50px; text-align: center; color: var(--dim); }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .head .lgnd, .who { display: none; }
+    .hide-md { display: none; }
+  }
+  @media (max-width: 640px) {
+    .head .wrap { gap: 5px; padding-left: 10px; padding-right: 10px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
+    .hide-sm { display: none; }
+    .head .title span { display: none; }
+    .kpi b { font-size: 34px; }
+    .pick-grid { grid-template-columns: repeat(2, 1fr); }
+    .dl { grid-template-columns: 120px 1fr; }
+    td, th { padding: 11px 10px; }
+  }
+</style>
+<style>.demo-bar,header a[href="santificacao.html"],.back-link{display:none!important}</style>
+</head>
+<body class="grain">
+
+<!-- LOGIN -->
+<section class="login" id="login" hidden>
+  <div class="login-box">
+    <img src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura" data-logo="Vale da Cura">
+    <div class="eyebrow">Acesso restrito</div>
+    <h1 class="display">Painel dos coordenadores</h1>
+    <p id="login-lead">Digite seu nome, escolha a sua área e use o código de acesso que a coordenação geral passou para você.</p>
+    <form id="login-form">
+      <input class="input" id="login-nome" placeholder="Seu nome (ex.: João · Segurança)" autocomplete="name" required>
+      <select class="input" id="login-area" required><option value="">Qual é a sua área?</option></select>
+      <input class="input code-input" id="login-code" type="password" autocomplete="current-password" placeholder="Código de acesso" required>
+      <div class="login-err" id="login-err"></div>
+      <button class="btn btn-primary" type="submit" id="login-btn">Entrar no painel</button>
+    </form>
+    <a href="index.html" class="back-link">← Voltar para a pré-inscrição</a>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <div class="demo-bar" id="demo-bar" hidden>
+    <div class="wrap">
+      <span><b>Modo demonstração.</b> Os dados ficam só neste navegador até o banco ser configurado no arquivo config.js.</span>
+      <button class="small-btn" id="seed">Gerar inscrições de exemplo</button>
+      <button class="small-btn" id="clear">Limpar</button>
+      <a class="small-btn" href="./#inscricao" target="_blank" rel="noopener" style="text-decoration:none">Abrir formulário</a>
+    </div>
+  </div>
+
+  <header class="head">
+    <div class="wrap">
+      <img class="shield" src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura" data-logo="VC">
+      <div class="title"><b>Painel de seleção</b><span id="ev-line">TOP 2034 · Track Vale da Cura</span></div>
+      <img class="lgnd" src="assets/logo-legendarios.png" alt="Legendários" data-logo="Legendários">
+      <div class="sp"></div>
+      <span class="live" id="live"><i></i>Ao vivo</span>
+      <span class="who" id="who"></span>
+      <select class="area-sel" id="my-area" title="Sua área (troque se coordenar outra)"></select>
+      <button class="small-btn reg-btn" id="reg-btn" title="Abrir ou encerrar as inscrições, prazo, nome do evento e próximo TOP"><i class="dot"></i><span id="reg-label" class="hide-sm">Inscrições</span></button>
+      <a class="small-btn" href="santificacao.html" title="Chamada da santificação: presença dos servos selecionados" style="text-decoration:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span class="hide-sm">Santificação</span></a>
+      <button class="small-btn" id="hist-btn" title="Quem entrou e quem alterou o quê">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="hide-sm">Histórico</span></button>
+      <button class="small-btn" id="logout" title="Sair">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span class="hide-sm">Sair</span></button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="kpis">
+      <div class="kpi"><span>Pré-inscritos</span><b id="k-total">0</b><small id="k-total-sub">&nbsp;</small></div>
+      <div class="kpi accent"><span>Selecionados</span><b id="k-sel">0</b><small id="k-sel-sub">&nbsp;</small></div>
+      <div class="kpi"><span>Aguardando seleção</span><b id="k-pend">0</b><small>ainda sem área definida</small></div>
+      <div class="kpi"><span>Participantes trazidos</span><b id="k-part">0</b><small id="k-part-sub">&nbsp;</small></div>
+    </div>
+
+    <button class="macro" id="macro"><span><b>Ver o que falta dos selecionados</b><small id="macro-sub"></small></span><i id="n-falta">0</i></button>
+
+    <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque para filtrar</small></div>
+    <div class="area-board" id="board"></div>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" id="q" placeholder="Buscar por nome, nº de legendário, igreja ou WhatsApp">
+      </div>
+      <div class="seg" id="seg">
+        <button data-v="equipe" id="seg-equipe">Minha equipe<span class="n" id="n-equipe">0</span></button>
+        <button data-v="pendente">Aguardando<span class="n" id="n-pend">0</span></button>
+        <button data-v="selecionado">Selecionados<span class="n" id="n-sel">0</span></button>
+        <button data-v="todos">Todos<span class="n" id="n-todos">0</span></button>
+      </div>
+      <span class="chip-area" id="chip-area"><span id="chip-text"></span><button id="chip-x" aria-label="Limpar filtro de área"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
+      <div class="exp-wrap">
+        <button class="small-btn" id="export" style="padding:11px 14px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span id="export-label">Baixar planilha</span> ▾</button>
+        <div class="exp-menu" id="exp-menu" hidden>
+          <div class="exp-h">Equipe selecionada de uma área</div>
+          <div id="exp-areas"></div>
+          <div class="exp-h">Outras planilhas</div>
+          <button data-exp="pendente">Aguardando seleção<small>Quem ainda não foi selecionado por nenhuma área</small></button>
+          <button data-exp="completa">Planilha completa<small>Uma aba por área, aguardando e todos</small></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="team-bar" id="team-bar"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="thead-row">
+            <th>Legendário</th>
+            <th class="hide-sm">WhatsApp</th>
+            <th class="hide-md">1ª opção</th>
+            <th class="hide-md">2ª opção</th>
+            <th class="hide-md">TOPs</th>
+            <th class="hide-sm">Certificações</th>
+            <th>Situação</th>
+            <th class="col-quick" hidden></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><tr><td colspan="8" class="loading">Carregando inscrições…</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="d-head">
+    <h3 id="d-name"></h3>
+    <div class="p-sub" id="d-sub"></div>
+    <button class="d-close" id="d-close" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="d-body" id="d-body"></div>
+</aside>
+
+<div class="toast-box" id="toasts"></div>
+
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  const { CFG, AREAS, AREA_BY_ID, iconSvg, TOPS_LABEL, Store, esc, wireLogos } = window.LGND;
+  wireLogos();
+  if (CFG.EVENTO_NOME) document.getElementById("ev-line").textContent = CFG.EVENTO_NOME;
+
+  let rows = [];
+  let me = "";
+  const state = { q: "", status: "todos", area: null, openId: null, view: "todos" };
+  const $ = (id) => document.getElementById(id);
+  const SPEC_OPTS = {
+    doc: { field: "titulo_ministerial", label: "Título ministerial", opts: ["Apóstolo", "Bispo", "Evangelista", "Pastor"] },
+    hakunas: { field: "area_saude", label: "Área na saúde", opts: ["Dentista", "Enfermeiro", "Fisioterapeuta", "Massoterapeuta", "Médico", "Nutricionista", "Quiropraxista", "Técnico de enfermagem"] }
+  };
+  const specOf = (r, area) => (area === "doc" ? r.titulo_ministerial : area === "hakunas" ? r.area_saude : "") || "";
+  const specTag = (r, area) => { const v = specOf(r, area); return v ? ` <span class="spec">${esc(v)}</span>` : ""; };
+  const histText = (h) => Object.entries(h || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${areaName(k)} ${v}x`).join(" · ");
+  const areaName = (id) => (AREA_BY_ID[id] ? AREA_BY_ID[id].nome : id === "geral" ? "Coordenação geral" : id || "—");
+
+  /* ---------- Área de cada coordenador (fica lembrada no aparelho) ---------- */
+  const AREA_KEY = "lgnd_minha_area_v1";
+  let myArea = (() => { try { return localStorage.getItem(AREA_KEY) || ""; } catch { return ""; } })();
+  const savedArea = myArea; // pode ser uma área que só aparece depois do login
+  if (myArea && myArea !== "geral" && !AREA_BY_ID[myArea]) myArea = "";
+  async function loadExtraAreas() {
+    await Store.loadInternalAreas();
+    if (savedArea && AREA_BY_ID[savedArea] && AREA_BY_ID[savedArea].interna && (!myArea || myArea === "geral")) setMyArea(savedArea);
+  }
+  const isInterna = (id) => !!(AREA_BY_ID[id] && AREA_BY_ID[id].interna);
+  const hasTeam = () => !!myArea && myArea !== "geral";
+  const setMyArea = (v) => { myArea = v; try { localStorage.setItem(AREA_KEY, v); } catch {} };
+  const areaOpts = (sel) => AREAS.map((a) => `<option value="${a.id}" ${sel === a.id ? "selected" : ""}>${esc(a.nome)}</option>`).join("") +
+    `<option value="geral" ${sel === "geral" ? "selected" : ""}>Coordenação geral (todas as áreas)</option>`;
+  // Área usada no botão Selecionar: a área filtrada no quadro ou, se nenhuma, a área do coordenador
+  const targetArea = () => state.area || (hasTeam() ? myArea : null);
+  const DOC_SHORT = { train_day: "Cert. TD", tsg: "Cert. TSG", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
+  /* O que vem da triagem: só o nome do que falta e se está apto, nunca o motivo. */
+  let FALTA = {};
+  const EX_NOME = { ecg: "Eletro", laudo: "Laudo", ergo: "Ergométrico" };
+  const triagem = (r) => {
+    const x = FALTA[r.id];
+    if (!x) return { f: ["Foto", "Perguntas de saúde", "Eletro", "Laudo", "Termo"], ex: false, dec: "" };
+    const ex = Object.entries(x.exames || {}).filter(([, s]) => s !== "ok").map(([k, s]) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""));
+    if (x.extra) ex.push("Outro exame");
+    return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
+  };
+  const carregaFalta = async () => { try { FALTA = await Store.falta(); } catch (e) { console.warn(e); } };
+  const faltaServir = (r) => [...triagem(r).f, ...DOCS.filter(([k]) => k !== "exames" && !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
+  const situServir = (r) => { const d = triagem(r).dec, n = faltaServir(r).length;
+    return d === "inapto" ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : d === "apto" ? ["ok", "Apto para servir"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["warn", "Aguardando os Hakunas"]; };
+  const blocoFalta = (r) => { const [c, t] = situServir(r), f = faltaServir(r);
+    return `<div class="fs"><span class="status ${c}">${t}</span>${f.length ? `<ul>${f.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`; };
+  const missingDocs = (r) => faltaServir(r).length;
+  const docsComplete = (r) => missingDocs(r) === 0;
+  $("login-area").insertAdjacentHTML("beforeend", areaOpts(myArea));
+
+  function toast(msg, err) {
+    const t = document.createElement("div");
+    t.className = "toast" + (err ? " err" : "");
+    t.textContent = msg;
+    $("toasts").appendChild(t);
+    setTimeout(() => t.remove(), 4200);
+  }
+  const age = (d) => {
+    if (!d) return "";
+    const b = new Date(d + "T12:00:00"), n = new Date();
+    let a = n.getFullYear() - b.getFullYear();
+    if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
+    return a;
+  };
+  const fmtDate = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+  const fmtDT = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  const waLink = (w) => { const d = String(w || "").replace(/\D/g, ""); return "https://wa.me/" + (d.length <= 11 ? "55" + d : d); };
+  const waIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
+
+  /* ---------- Login: nome + código único ---------- */
+  async function boot() {
+    const sess = await Store.auth.session();
+    me = Store.auth.name();
+    if (sess && me) await loadExtraAreas();
+    if (sess && me && myArea) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
+    if (Store.mode === "demo") $("login-lead").textContent = "";
+    if (Store.mode === "offline") $("login-err").textContent = "Sem conexão com o sistema. Verifique a internet e recarregue a página.";
+  }
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("login-err").textContent = "";
+    const nome = $("login-nome").value.trim(), code = $("login-code").value, area = $("login-area").value;
+    if (!nome) { $("login-err").textContent = "Digite seu nome."; return; }
+    if (!area) { $("login-err").textContent = "Escolha a sua área."; return; }
+    $("login-btn").disabled = true;
+    try {
+      await Store.auth.signIn(nome, code);
+      me = nome;
+      setMyArea(area);
+      await loadExtraAreas();
+      Store.log({ acao: "entrou no painel", detalhe: areaName(area) });
+      $("login").hidden = true;
+      startApp();
+    } catch (err) {
+      console.error(err);
+      const rede = err && (err.offline || /fetch|network|retryable|load failed/i.test(`${err.name || ""} ${err.message || ""}`));
+      $("login-err").textContent = rede ? "Sem conexão com o sistema. Verifique a internet e tente de novo." : "Código de acesso incorreto.";
+    } finally { $("login-btn").disabled = false; }
+  });
+  $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); parent.location.hash = ""; });
+
+  let started = false;
+  async function startApp() {
+    if (started) return; started = true;
+    $("app").hidden = false;
+    $("who").textContent = me;
+    $("my-area").innerHTML = areaOpts(myArea);
+    $("my-area").addEventListener("change", (e) => {
+      setMyArea(e.target.value);
+      Store.log({ acao: "trocou de área", detalhe: areaName(myArea) });
+      state.view = hasTeam() ? "equipe" : "todos";
+      render();
+    });
+    state.view = hasTeam() ? "equipe" : "todos";
+    if (Store.mode === "demo") {
+      $("demo-bar").hidden = false;
+      $("seed").addEventListener("click", () => { Store.seedDemo(); reload(); });
+      $("clear").addEventListener("click", () => { Store.clearDemo(); reload(); });
+    }
+    loadCfg().catch((e) => console.warn(e));
+    await reload();
+    if (Store.mode === "demo" && rows.length < 3) { Store.seedDemo(); await reload(); } // o teste já abre com gente inscrita
+    Store.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
+  }
+  async function reload() {
+    try { [rows] = await Promise.all([Store.list(), carregaFalta()]); render(); }
+    catch (err) {
+      console.error(err);
+      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Seu e-mail pode não estar na lista de coordenadores. Fale com a coordenação geral.</td></tr>';
+    }
+  }
+  const flashIds = new Set();
+  let tFalta;
+  setInterval(() => { if (!document.hidden) carregaFalta().then(render); }, 120000);
+  function onChange(type, row) {
+    if (type === "RELOAD") return reload();
+    clearTimeout(tFalta); tFalta = setTimeout(() => carregaFalta().then(render), 1500);
+    if (type === "INSERT") {
+      if (!rows.some((r) => r.id === row.id)) { rows.unshift(row); flashIds.add(row.id); toast("Nova pré-inscrição: " + row.nome); }
+    } else if (type === "UPDATE") {
+      const i = rows.findIndex((r) => r.id === row.id);
+      if (i >= 0) rows[i] = row; else rows.unshift(row);
+      flashIds.add(row.id);
+    } else if (type === "DELETE") {
+      rows = rows.filter((r) => r.id !== row.id);
+      if (state.openId === row.id) closeDrawer();
+    }
+    render();
+  }
+
+  /* ---------- Inscrições repetidas (mesmo CPF, WhatsApp ou nome) ---------- */
+  const normName = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const onlyDigits = (t) => String(t || "").replace(/\D/g, "");
+  let dupCache = { rows: null, n: -1, map: new Map() };
+  function dupOf(r) {
+    if (dupCache.rows !== rows || dupCache.n !== rows.length) {
+      const by = { cpf: new Map(), wa: new Map(), nome: new Map() };
+      const add = (m, k, x) => { if (k) m.set(k, (m.get(k) || []).concat(x)); };
+      rows.forEach((x) => { add(by.cpf, onlyDigits(x.cpf), x); add(by.wa, onlyDigits(x.whatsapp), x); add(by.nome, normName(x.nome), x); });
+      const map = new Map();
+      rows.forEach((x) => {
+        const why = [];
+        if ((by.cpf.get(onlyDigits(x.cpf)) || []).length > 1) why.push("CPF");
+        if ((by.wa.get(onlyDigits(x.whatsapp)) || []).length > 1) why.push("WhatsApp");
+        if ((by.nome.get(normName(x.nome)) || []).length > 1) why.push("nome");
+        if (why.length) map.set(x.id, `Possível inscrição repetida (mesmo ${why.join(", ")}). Confira e exclua a que sobrar.`);
+      });
+      dupCache = { rows, n: rows.length, map };
+    }
+    return dupCache.map.get(r.id) || "";
+  }
+  const dupTag = (r) => (dupOf(r) ? `<span style="color:var(--orange);font-weight:600" title="${esc(dupOf(r))}">⚠ Repetida</span> · ` : "");
+
+  /* ---------- Render ---------- */
+  const isSelected = (r) => r.status === "selecionado" && !!r.area_selecionada;
+  const isOutside = (r, area) => !!area && r.area_1 !== area && r.area_2 !== area && r.area_selecionada !== area;
+  function filtered() {
+    const q = state.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return rows.filter((r) => {
+      if (state.status !== "todos" && (r.status || "pendente") !== state.status) return false;
+      if (state.view === "falta" && (!missingDocs(r) || (state.area && r.area_selecionada !== state.area))) return false;
+      // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
+      if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
+      if (q) {
+        const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (!hay.includes(q) && !(String(r.whatsapp || "") + " " + String(r.cpf || "")).replace(/[^\d ]/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      const ra = state.area || (state.status === "pendente" ? targetArea() : null);
+      if (ra) { // na área: quem foi selecionado aqui, depois 1ª opção, depois 2ª
+        const rank = (r) => (r.area_selecionada === ra ? 0 : r.area_1 === ra ? 1 : r.area_2 === ra ? 2 : 3);
+        const d = rank(a) - rank(b); if (d) return d;
+      }
+      return String(b.created_at).localeCompare(String(a.created_at));
+    });
+  }
+
+  function render() {
+    const total = rows.length;
+    const sel = rows.filter((r) => r.status === "selecionado").length;
+    const part = rows.reduce((n, r) => n + (r.levando_participante ? (r.participantes || []).length : 0), 0);
+    $("k-total").textContent = total;
+    $("k-sel").textContent = sel;
+    $("k-pend").textContent = total - sel;
+    $("k-part").textContent = part;
+    $("k-total-sub").textContent = total ? `${rows.filter((r) => r.tops_servidos === "nunca").length} servindo pela 1ª vez` : "nenhuma ainda";
+    $("k-sel-sub").textContent = total ? Math.round((sel / total) * 100) + "% da lista" : " ";
+    $("k-part-sub").textContent = `por ${rows.filter((r) => r.levando_participante).length} legendários`;
+
+    // Quadro de áreas
+    const maxSel = Math.max(1, ...AREAS.map((a) => rows.filter((r) => r.area_selecionada === a.id).length));
+    $("board").innerHTML = AREAS.map((a) => {
+      const s = rows.filter((r) => r.area_selecionada === a.id).length;
+      const o1 = rows.filter((r) => r.area_1 === a.id).length;
+      const o2 = rows.filter((r) => r.area_2 === a.id).length;
+      return `<button class="abox ${state.area === a.id ? "active" : ""}" data-area="${a.id}">
+        ${iconSvg(a.id)}<span class="nm">${esc(a.nome)}</span><span class="sel">${s}</span>
+        <span class="sub"><span>1ª opção <b>${o1}</b></span><span>2ª opção <b>${o2}</b></span></span>
+        <span class="bar"><i style="width:${(s / maxSel) * 100}%"></i></span></button>`;
+    }).join("");
+
+    // Abas
+    $("n-todos").textContent = total;
+    $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
+    $("n-sel").textContent = sel;
+    const comFalta = rows.filter((r) => isSelected(r) && missingDocs(r)).length;
+    $("n-falta").textContent = comFalta;
+    $("macro-sub").textContent = `${comFalta} de ${sel} selecionados ainda têm algo para entregar`;
+    $("macro").classList.toggle("on", state.view === "falta");
+    $("seg-equipe").hidden = !hasTeam();
+    if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
+    const nSel = (id) => rows.filter((r) => isSelected(r) && r.area_selecionada === id).length;
+    const ordered = hasTeam() ? [AREA_BY_ID[myArea], ...AREAS.filter((a) => a.id !== myArea)] : AREAS;
+    $("exp-areas").innerHTML = ordered.map((a) => { const n = nSel(a.id);
+      return `<button class="ea ${a.id === myArea ? "mine" : ""}" data-exp="area:${a.id}" ${n ? "" : "disabled"}>${esc(a.nome)}${a.id === myArea ? " (minha área)" : ""}<b>${n} ${n === 1 ? "selecionado" : "selecionados"}</b></button>`; }).join("");
+    const dlArea = state.view === "equipe" ? myArea : state.area;
+    $("export-label").textContent = dlArea && AREA_BY_ID[dlArea] ? `Baixar equipe de ${areaName(dlArea)}` : "Baixar planilha";
+    if (state.view === "equipe" && !hasTeam()) state.view = "todos";
+    $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
+    state.status = state.view === "pendente" ? "pendente" : ["selecionado", "falta"].includes(state.view) ? "selecionado" : "todos";
+    if (state.view === "equipe") { $("chip-area").classList.remove("show"); renderTeam(); flashIds.clear(); if (state.openId) renderDrawer(); return; }
+    $("team-bar").classList.toggle("show", state.view === "falta");
+    if (state.view === "falta") {
+      const conta = {}, pend = rows.filter((r) => isSelected(r) && missingDocs(r) && (!state.area || r.area_selecionada === state.area));
+      pend.forEach((r) => new Set(faltaServir(r).map((x) => x.replace(/ vencido$|, enviar de novo$/, ""))).forEach((x) => { conta[x] = (conta[x] || 0) + 1; }));
+      $("team-bar").innerHTML = `<div><div class="eyebrow">Legendários selecionados${state.area ? " · " + esc(areaName(state.area)) : ""}</div><div class="tb-title">O que falta</div></div>
+        <div class="tb-stats">${Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span><b>${n}</b>${esc(k)}</span>`).join("")}</div>`;
+    }
+    $("thead-row").innerHTML = THEAD_MAIN;
+    const tgt = targetArea();
+
+    // Filtro de área
+    $("chip-area").classList.toggle("show", !!state.area);
+    $("chip-text").textContent = state.area ? "Área: " + areaName(state.area) : "";
+    document.querySelector(".col-quick").hidden = !tgt;
+    document.querySelector(".col-quick").textContent = tgt ? (state.area ? "Seleção" : "Para " + areaName(tgt)) : "";
+
+    const list = filtered();
+    if (!list.length) {
+      $("tbody").innerHTML = `<tr><td colspan="8" class="empty"><b>${total ? "Ninguém neste filtro" : "Nenhuma pré-inscrição ainda"}</b>${total ? "Ajuste a busca ou os filtros." : "Assim que alguém enviar o formulário, aparece aqui na hora."}</td></tr>`;
+      return;
+    }
+    let sepDone = false;
+    $("tbody").innerHTML = list.map((r) => {
+      const outside = isOutside(r, state.area);
+      let sep = "";
+      if (outside && !sepDone) { sepDone = true; sep = `<tr class="sep-row"><td colspan="8">${isInterna(state.area) ? `Inscritos de todas as áreas · toque em Selecionar para convocar para ${esc(areaName(state.area))}` : `Disponíveis de outras áreas · ainda não foram selecionados por ninguém e podem ser chamados para ${esc(areaName(state.area))}`}</td></tr>`; }
+      const isSel = r.status === "selecionado" && r.area_selecionada;
+      const hl = (id) => (state.area === id ? " hl" : "");
+      let quick = "";
+      if (tgt) {
+        if (r.area_selecionada === tgt) quick = `<button class="qbtn done" data-act="unsel" data-id="${esc(r.id)}">✓ Selecionado</button>`;
+        else if (isSel) quick = `<button class="qbtn other" data-act="sel" data-id="${esc(r.id)}" title="Já está em ${esc(areaName(r.area_selecionada))}. Clique para trazer para ${esc(areaName(tgt))}.">Em ${esc(areaName(r.area_selecionada))}</button>`;
+        else quick = `<button class="qbtn" data-act="sel" data-id="${esc(r.id)}">Selecionar</button>`;
+      }
+      return sep + `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}${outside ? " outside" : ""}">
+        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${outside ? ` · <span class="avail">Disponível · não escolheu ${esc(areaName(state.area))}</span>` : ""}${state.area && (r.historico_areas || {})[state.area] ? ` · <span style="color:var(--orange-2)">já serviu aqui ${(r.historico_areas || {})[state.area]}x</span>` : ""}</div></td>
+        <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
+        <td class="hide-md"><span class="tag${hl(r.area_1)}"><span class="r r1">1ª</span>${esc(areaName(r.area_1))}${specTag(r, r.area_1)}</span></td>
+        <td class="hide-md"><span class="tag${hl(r.area_2)}"><span class="r r2">2ª</span>${esc(areaName(r.area_2))}${specTag(r, r.area_2)}</span></td>
+        <td class="hide-md" style="color:var(--muted);white-space:nowrap" title="${esc(histText(r.historico_areas))}">${esc(r.tops_servidos === "nunca" ? "1ª vez" : (TOPS_LABEL[r.tops_servidos] || "—"))}${Object.keys(r.historico_areas || {}).length ? `<div class="p-sub">${esc(histText(r.historico_areas))}</div>` : ""}</td>
+        <td class="hide-sm"><span class="cert"><span class="${r.train_day ? "y" : ""}" title="Training Day">TD</span><span class="${r.top_service_global ? "y" : ""}" title="Top Service Global">TSG</span></span></td>
+        <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}${isSel ? `<div class="fs-w">${blocoFalta(r)}</div>` : ""}</td>
+        ${tgt ? `<td class="quick">${quick}</td>` : ""}
+      </tr>`;
+    }).join("");
+    flashIds.clear();
+    if (state.openId) renderDrawer();
+  }
+
+  /* ---------- Minha equipe ---------- */
+  const THEAD_MAIN = $("thead-row").innerHTML;
+  function renderTeam() {
+    const team = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea);
+    const done = team.filter(docsComplete).length;
+    $("team-bar").innerHTML = `<div><div class="eyebrow">Minha equipe</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
+      <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com tudo entregue</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
+      <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar equipe de ${esc(areaName(myArea))} (Excel)</button>`;
+    $("team-bar").classList.add("show");
+    $("tb-dl").onclick = () => doExport("area:" + myArea);
+    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Você marca o que recebeu</th><th class="hide-sm">O que falta para servir</th>`;
+    const saved = state.status; state.status = "selecionado";
+    const savedArea = state.area; state.area = null;
+    const list = filtered().filter((r) => r.area_selecionada === myArea).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    state.status = saved; state.area = savedArea;
+    if (!list.length) {
+      $("tbody").innerHTML = `<tr><td colspan="5" class="empty"><b>${team.length ? "Ninguém neste filtro" : "Sua equipe ainda está vazia"}</b>${team.length ? "Ajuste a busca." : "Abra a aba Aguardando e toque em Selecionar para montar a equipe de " + esc(areaName(myArea)) + "."}</td></tr>`;
+      return;
+    }
+    $("tbody").innerHTML = list.map((r) => {
+      const docs = r.docs || {}, sp = specOf(r, myArea);
+      return `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}">
+        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
+        <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
+        <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
+        <td><div class="dpills">${DOCS.filter(([k]) => k !== "exames").map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div><div class="so-sm">${blocoFalta(r)}</div></td>
+        <td class="hide-sm">${blocoFalta(r)}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  /* ---------- Ações ---------- */
+  async function select(id, area) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    const from = r.area_selecionada;
+    const wasOutside = isOutside(r, area);
+    try {
+      const upd = await Store.update(id, { status: "selecionado", area_selecionada: area, selecionado_por: me, selecionado_em: new Date().toISOString() });
+      Object.assign(r, upd);
+      toast(from && from !== area ? `${r.nome.split(" ")[0]} saiu de ${areaName(from)} e foi para ${areaName(area)}` : `${r.nome.split(" ")[0]} selecionado em ${areaName(area)}`);
+      const fora = wasOutside ? " (fora das opções)" : "";
+      Store.log({ acao: from && from !== area ? "mudou de área" : "selecionou", inscricao_id: r.id, inscrito: r.nome, detalhe: (from && from !== area ? `${areaName(from)} → ${areaName(area)}` : areaName(area)) + fora });
+      render();
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo.", true); }
+  }
+  async function unselect(id) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    const prevArea = r.area_selecionada;
+    try {
+      const upd = await Store.update(id, { status: "pendente", area_selecionada: null, selecionado_por: null, selecionado_em: null });
+      Object.assign(r, upd);
+      toast(`${r.nome.split(" ")[0]} voltou para aguardando`);
+      Store.log({ acao: "removeu a seleção", inscricao_id: r.id, inscrito: r.nome, detalhe: areaName(prevArea) });
+      render();
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo.", true); }
+  }
+  async function patch(id, data, msg, logText) {
+    const r = rows.find((x) => x.id === id); if (!r) return;
+    try { Object.assign(r, await Store.update(id, data)); if (msg) toast(msg); if (logText) Store.log({ acao: logText[0], inscricao_id: r.id, inscrito: r.nome, detalhe: logText[1] || null }); render(); }
+    catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo.", true); }
+  }
+
+  $("board").addEventListener("click", (e) => {
+    const b = e.target.closest(".abox"); if (!b) return;
+    state.area = state.area === b.dataset.area ? null : b.dataset.area;
+    if (state.view === "equipe") state.view = "todos";
+    render();
+  });
+  $("chip-x").addEventListener("click", () => { state.area = null; render(); });
+  $("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+  $("seg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    state.view = b.dataset.v;
+    render();
+  });
+  $("macro").addEventListener("click", () => {
+    state.view = state.view === "falta" ? "selecionado" : "falta"; state.area = null; render();
+    document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("tbody").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    const dp = e.target.closest(".dpill");
+    if (dp) {
+      e.stopPropagation();
+      const r = rows.find((x) => x.id === dp.dataset.id); if (!r) return;
+      const v = !(r.docs || {})[dp.dataset.doc];
+      return patch(r.id, { docs: { ...(r.docs || {}), [dp.dataset.doc]: v } }, null, [v ? "marcou documento recebido" : "desmarcou documento", DOCS.find((d) => d[0] === dp.dataset.doc)[1]]);
+    }
+    const q = e.target.closest(".qbtn");
+    if (q) { e.stopPropagation(); return q.dataset.act === "unsel" ? unselect(q.dataset.id) : select(q.dataset.id, targetArea()); }
+    const tr = e.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id);
+  });
+
+  /* ---------- Gaveta ---------- */
+  function openDrawer(id) { state.openId = id; renderDrawer(); $("drawer").classList.add("show"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false"); }
+  function closeDrawer() { state.openId = null; $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); $("drawer").setAttribute("aria-hidden", "true"); }
+  $("d-close").addEventListener("click", closeDrawer);
+  $("scrim").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  const DOCS = [
+    ["train_day", "Certificado do Training Day"],
+    ["tsg", "Certificado do Top Service Global"],
+    ["audio_pastor", "Áudio do pastor"],
+    ["audio_esposa", "Áudio da esposa"],
+    ["exames", "Exames médicos válidos (até 1 ano)"]
+  ];
+  function renderDrawer() {
+    const r = rows.find((x) => x.id === state.openId);
+    if (!r) return closeDrawer();
+    $("d-name").textContent = r.nome;
+    $("d-sub").textContent = `Legendário nº ${r.numero_legendario} · ${age(r.nascimento)} anos · inscrito em ${fmtDT(r.created_at)}`;
+    const docs = r.docs || {};
+    const body = $("d-body");
+    const keepNote = body.querySelector("#d-note");
+    const noteFocused = keepNote && document.activeElement === keepNote;
+    if (noteFocused) return; // não atrapalha quem está digitando
+
+    body.innerHTML = `
+      <div class="d-sec">
+        <h4>Selecionar para a área</h4>
+        <div class="pick-grid">${AREAS.map((a) => `<button class="pick ${r.area_selecionada === a.id ? "on" : ""}" data-area="${a.id}">
+          <small>${r.area_1 === a.id ? "1ª opção" : r.area_2 === a.id ? "2ª opção" : ""}</small>${esc(a.nome)}${specOf(r, a.id) ? `<small style="margin-top:2px">${esc(specOf(r, a.id))}</small>` : ""}</button>`).join("")}</div>
+        <div class="sel-info">${r.area_selecionada
+          ? `<span>Selecionado em <b style="color:var(--text)">${esc(areaName(r.area_selecionada))}</b> por ${esc(r.selecionado_por || "—")} · ${fmtDT(r.selecionado_em)}</span><button class="small-btn" id="d-unsel">Remover seleção</button>`
+          : `<span>Ainda aguardando seleção.</span>`}</div>
+        ${SPEC_OPTS[r.area_selecionada] ? (() => { const sp = SPEC_OPTS[r.area_selecionada]; const cur = r[sp.field] || ""; const list = cur && !sp.opts.includes(cur) ? [cur, ...sp.opts] : sp.opts;
+          return `<label class="sel-info" style="margin-top:10px"><span>${sp.label}${cur ? "" : ' <b style="color:var(--orange)">(definir)</b>'}</span>
+          <select class="input" id="d-spec" style="width:auto;padding:8px 10px;font-size:14px"><option value="">Escolher…</option>${list.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; })() : ""}
+      </div>
+      ${isSelected(r) ? `<div class="d-sec"><h4>O que falta para servir</h4>${blocoFalta(r)}</div>` : ""}
+      <div class="d-sec">
+        <h4>Contato</h4>
+        <a class="btn btn-primary" style="padding:12px 18px;font-size:14px" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon.replace("<svg", '<svg style="width:18px;height:18px"')} Chamar no WhatsApp · ${esc(r.whatsapp)}</a>
+      </div>
+      <div class="d-sec">
+        <h4>Respostas</h4>
+        <dl class="dl">
+          ${dupOf(r) ? `<dt style="color:var(--orange)">Atenção</dt><dd style="color:var(--orange)">${esc(dupOf(r))}</dd>` : ""}
+          <dt>CPF</dt><dd>${esc(r.cpf || "—")}</dd>
+          <dt>Nascimento</dt><dd>${fmtDate(r.nascimento)}</dd>
+          <dt>1ª opção</dt><dd>${esc(areaName(r.area_1))}</dd>
+          <dt>2ª opção</dt><dd>${esc(areaName(r.area_2))}</dd>
+          ${r.titulo_ministerial ? `<dt>Título ministerial</dt><dd>${esc(r.titulo_ministerial)}</dd>` : ""}
+          ${r.area_saude ? `<dt>Área na saúde</dt><dd>${esc(r.area_saude)}</dd>` : ""}
+          <dt>Já serviu</dt><dd>${esc(TOPS_LABEL[r.tops_servidos] || "—")}</dd>
+          <dt>Áreas em que serviu</dt><dd>${esc(histText(r.historico_areas) || "—")}</dd>
+          <dt>Training Day</dt><dd>${r.train_day ? "Sim" : "Não"}</dd>
+          <dt>Top Service Global</dt><dd>${r.top_service_global ? "Sim" : "Não"}</dd>
+          <dt>Levando participante</dt><dd>${r.levando_participante ? esc((r.participantes || []).join(", ") || "Sim") : "Não"}</dd>
+          <dt>Igreja que frequenta</dt><dd>${esc(r.igreja)}</dd>
+          <dt>Pastor</dt><dd>${esc(r.pastor)}${r.telefone_pastor ? `<br><a class="wa" href="${waLink(r.telefone_pastor)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_pastor)}</a>` : ""}</dd>
+          <dt>Esposa / mãe</dt><dd>${esc(r.esposa_ou_mae)}${r.telefone_esposa_ou_mae ? `<br><a class="wa" href="${waLink(r.telefone_esposa_ou_mae)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_esposa_ou_mae)}</a>` : ""}</dd>
+        </dl>
+      </div>
+      <div class="d-sec">
+        <h4>Documentos recebidos</h4>
+        <div class="checks">${DOCS.filter(([k]) => k !== "exames").map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
+      </div>
+      <div class="d-sec">
+        <h4>Observações da coordenação</h4>
+        <textarea class="input" id="d-note" placeholder="Anotações visíveis só para os coordenadores"></textarea>
+        <div style="margin-top:8px;text-align:right"><button class="small-btn" id="d-save-note">Salvar observação</button></div>
+      </div>
+      <div class="danger-zone"><button class="danger-btn" id="d-del">Excluir pré-inscrição</button></div>`;
+    $("d-note").value = r.observacoes || "";
+
+    body.querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => {
+      if (r.area_selecionada === b.dataset.area) unselect(r.id); else select(r.id, b.dataset.area);
+    }));
+    const sp = $("d-spec");
+    if (sp) sp.addEventListener("change", () => patch(r.id, { [SPEC_OPTS[r.area_selecionada].field]: sp.value || null }, "Atualizado", ["definiu " + SPEC_OPTS[r.area_selecionada].label.toLowerCase(), sp.value]));
+    const un = $("d-unsel"); if (un) un.addEventListener("click", () => unselect(r.id));
+    body.querySelectorAll("[data-doc]").forEach((c) => c.addEventListener("change", () => {
+      patch(r.id, { docs: { ...(r.docs || {}), [c.dataset.doc]: c.checked } }, null, [c.checked ? "marcou documento recebido" : "desmarcou documento", DOCS.find((d) => d[0] === c.dataset.doc)[1]]);
+    }));
+    $("d-save-note").addEventListener("click", () => patch(r.id, { observacoes: $("d-note").value.trim() }, "Observação salva", ["editou a observação", $("d-note").value.trim().slice(0, 120)]));
+    const del = $("d-del");
+    del.addEventListener("click", async () => {
+      if (!del.classList.contains("confirm")) { del.classList.add("confirm"); del.textContent = "Clique de novo para confirmar a exclusão"; setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Excluir pré-inscrição"; }, 4000); return; }
+      try { await Store.remove(r.id); Store.log({ acao: "excluiu a pré-inscrição", inscrito: r.nome, detalhe: "Nº " + r.numero_legendario }); rows = rows.filter((x) => x.id !== r.id); closeDrawer(); render(); toast("Pré-inscrição excluída"); }
+      catch (e) { toast("Não foi possível excluir.", true); }
+    });
+  }
+
+  /* ---------- Histórico ---------- */
+  async function openHistory() {
+    state.openId = null;
+    $("d-name").textContent = "Histórico";
+    $("d-sub").textContent = "Quem entrou no painel e quem alterou o quê, do mais recente para o mais antigo.";
+    $("d-body").innerHTML = `<input class="input" id="h-q" placeholder="Filtrar por coordenador ou inscrito" style="margin-bottom:14px"><div id="h-list"><div class="p-sub">Carregando…</div></div>`;
+    $("drawer").classList.add("show"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false");
+    let list = [];
+    try { list = await Store.history(); } catch (e) { $("h-list").innerHTML = '<div class="p-sub">Não foi possível carregar o histórico.</div>'; return; }
+    const draw = () => {
+      const q = $("h-q").value.toLowerCase();
+      const l = list.filter((h) => !q || [h.quem, h.inscrito, h.acao, h.detalhe].join(" ").toLowerCase().includes(q));
+      $("h-list").innerHTML = l.length ? l.map((h) => `<div class="h-row"><div class="h-time">${fmtDT(h.created_at)}</div>
+        <div><b>${esc(h.quem)}</b> ${esc(h.acao)}${h.inscrito ? ` <b>${esc(h.inscrito)}</b>` : ""}${h.detalhe ? `<div class="p-sub">${esc(h.detalhe)}</div>` : ""}</div></div>`).join("")
+        : '<div class="p-sub">Nada registrado ainda.</div>';
+    };
+    $("h-q").addEventListener("input", draw);
+    draw();
+  }
+  $("hist-btn").addEventListener("click", openHistory);
+
+  /* ---------- Inscrições: abrir/encerrar, prazo, evento e zerar para o próximo TOP ---------- */
+  let evCfg = null;
+  const TZ = "America/Boa_Vista"; // Roraima: UTC-4 o ano todo
+  const fmtPrazo = (p) => new Date(p).toLocaleString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+  const toLocalInput = (p) => (p ? new Date(new Date(p).getTime() - 4 * 3600e3).toISOString().slice(0, 16) : "");
+  const fromLocalInput = (v) => (v ? new Date(v + ":59-04:00").toISOString() : null);
+  async function loadCfg() {
+    evCfg = await Store.config();
+    if (evCfg.evento_nome) { CFG.EVENTO_NOME = evCfg.evento_nome; $("ev-line").textContent = evCfg.evento_nome; }
+    paintRegBtn();
+    return evCfg;
+  }
+  function paintRegBtn() {
+    if (!evCfg) return;
+    const open = Store.isOpen(evCfg);
+    $("reg-btn").classList.toggle("open", open);
+    $("reg-btn").classList.toggle("closed", !open);
+    $("reg-label").textContent = open ? "Inscrições abertas" : "Inscrições encerradas";
+  }
+  setInterval(paintRegBtn, 30e3); // vira "encerradas" sozinho quando o prazo passa
+
+  async function openSettings() {
+    state.openId = null;
+    $("d-name").textContent = "Inscrições e evento";
+    $("d-sub").textContent = "Vale para o formulário público. O banco de dados recusa inscrições fora do prazo.";
+    $("d-body").innerHTML = '<div class="p-sub">Carregando…</div>';
+    $("drawer").classList.add("show"); $("scrim").classList.add("show"); $("drawer").setAttribute("aria-hidden", "false");
+    try { await loadCfg(); } catch (e) { $("d-body").innerHTML = '<div class="p-sub">Não foi possível carregar a configuração.</div>'; return; }
+    drawSettings();
+  }
+  function drawSettings() {
+    const c = evCfg, open = Store.isOpen(c);
+    const expired = c.inscricoes_abertas !== false && c.prazo && new Date() > new Date(c.prazo);
+    const statusTxt = open
+      ? (c.prazo ? `Fecham sozinhas em <b style="font-size:inherit;color:var(--text)">${esc(fmtPrazo(c.prazo))}</b> (horário de Boa Vista).` : "Sem prazo: ficam abertas até alguém encerrar.")
+      : expired ? `O prazo terminou em ${esc(fmtPrazo(c.prazo))}.` : "Encerradas manualmente pela coordenação.";
+    $("d-body").innerHTML = `
+      <div class="d-sec">
+        <h4>Situação agora</h4>
+        <div class="cfg-status ${open ? "open" : "closed"}">
+          <b>${open ? "Inscrições abertas" : "Inscrições encerradas"}</b>
+          <div class="cfg-note" style="margin:0">${statusTxt}${c.atualizado_por ? `<br><span class="p-sub">Última alteração: ${esc(c.atualizado_por)} · ${fmtDT(c.atualizado_em)}</span>` : ""}</div>
+          <div>${open
+            ? '<button class="danger-btn" id="cfg-close">Encerrar inscrições agora</button>'
+            : '<button class="btn btn-primary" id="cfg-open" style="padding:10px 16px;font-size:14px">Reabrir inscrições</button>'}</div>
+        </div>
+      </div>
+      <div class="d-sec">
+        <h4>Prazo automático</h4>
+        <label class="cfg-field">Encerrar sozinho em (horário de Boa Vista)
+          <input class="input" type="datetime-local" id="cfg-prazo" value="${esc(toLocalInput(c.prazo))}"></label>
+        <label class="cfg-check"><input type="checkbox" id="cfg-noprazo" ${c.prazo ? "" : "checked"}> Sem prazo (só fecha quando alguém encerrar)</label>
+      </div>
+      <div class="d-sec">
+        <h4>Evento</h4>
+        <label class="cfg-field">Nome do evento<input class="input" id="cfg-nome" maxlength="120" value="${esc(c.evento_nome)}"></label>
+        <label class="cfg-field">Data e local<input class="input" id="cfg-data" maxlength="120" value="${esc(c.evento_data)}"></label>
+        <button class="btn btn-primary" id="cfg-save" style="padding:10px 16px;font-size:14px">Salvar prazo e evento</button>
+      </div>
+      <div class="d-sec danger-zone">
+        <h4>Preparar o próximo TOP</h4>
+        <p class="cfg-note">Depois do evento: baixa a planilha completa, guarda uma cópia de tudo no arquivo do banco e esvazia o painel (inscrições e histórico). Depois é só trocar o nome, a data e o prazo acima e reabrir.</p>
+        <div id="cfg-reset-box" ${podeZerar ? "" : "hidden"}><button class="danger-btn" id="cfg-reset">Zerar para o próximo TOP…</button></div>
+      </div>`;
+    const noP = $("cfg-noprazo"), pz = $("cfg-prazo");
+    pz.disabled = noP.checked;
+    noP.addEventListener("change", () => { pz.disabled = noP.checked; if (!noP.checked && !pz.value) pz.focus(); });
+    $("cfg-close") && $("cfg-close").addEventListener("click", () => saveCfg({ inscricoes_abertas: false }, "Inscrições encerradas.", "encerrou as inscrições"));
+    $("cfg-open") && $("cfg-open").addEventListener("click", () => {
+      const patch = { inscricoes_abertas: true };
+      let msg = "Inscrições reabertas.";
+      if (expired) { patch.prazo = null; msg = "Inscrições reabertas sem prazo. Se quiser, defina uma nova data em Prazo automático."; }
+      saveCfg(patch, msg, "reabriu as inscrições");
+    });
+    $("cfg-save").addEventListener("click", () => {
+      const nome = $("cfg-nome").value.trim(), data = $("cfg-data").value.trim();
+      if (!nome) { toast("Digite o nome do evento.", true); return; }
+      if (!noP.checked && !pz.value) { toast("Escolha a data do prazo ou marque Sem prazo.", true); return; }
+      const prazo = noP.checked ? null : fromLocalInput(pz.value);
+      saveCfg({ evento_nome: nome, evento_data: data, prazo }, "Prazo e evento salvos.", "alterou prazo/evento",
+        `${nome} · ${prazo ? "prazo " + fmtPrazo(prazo) : "sem prazo"}`);
+    });
+    $("cfg-reset").addEventListener("click", resetFlow);
+  }
+  async function saveCfg(patch, msg, logText, detail) {
+    try {
+      evCfg = { ...evCfg, ...(await Store.saveConfig(patch)) };
+      if (evCfg.evento_nome) { CFG.EVENTO_NOME = evCfg.evento_nome; $("ev-line").textContent = evCfg.evento_nome; }
+      paintRegBtn(); drawSettings(); toast(msg);
+      Store.log({ acao: logText, detalhe: detail || (Store.isOpen(evCfg) ? (evCfg.prazo ? "abertas até " + fmtPrazo(evCfg.prazo) : "abertas sem prazo") : "encerradas") });
+    } catch (e) { console.error(e); toast("Não foi possível salvar. Confira a internet e tente de novo.", true); }
+  }
+  let podeZerar = false; // só o coordenador do movimento
+  Store.pode().then((l) => { podeZerar = l.includes("acessos"); }).catch(() => {});
+  async function resetFlow() {
+    const box = $("cfg-reset-box");
+    box.innerHTML = '<div class="p-sub">Gerando a planilha completa…</div>';
+    if (rows.length && !(await doExport("completa"))) {
+      box.innerHTML = '<p class="cfg-note">Não consegui baixar a planilha, então nada foi apagado. Confira a internet e tente de novo.</p><button class="danger-btn" id="cfg-reset">Tentar de novo…</button>';
+      $("cfg-reset").addEventListener("click", resetFlow);
+      return;
+    }
+    box.innerHTML = `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
+      Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco). Fotos, exames e respostas de saúde são apagados de vez, sem cópia.
+      Para confirmar, digite <b>ZERAR</b>:</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" id="cfg-zerar" autocomplete="off" style="max-width:160px;font-size:15px;padding:9px 12px" placeholder="ZERAR">
+      <button class="danger-btn confirm" id="cfg-zerar-ok">Zerar agora</button><button class="small-btn" id="cfg-zerar-no">Cancelar</button></div>`;
+    $("cfg-zerar-no").addEventListener("click", drawSettings);
+    $("cfg-zerar-ok").addEventListener("click", async () => {
+      if ($("cfg-zerar").value.trim().toUpperCase() !== "ZERAR") { toast("Digite ZERAR para confirmar.", true); return; }
+      $("cfg-zerar-ok").disabled = true;
+      try {
+        const n = await Store.resetForNextTop();
+        toast(`Painel zerado. ${n} ${n === 1 ? "inscrição guardada" : "inscrições guardadas"} no arquivo.`);
+        await reload(); drawSettings();
+      } catch (e) { console.error(e); toast("Não foi possível zerar. Nada foi apagado.", true); $("cfg-zerar-ok").disabled = false; }
+    });
+  }
+  $("reg-btn").addEventListener("click", openSettings);
+
+  /* ---------- Baixar planilha Excel (.xlsx) ---------- */
+  let xlsxP = null;
+  function loadXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxP) xlsxP = new Promise((ok, no) => {
+      const sc = document.createElement("script");
+      sc.src = "assets/vendor/xlsx-js-style-1.2.0.js"; // SheetJS com cores e negrito
+      sc.onload = () => ok(window.XLSX);
+      sc.onerror = () => { xlsxP = null; no(new Error("xlsx")); };
+      document.head.appendChild(sc);
+    });
+    return xlsxP;
+  }
+  const docMark = (k) => (r) => ((r.docs || {})[k] ? "Recebido" : "Falta");
+  const spec = (r) => specOf(r, r.area_selecionada) || r.titulo_ministerial || r.area_saude || "";
+  const docStatus = (r) => (docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
+  const yesNo = (b) => (b ? "Sim" : "Não");
+  // [título, valor, largura, "wa" = vira link do WhatsApp]
+  const C = {
+    nome: ["Nome", (r) => r.nome, 30],
+    cpf: ["CPF", (r) => r.cpf || "", 15],
+    wa: ["WhatsApp", (r) => r.whatsapp, 18, "wa"],
+    num: ["Nº Legendário", (r) => r.numero_legendario, 13],
+    idade: ["Idade", (r) => age(r.nascimento), 7],
+    nasc: ["Nascimento", (r) => (r.nascimento ? fmtDate(r.nascimento) : ""), 12],
+    spec: ["Especialidade", spec, 18],
+    igreja: ["Igreja", (r) => r.igreja, 28],
+    pastor: ["Pastor", (r) => r.pastor, 24],
+    waPastor: ["WhatsApp do pastor", (r) => r.telefone_pastor, 19, "wa"],
+    esposa: ["Esposa / mãe", (r) => r.esposa_ou_mae, 24],
+    waEsposa: ["WhatsApp esposa / mãe", (r) => r.telefone_esposa_ou_mae, 21, "wa"],
+    dTD: ["Cert. Training Day", docMark("train_day"), 15],
+    dTSG: ["Cert. TSG", docMark("tsg"), 11],
+    dAP: ["Áudio pastor", docMark("audio_pastor"), 12],
+    dAE: ["Áudio esposa", docMark("audio_esposa"), 12],
+    dEx: ["Exames (até 1 ano)", (r) => (triagem(r).ex ? "Recebido" : "Falta"), 16],
+    docs: ["Documentação", docStatus, 14],
+    falta: ["O que falta para servir", (r) => (isSelected(r) ? faltaServir(r).join(", ") || situServir(r)[1] : ""), 46],
+    selPor: ["Selecionado por", (r) => r.selecionado_por || "", 18],
+    selEm: ["Selecionado em", (r) => (r.selecionado_em ? fmtDT(r.selecionado_em) : ""), 15],
+    obs: ["Observações", (r) => r.observacoes || "", 40],
+    op1: ["1ª opção", (r) => areaName(r.area_1), 13],
+    op2: ["2ª opção", (r) => areaName(r.area_2), 13],
+    tops: ["Já serviu", (r) => TOPS_LABEL[r.tops_servidos] || "", 15],
+    hist: ["Áreas em que já serviu", (r) => histText(r.historico_areas), 26],
+    td: ["Fez Training Day", (r) => yesNo(r.train_day), 15],
+    tsg: ["Fez TSG", (r) => yesNo(r.top_service_global), 9],
+    part: ["Traz participante", (r) => (r.levando_participante ? (r.participantes || []).join(", ") || "Sim" : ""), 24],
+    situ: ["Situação", (r) => (isSelected(r) ? "Selecionado" : "Aguardando"), 13],
+    areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
+    inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
+  };
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
+  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
+
+  // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
+  const XS = {
+    title: { font: { bold: true, sz: 14, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "FF4D0A" } }, alignment: { vertical: "center" } },
+    sub: { font: { italic: true, sz: 10, color: { rgb: "595959" } } },
+    head: { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1F1F1F" } }, alignment: { vertical: "center", wrapText: true }, border: { bottom: { style: "medium", color: { rgb: "FF4D0A" } } } },
+    cell: { alignment: { vertical: "top", wrapText: true }, border: { bottom: { style: "thin", color: { rgb: "E0E0E0" } } } },
+    zebra: { alignment: { vertical: "top", wrapText: true }, fill: { fgColor: { rgb: "FFF3EC" } }, border: { bottom: { style: "thin", color: { rgb: "E0E0E0" } } } },
+    link: { color: { rgb: "0B6E3B" }, underline: true },
+    ok: { color: { rgb: "0B6E3B" }, bold: true },
+    bad: { color: { rgb: "C0392B" }, bold: true }
+  };
+  function makeSheet(X, cols, list, title) {
+    const H = title ? 3 : 0; // linhas antes do cabeçalho: título, subtítulo, linha vazia
+    const aoa = [];
+    if (title) aoa.push([title], [`${list.length} ${list.length === 1 ? "pessoa" : "pessoas"} · gerado em ${new Date().toLocaleString("pt-BR")} · ${CFG.EVENTO_NOME || ""}`], []);
+    aoa.push(cols.map((c) => c[0]), ...list.map((r) => cols.map((c) => { const v = c[1](r); return v == null ? "" : v; })));
+    const ws = X.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = cols.map((c) => ({ wch: c[2] || 14 }));
+    if (title) {
+      ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: Math.max(cols.length - 1, 0) } }, { s: { r: 1, c: 0 }, e: { r: 1, c: Math.max(cols.length - 1, 0) } }];
+      for (let c = 0; c < cols.length; c++) { const a = X.utils.encode_cell({ r: 0, c }); ws[a] = ws[a] || { t: "s", v: "" }; ws[a].s = XS.title; }
+      ws[X.utils.encode_cell({ r: 1, c: 0 })].s = XS.sub;
+      ws["!rows"] = [{ hpt: 26 }];
+    }
+    ws["!rows"] = ws["!rows"] || []; ws["!rows"][H] = { hpt: 30 };
+    cols.forEach((c, ci) => {
+      const h = ws[X.utils.encode_cell({ r: H, c: ci })]; if (h) h.s = XS.head;
+      list.forEach((r, ri) => {
+        const cell = ws[X.utils.encode_cell({ r: H + 1 + ri, c: ci })]; if (!cell) return;
+        const base = ri % 2 ? XS.zebra : XS.cell;
+        const v = cell.v;
+        let font = null;
+        if (c[3] === "wa" && v) { cell.l = { Target: waLink(v), Tooltip: "Abrir no WhatsApp" }; font = XS.link; }
+        else if (v === "Recebido" || v === "Completa") font = XS.ok;
+        else if (v === "Falta" || /^Faltam /.test(v)) font = XS.bad;
+        cell.s = font ? { ...base, font } : base;
+      });
+    });
+    if (list.length) ws["!autofilter"] = { ref: X.utils.encode_range({ s: { r: H, c: 0 }, e: { r: H + list.length, c: cols.length - 1 } }) };
+    return ws;
+  }
+  const sheetName = (n) => String(n).replace(/[\\/?*[\]:]/g, "").slice(0, 31);
+  const byName = (a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR");
+
+  async function doExport(kind) {
+    $("exp-menu").hidden = true;
+    let X;
+    try { X = await loadXLSX(); } catch (e) { toast("Não foi possível gerar a planilha. Confira a internet e tente de novo.", true); return false; }
+    const wb = X.utils.book_new();
+    const pend = rows.filter((r) => !isSelected(r)).sort(byName);
+    const teamOf = (a) => rows.filter((r) => isSelected(r) && r.area_selecionada === a).sort(byName);
+    let fname, detail;
+    if (kind === "equipe") kind = hasTeam() ? "area:" + myArea : "completa";
+    if (kind.startsWith("area:")) {
+      const a = kind.slice(5), team = teamOf(a);
+      if (!team.length) { toast(`Ninguém foi selecionado para ${areaName(a)} ainda.`, true); return; }
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, team, `Equipe selecionada · ${areaName(a)}`), sheetName("Equipe " + areaName(a)));
+      fname = "equipe-" + a; detail = `Equipe de ${areaName(a)} (${team.length})`;
+    } else if (kind === "pendente") {
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend, "Aguardando seleção"), "Aguardando seleção");
+      fname = "aguardando-selecao"; detail = `Aguardando seleção (${pend.length})`;
+    } else {
+      const resumo = [["Área", "Selecionados", "Documentação completa", "Com pendências", "Escolheram como 1ª opção", "Escolheram como 2ª opção"],
+        ...AREAS.map((a) => { const t = teamOf(a.id); const ok = t.filter(docsComplete).length;
+          return [a.nome, t.length, ok, t.length - ok, rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
+        [], ["Aguardando seleção", pend.length], ["Total de pré-inscritos", rows.length], ["Gerado em", new Date().toLocaleString("pt-BR")]];
+      const wsR = X.utils.aoa_to_sheet(resumo);
+      for (let c = 0; c < 6; c++) { const h = wsR[X.utils.encode_cell({ r: 0, c })]; if (h) h.s = XS.head; }
+      wsR["!cols"] = [{ wch: 24 }, { wch: 13 }, { wch: 22 }, { wch: 15 }, { wch: 24 }, { wch: 24 }];
+      X.utils.book_append_sheet(wb, wsR, "Resumo");
+      AREAS.forEach((a) => X.utils.book_append_sheet(wb, makeSheet(X, COLS_EQUIPE, teamOf(a.id), `Equipe selecionada · ${a.nome}`), sheetName(a.nome)));
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_PEND, pend, "Aguardando seleção"), "Aguardando seleção");
+      const all = rows.slice().sort((a, b) => (isSelected(a) ? areaName(a.area_selecionada) : "~").localeCompare(isSelected(b) ? areaName(b.area_selecionada) : "~", "pt-BR") || byName(a, b));
+      X.utils.book_append_sheet(wb, makeSheet(X, COLS_TODOS, all, "Todos os pré-inscritos"), "Todos");
+      fname = "planilha-completa"; detail = `Planilha completa (${rows.length})`;
+    }
+    X.writeFile(wb, `servos-top-${fname}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    Store.log({ acao: "baixou a planilha", detalhe: detail });
+    return true;
+  }
+  $("export").addEventListener("click", (e) => { e.stopPropagation(); $("exp-menu").hidden = !$("exp-menu").hidden; });
+  $("exp-menu").addEventListener("click", (e) => { const b = e.target.closest("button[data-exp]"); if (b && !b.disabled) doExport(b.dataset.exp); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".exp-wrap")) $("exp-menu").hidden = true; });
+
+  boot();
+})();
+</script>
+</body>
+</html>
