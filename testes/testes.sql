@@ -108,6 +108,14 @@ select t('ADM não dá ok faltando algo', controle_marca(:'p','ok',true)->>'stat
 reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s5"}'); set role authenticated;
 select count(entrar('2','11111111')) from generate_series(1,5) \g /dev/null
 select t('bloqueia a equipe após 5 erros', entrar('2','52998224725')->>'status'='bloqueado');
+reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s6"}'); set role authenticated;
+select t('santificação futura não conta falta', (select value->'sant'->>'faltas'='0' and value->'sant'->>'presencas'='0' and value->'sant'->>'acabou'='false' and value->'sant'->>'limite'='2' from json_each(falta_selecionados()) limit 1));
+reset role; create temp table guarda as select id, data from santificacao_dias; update santificacao_dias set data = (now() at time zone 'America/Boa_Vista')::date - 3 + (data - '2027-03-15'::date);
+insert into santificacao_presencas (dia_id, inscricao_id) select d.id, i.id from santificacao_dias d, inscricoes i where i.numero_legendario='111' and d.data in ((now() at time zone 'America/Boa_Vista')::date, (now() at time zone 'America/Boa_Vista')::date - 1);
+set role authenticated;
+select t('3 dias passados, 1 presença antes e 1 hoje: 2 faltas', (select value->'sant'->>'faltas'='2' and value->'sant'->>'presencas'='2' from json_each(falta_selecionados()) limit 1));
+select t('resumo não abre a lista da santificação', (select count(*)=0 from santificacao_presencas));
+reset role; delete from santificacao_presencas; update santificacao_dias d set data = g.data from guarda g where g.id=d.id;
 reset role; delete from inscricoes where numero_legendario='111';
 select t('zerar/excluir pré-inscrição continua funcionando', not exists(select 1 from privado.todos where tipo='leg'));
 

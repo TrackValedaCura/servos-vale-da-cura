@@ -244,9 +244,15 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_coordenador() then raise exception 'Sem permissão' using errcode = '42501'; end if;
   perform privado.junta_selecionados();
-  return (select coalesce(json_object_agg(t.inscricao_id, json_build_object('foto', t.foto is not null, 'perguntas', t.respostas is not null,
+  -- Santificação: só o resumo da pessoa. A falta conta a partir do dia seguinte, igual à tela da santificação.
+  return (with s as (select count(*) dias, count(*) filter (where data < (now() at time zone 'America/Boa_Vista')::date) feitos, min(data) inicio, max(data) fim from public.santificacao_dias),
+    p as (select x.inscricao_id, count(*) presencas, count(*) filter (where d.data < (now() at time zone 'America/Boa_Vista')::date) antes from public.santificacao_presencas x join public.santificacao_dias d on d.id = x.dia_id group by 1)
+    select coalesce(json_object_agg(t.inscricao_id, json_build_object('foto', t.foto is not null, 'perguntas', t.respostas is not null,
     'termo', t.termo, 'exames', privado.exames_situacao(t.id, t.nascimento, '{}'),
-    'extra', coalesce((select bool_or(value <> 'ok') from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras)) where key <> all (array['ecg','laudo','ergo'])), false), 'parecer', t.parecer ->> 'st')), '{}') from privado.todos t where t.tipo = 'leg');
+    'extra', coalesce((select bool_or(value <> 'ok') from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras)) where key <> all (array['ecg','laudo','ergo'])), false), 'parecer', t.parecer ->> 'st', 'liberado', t.ok_em is not null,
+    'sant', json_build_object('dias', s.dias, 'inicio', s.inicio, 'fim', s.fim, 'presencas', coalesce(p.presencas, 0), 'faltas', s.feitos - coalesce(p.antes, 0), 'acabou', s.feitos = s.dias,
+      'limite', coalesce((select santificacao_limite_faltas from public.configuracao where id = 1), 2)))), '{}')
+    from privado.todos t cross join s left join p on p.inscricao_id = t.inscricao_id where t.tipo = 'leg');
 end $$;
 
 create or replace function public.controle_lista() returns json
