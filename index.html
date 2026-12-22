@@ -586,7 +586,7 @@ const abre=h=>h==='selecao'&&!S.soAdm||h==='cronograma'||!!S.conta&&(h==='anotar
 const ERRO='<p class="msg bad" id="l-erro" role="alert" hidden></p>';
 const NUM_DOC=()=>`<div style="display:grid;gap:14px"><label class="lab">Número de legendário<input class="input" id="h-num" inputmode="numeric" autocomplete="off" maxlength="10"></label><label class="lab">Data de nascimento ou CPF<input class="input" id="h-doc" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Só os números"></label></div>${ERRO}`;
 /* Uma entrada só para toda a equipe: o servidor reconhece a pessoa e diz o que ela abre. */
-const vLogin=()=>`<section class="phone q login"><div class="cad-g">${CAD}</div><h2>Entrada da equipe</h2><p class="sub">Entre com o seu número de legendário e a sua data de nascimento.</p>${NUM_DOC()}<button class="btn btn-primary full" style="margin-top:18px" data-a="entranum">Entrar</button></section>`;
+const vLogin=()=>`<section class="phone q login"><div class="cad-g">${CAD}</div><h2>Entrada da equipe</h2><p class="sub">Entre com o seu número de legendário e a sua data de nascimento. O CPF também serve.</p>${NUM_DOC()}<button class="btn btn-primary full" style="margin-top:18px" data-a="entranum">Entrar</button></section>`;
 const vQuem=()=>`<section class="phone q login"><h2>${EQUIPE_SO[S.destino]}</h2><p class="sub">${S.destino==='santificacao'?'Só o coordenador do movimento abre esta aba.':'O seu acesso não inclui esta aba. Se você precisa dela, fale com o coordenador do movimento.'}</p><p class="note">Você entrou como <b>${esc(S.quem)}</b>.</p><button class="btn btn-ghost full" style="margin-top:10px" data-a="trocar">Sair e entrar com outro número</button></section>`;
 const AREAS_EQ=['selecao','triagem','decide','controle'];
 function vAcessos(){
@@ -1126,8 +1126,8 @@ document.addEventListener('click',ev=>{
     baixafalta(){baixar(grupoBaixar().filter(p=>!baixada(p)),'fichas-que-faltavam-'+arqNome(agora()))},
     entranum(){
       const e=$('#l-erro'),erro=m=>{e.textContent=m;e.hidden=false},num=soDig($('#h-num').value),dc=soDig($('#h-doc').value);
-      if(!num||!dc) return erro('Preencha o número e a data de nascimento.'); if(docErro(dc)) return erro(docErro(dc));
-      trabalha('',async()=>{ const r=await P.entra(num,dc); if(r.status!=='ok') return erro({bloqueado:'Foram muitas tentativas erradas. Espere 15 minutos.',desligada:'A entrada da equipe ainda não foi ligada. Fale com o coordenador do movimento.'}[r.status]||'Esses dados não estão autorizados. Confira o número e a data.'); await quemSou(); if(S.painel&&!abre(S.destino)) location.hash=S.soAdm?'controle':'selecao'; else papelDe(); });
+      if(!num||!dc) return erro('Preencha o número e a data de nascimento ou o CPF.'); if(docErro(dc)) return erro(docErro(dc));
+      trabalha('',async()=>{ const r=await P.entra(num,dc); if(r.status!=='ok') return erro({bloqueado:'Foram muitas tentativas erradas. Espere 15 minutos.',desligada:'A entrada da equipe ainda não foi ligada. Fale com o coordenador do movimento.'}[r.status]||'Esses dados não estão autorizados. Confira os números.'); await quemSou(); if(S.painel&&!abre(S.destino)) location.hash=S.soAdm?'controle':'selecao'; else papelDe(); });
     },
     autoriza(){
       const e=$('#l-erro'),erro=m=>{e.textContent=m;e.hidden=false},N=S.novoA,num=N.num.replace(/\D/g,''),nome=N.nome.trim();
