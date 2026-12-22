@@ -105,6 +105,6 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 1. `supabase-plataforma.sql`: cria tabelas, permissões e a pasta privada de exames. Só acrescenta, não muda o site atual.
 2. `supabase-plataforma-virada.sql`: rodar no dia da troca. Fecha a santificação para quem não foi autorizado.
 3. O primeiro acesso (coordenador do movimento) é cadastrado direto no banco. Os outros, na aba Autorizados.
-4. O código de entrada por e-mail precisa de um serviço de envio configurado no Supabase (Authentication > SMTP), e cada e-mail precisa existir em Authentication > Users.
+4. O ADM entra sem a senha da coordenação, com número e nascimento ou CPF. Para isso, ligar "Allow anonymous sign-ins" no Supabase (Authentication > Sign In / Providers). A sessão só ganha acesso depois da conferência no banco.
 
 Conteúdo do cronograma e dados de pessoas ficam só no banco, nunca neste repositório. A pasta `testes` usa pessoas inventadas.

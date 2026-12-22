@@ -3,10 +3,10 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const SEG='segredo-local-de-teste-com-mais-de-32-letras',b64=x=>Buffer.from(typeof x==='string'?x:JSON.stringify(x)).toString('base64url');
 const jwt=c=>{const h=b64({alg:'HS256',typ:'JWT'})+'.'+b64(c);return h+'.'+crypto.createHmac('sha256',SEG).update(h).digest('base64url')};
 const sql=q=>execFileSync('psql',['-h','/tmp','-p','5544','-U','postgres','-d','t','-Atq','-v','ON_ERROR_STOP=1','-c',q],{encoding:'utf8'});
-const ANON=jwt({role:'anon',exp:4e9}),SITE=path.join(__dirname,'..'),ARQ={},CODIGO='123456',USUARIOS=['painel@coordenacao-top.app','adm@exemplo.com'];
+const ANON=jwt({role:'anon',exp:4e9}),SITE=path.join(__dirname,'..'),ARQ={},USUARIOS=['painel@coordenacao-top.app'];
 fs.writeFileSync('/tmp/pgrst/c.conf',`db-uri="postgres://postgres@/t?host=/tmp&port=5544"\ndb-schemas="public"\ndb-anon-role="anon"\njwt-secret="${SEG}"\nserver-port=5601\n`);
 const pr=spawn('/tmp/pgrst/postgrest',['/tmp/pgrst/c.conf'],{stdio:['ignore','ignore',fs.openSync('/tmp/pgrst.log','w')]});process.on('exit',()=>pr.kill());process.on('SIGTERM',()=>process.exit());
-const sessao=email=>{const sid=crypto.randomUUID(),u={id:crypto.randomUUID(),email,role:'authenticated',aud:'authenticated',app_metadata:{},user_metadata:{}};return{access_token:jwt({role:'authenticated',email,session_id:sid,sub:u.id,exp:Math.floor(Date.now()/1000)+3600}),token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r',user:u}};
+const sessao=(email,anon)=>{const sid=crypto.randomUUID(),u={id:crypto.randomUUID(),email,role:'authenticated',aud:'authenticated',app_metadata:{},user_metadata:{}};return{access_token:jwt({role:'authenticated',email,is_anonymous:!!anon,session_id:sid,sub:u.id,exp:Math.floor(Date.now()/1000)+3600}),token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r',user:u}};
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',jpg:'image/jpeg',pdf:'application/pdf'};
 const comoUsuario=(tok,q)=>{const c=JSON.parse(Buffer.from(tok.split('.')[1],'base64url'));return sql(`begin; set local role ${c.role}; select set_config('request.jwt.claims','${JSON.stringify(c)}',true); ${q}; commit`)};
 http.createServer((q,r)=>{const L=[];q.on('data',d=>L.push(d));q.on('end',()=>{
@@ -16,8 +16,7 @@ http.createServer((q,r)=>{const L=[];q.on('data',d=>L.push(d));q.on('end',()=>{
   const tok=(q.headers.authorization||'').replace('Bearer ','')||ANON;
   try{
     if(p==='/auth/v1/token'){const b=JSON.parse(B);return USUARIOS.includes(b.email)&&b.password==='senha-local'?fim(200,sessao(b.email)):fim(400,{code:400,error_code:'invalid_credentials',msg:'Invalid login credentials'})}
-    if(p==='/auth/v1/otp'){const b=JSON.parse(B);return USUARIOS.includes(b.email)?fim(200,{}):fim(422,{error_code:'otp_disabled',msg:'Signups not allowed for otp'})}
-    if(p==='/auth/v1/verify'){const b=JSON.parse(B);return b.token===CODIGO?fim(200,sessao(b.email)):fim(403,{error_code:'otp_expired',msg:'Token has expired or is invalid'})}
+    if(p==='/auth/v1/signup')return fim(200,sessao('',true));
     if(p==='/auth/v1/logout')return fim(204,'');
     if(p.startsWith('/rest/v1/')){
       const h={...q.headers,host:'x'};delete h['content-length'];if(tok.startsWith('sb_')||!tok.includes('.'))delete h.authorization;h['content-length']=B.length;

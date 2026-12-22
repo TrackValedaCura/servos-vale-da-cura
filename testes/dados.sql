@@ -5,6 +5,6 @@ values ('José Exemplo Silva','111','95900000001','1980-01-01','adm','doc','nunc
 ('Paulo Não Selecionado','222','95900000011','1990-01-01','adm','doc','nunca',true,true,'Igreja','Pastor','Eva','95900000012','95900000013','11144477735','pendente',null,'{}');
 insert into acessos (nome,numero,doc_hash,pode) values ('Geral Exemplo','90000',extensions.crypt('10011980',extensions.gen_salt('bf',4)),array['santificacao','triagem','decide','controle','cronograma','acessos']);
 insert into acessos (nome,numero,doc_hash,pode) values ('Hakuna Exemplo','90001',extensions.crypt('52998224725',extensions.gen_salt('bf',4)),array['triagem','decide']);
-insert into acessos (nome,email,pode) values ('Adm Exemplo','adm@exemplo.com',array['controle']);
+insert into acessos (nome,numero,doc_hash,pode) values ('Adm Exemplo','90007',extensions.crypt('02091983',extensions.gen_salt('bf',4)),array['controle']);
 insert into cronograma (dia,ordem,inicio,fim,atividade,local,responsavel,predicante,equipe,cor) values
 (0,0,840,960,'ABERTURA DAS PORTAS','ESTACIONAMENTO','QAP','','1',''),(0,1,1050,1080,'Mensagem 0: Discurso inicial','Estacionamento','','Fulano','2','o'),(1,2,365,375,'CAFÉ DA MANHÃ','Acampamento','Equipe','','3','');

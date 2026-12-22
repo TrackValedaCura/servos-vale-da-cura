@@ -52,6 +52,14 @@ select t('ADM cronometra e anota com o próprio nome', (select quem='Adm' from c
 with u as (update cronograma set atividade='x' returning 1) select t('ADM não edita cronograma', (select count(*)=0 from u));
 select t('ADM importa planilha', controle_planilha('[{"nome":"Pedro Novo","cpf":"111.444.777-35","nascimento":"1991-05-20","termo":true},{"nome":"José Teste","cpf":"52998224725","termo":true},{"nome":"Sem Cpf Silva","termo":true}]')::text='{"status" : "ok", "novos" : 2, "tem" : 1}');
 select t('importar de novo não repete CPF', (controle_planilha('[{"nome":"Pedro Novo","cpf":"11144477735"}]')->>'novos')='0');
+reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s1"}'); set role authenticated;
+select t('cadastra ADM por número', acesso_salvar(null,'Adm Numero',null,'7','02/09/1983','{controle,triagem}')->>'status'='ok');
+select quem('{"is_anonymous":true,"session_id":"a1"}');
+select t('anônimo sem número não vê nada', nega('select controle_lista()') and (select count(*)=0 from inscricoes) and (select count(*)=0 from cronograma) and meu_acesso()->>'coordenacao'='false');
+select t('anônimo não abre triagem nem com número certo', abrir_area('triagem','7','02091983')->>'status'='nao_autorizado');
+select t('ADM entra por número sem a senha única', abrir_area('controle','7','02091983')->>'status'='ok' and controle_lista()::text like '%José Teste%');
+select t('ADM por número só tem controle e cronograma', nega('select triagem_lista()') and nega('select falta_selecionados()') and (select count(*)=0 from inscricoes) and (select count(*)=1 from cronograma) and (meu_acesso()->'pode')::text='["controle"]');
+select t('geral pela porta do ADM não ganha tudo', abrir_area('controle','1','01011970')->>'status'='ok' and nega('select acessos_lista()') and nega('select triagem_lista()'));
 select quem('{"email":"estranho@x.com","session_id":"s4"}');
 select t('e-mail estranho não vê nada', nega('select controle_lista()') and (select count(*)=0 from cronograma) and abrir_area('triagem','2','52998224725')->>'status'='sem_login');
 reset role; select quem(''); set role anon;

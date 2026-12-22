@@ -39,16 +39,20 @@ create or replace function privado.origem() returns text language sql stable set
   select 'ip:' || coalesce(split_part(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ',', 1), '?')
 $$;
 
+-- Entrada do ADM sem a senha da coordenação: sessão anônima que só vale depois do número e do documento, e só para o controle.
+create or replace function privado.so_adm() returns boolean language sql stable set search_path = '' as $$
+  select coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+$$;
 create or replace function privado.acesso_id() returns uuid
 language sql stable security definer set search_path = '' as $$
   select coalesce(
     (select a.id from public.acessos a where a.ativo and a.email = lower(auth.jwt() ->> 'email')),
     (select a.id from privado.sessoes s join public.acessos a on a.id = s.acesso_id
-      where a.ativo and s.expira > now() and s.sessao = auth.jwt() ->> 'session_id' and public.is_coordenador()))
+      where a.ativo and s.expira > now() and s.sessao = auth.jwt() ->> 'session_id' and (public.is_coordenador() or privado.so_adm())))
 $$;
 create or replace function privado.pode(p text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.acessos where id = privado.acesso_id() and p = any (pode))
+  select exists (select 1 from public.acessos where id = privado.acesso_id() and p = any (pode)) and (p = 'controle' or not privado.so_adm())
 $$;
 create or replace function privado.eu() returns text
 language sql stable security definer set search_path = '' as $$
@@ -64,26 +68,26 @@ create or replace function public.meu_acesso() returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('coordenacao', public.is_coordenador(), 'id', privado.acesso_id(), 'nome', privado.eu(),
     'email', (select email from public.acessos where id = privado.acesso_id()),
-    'pode', coalesce((select to_json(pode) from public.acessos where id = privado.acesso_id()), '[]'::json))
+    'pode', coalesce((select json_agg(p) from public.acessos, unnest(pode) p where id = privado.acesso_id() and privado.pode(p)), '[]'::json))
 $$;
 
 create or replace function public.abrir_area(p_area text, p_numero text, p_doc text) returns json
 language plpgsql security definer set search_path = '' as $$
 declare a public.acessos; n text := public.so_digitos(p_numero); d text := public.so_digitos(p_doc);
-        s text := auth.jwt() ->> 'session_id'; ok boolean;
+        s text := auth.jwt() ->> 'session_id'; ok boolean; adm boolean := privado.so_adm();
 begin
-  if not public.is_coordenador() or s is null then return json_build_object('status', 'sem_login'); end if;
-  if privado.bloqueado('num:' || n, 5) or privado.bloqueado('ses:' || s, 5) then return json_build_object('status', 'bloqueado'); end if;
+  if not (public.is_coordenador() or adm) or s is null then return json_build_object('status', 'sem_login'); end if;
+  if privado.bloqueado('num:' || n, 5) or privado.bloqueado('ses:' || s, 5) or (adm and privado.bloqueado(privado.origem() || ':adm', 20)) then return json_build_object('status', 'bloqueado'); end if;
   select * into a from public.acessos where numero = n and ativo;
   ok := a.id is not null and a.doc_hash = extensions.crypt(d, a.doc_hash);
-  if ok and (p_area = any (a.pode) or (p_area = 'cronograma' and a.pode && array['controle','cronograma'])) then
+  if ok and (not adm or 'controle' = any (a.pode) and p_area in ('controle','cronograma')) and (p_area = any (a.pode) or (p_area = 'cronograma' and a.pode && array['controle','cronograma'])) then
     delete from privado.sessoes where expira < now();
-    insert into privado.sessoes values (s, a.id, now() + interval '12 hours')
+    insert into privado.sessoes values (s, a.id, now() + case when adm then interval '7 days' else interval '12 hours' end) -- o ADM passa o TOP inteiro na mata
       on conflict (sessao) do update set acesso_id = excluded.acesso_id, expira = excluded.expira;
     delete from privado.tentativas where chave in ('num:' || n, 'ses:' || s);
     return json_build_object('status', 'ok', 'nome', a.nome, 'pode', a.pode);
   end if;
-  insert into privado.tentativas (chave) values ('num:' || n), ('ses:' || s);
+  insert into privado.tentativas (chave) values ('num:' || n), ('ses:' || s), (privado.origem() || ':adm');
   return json_build_object('status', 'nao_autorizado');
 end $$;
 

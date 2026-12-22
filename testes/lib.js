@@ -6,5 +6,5 @@ const etapa=async(n,f)=>{try{await f()}catch(e){ok(n+': '+e.message.split('\n').
 const tem=(p,t,ms=5000)=>p.getByText(t).first().waitFor({timeout:ms}).then(()=>true,()=>false);
 const entra=async(p,num,doc)=>{await p.fill('#h-num',num);await p.fill('#h-doc',doc);await p.click('[data-a=entranum]');await p.waitForFunction(()=>!document.querySelector('[data-a=entranum]'),null,{timeout:5000})};
 const equipe=async(p,h)=>{await p.goto(U+'#'+h);await p.fill('#h-email','painel@coordenacao-top.app');await p.fill('#h-senha','senha-local');await p.click('[data-a=entrasenha]');await p.waitForSelector('iframe');if(h!=='selecao')await p.goto(U+'#'+h)};
-const adm=async(p,h)=>{await p.goto(U+'#'+h);await p.click('[data-a=souadm]');await p.fill('#h-adm','adm@exemplo.com');await p.click('[data-a=pedecod]');await p.fill('#h-cod','123456');await p.click('[data-a=entracod]')};
+const adm=async(p,h)=>{await p.goto(U+'#'+h);await p.click('[data-a=souadm]');await p.fill('#h-num','90007');await p.fill('#h-doc','02091983');await p.click('[data-a=entraadm]')};
 await roteiro({U,ok,novo,foto,etapa,tem,entra,equipe,adm});console.log(nome,W,falhas+' falhas');await b.close()};
