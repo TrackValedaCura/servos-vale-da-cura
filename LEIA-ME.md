@@ -97,3 +97,14 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 ## Consultar minha inscrição (20/12)
 - `consulta.html`: o legendário digita o número de legendário e a data de nascimento e vê se já foi selecionado (e para qual equipe) ou se ainda está aguardando. Usa a função `consultar_inscricao` do banco, que devolve só a situação, sem dados pessoais.
 - O painel também carrega áreas extras da tabela `areas_internas` (só coordenadores logados conseguem ler). Ver `supabase-areas-consulta.sql`.
+
+## Plataforma do TOP (triagem, controle do ADM e cronograma)
+
+`index.html` passa a ser a página inicial e o formulário fica em `inscricao.html`. A equipe entra pelo cadeado.
+
+1. `supabase-plataforma.sql`: cria tabelas, permissões e a pasta privada de exames. Só acrescenta, não muda o site atual.
+2. `supabase-plataforma-virada.sql`: rodar no dia da troca. Fecha a santificação para quem não foi autorizado.
+3. O primeiro acesso (coordenador do movimento) é cadastrado direto no banco. Os outros, na aba Autorizados.
+4. O código de entrada por e-mail precisa de um serviço de envio configurado no Supabase (Authentication > SMTP), e cada e-mail precisa existir em Authentication > Users.
+
+Conteúdo do cronograma e dados de pessoas ficam só no banco, nunca neste repositório. A pasta `testes` usa pessoas inventadas.

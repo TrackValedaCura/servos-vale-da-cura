@@ -1,0 +1,561 @@
+-- Plataforma do TOP: acessos por pessoa, triagem, controle do ADM e cronograma.
+-- Só acrescenta tabelas e funções. Nada do que já existe é alterado ou apagado.
+-- Nenhum dado pessoal, senha ou conteúdo do cronograma fica neste arquivo.
+
+create schema if not exists privado;
+revoke all on schema privado from public, anon;
+grant usage on schema privado to authenticated, anon;
+
+/* ---------- Quem pode entrar ---------- */
+create table if not exists public.acessos (
+  id        uuid primary key default gen_random_uuid(),
+  nome      text not null check (char_length(nome) between 2 and 120),
+  email     text unique check (email = lower(email) and email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
+  numero    text unique check (numero ~ '^\d{1,10}$'),
+  doc_hash  text,                              -- data de nascimento ou CPF, nunca em texto
+  pode      text[] not null default '{}' check (pode <@ array['santificacao','triagem','decide','controle','cronograma','acessos']),
+  ativo     boolean not null default true,
+  criado_em timestamptz not null default now(),
+  check ((email is not null) <> (numero is not null and doc_hash is not null))
+);
+-- Cada entrada vale só para o aparelho em que a pessoa entrou (sessão do login) e por 12 horas.
+create table if not exists privado.sessoes (
+  sessao    text primary key,
+  acesso_id uuid not null references public.acessos(id) on delete cascade,
+  expira    timestamptz not null
+);
+create table if not exists privado.tentativas (
+  id     bigint generated always as identity primary key,
+  chave  text not null,
+  quando timestamptz not null default now()
+);
+create index if not exists tentativas_chave on privado.tentativas (chave, quando);
+
+create or replace function privado.bloqueado(p_chave text, p_max int) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select count(*) >= p_max from privado.tentativas where chave = p_chave and quando > now() - interval '15 minutes'
+$$;
+create or replace function privado.origem() returns text language sql stable set search_path = '' as $$
+  select 'ip:' || coalesce(split_part(nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for', ',', 1), '?')
+$$;
+
+create or replace function privado.acesso_id() returns uuid
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select a.id from public.acessos a where a.ativo and a.email = lower(auth.jwt() ->> 'email')),
+    (select a.id from privado.sessoes s join public.acessos a on a.id = s.acesso_id
+      where a.ativo and s.expira > now() and s.sessao = auth.jwt() ->> 'session_id' and public.is_coordenador()))
+$$;
+create or replace function privado.pode(p text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.acessos where id = privado.acesso_id() and p = any (pode))
+$$;
+create or replace function privado.eu() returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select nome from public.acessos where id = privado.acesso_id()), 'Coordenação')
+$$;
+create or replace function privado.exige(p text) returns void language plpgsql stable set search_path = '' as $$
+begin if not privado.pode(p) then raise exception 'Sem permissão' using errcode = '42501'; end if; end $$;
+
+alter table public.acessos enable row level security;
+revoke all on public.acessos from anon, authenticated;
+
+create or replace function public.meu_acesso() returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('coordenacao', public.is_coordenador(), 'id', privado.acesso_id(), 'nome', privado.eu(),
+    'email', (select email from public.acessos where id = privado.acesso_id()),
+    'pode', coalesce((select to_json(pode) from public.acessos where id = privado.acesso_id()), '[]'::json))
+$$;
+
+create or replace function public.abrir_area(p_area text, p_numero text, p_doc text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare a public.acessos; n text := public.so_digitos(p_numero); d text := public.so_digitos(p_doc);
+        s text := auth.jwt() ->> 'session_id'; ok boolean;
+begin
+  if not public.is_coordenador() or s is null then return json_build_object('status', 'sem_login'); end if;
+  if privado.bloqueado('num:' || n, 5) or privado.bloqueado('ses:' || s, 5) then return json_build_object('status', 'bloqueado'); end if;
+  select * into a from public.acessos where numero = n and ativo;
+  ok := a.id is not null and a.doc_hash = extensions.crypt(d, a.doc_hash);
+  if ok and (p_area = any (a.pode) or (p_area = 'cronograma' and a.pode && array['controle','cronograma'])) then
+    delete from privado.sessoes where expira < now();
+    insert into privado.sessoes values (s, a.id, now() + interval '12 hours')
+      on conflict (sessao) do update set acesso_id = excluded.acesso_id, expira = excluded.expira;
+    delete from privado.tentativas where chave in ('num:' || n, 'ses:' || s);
+    return json_build_object('status', 'ok', 'nome', a.nome, 'pode', a.pode);
+  end if;
+  insert into privado.tentativas (chave) values ('num:' || n), ('ses:' || s);
+  return json_build_object('status', 'nao_autorizado');
+end $$;
+
+create or replace function public.fechar_area() returns void
+language sql security definer set search_path = '' as $$ delete from privado.sessoes where sessao = auth.jwt() ->> 'session_id' $$;
+
+create or replace function public.acessos_lista() returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.exige('acessos');
+  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'email', email, 'numero', numero, 'pode', pode) order by criado_em), '[]') from public.acessos where ativo);
+end $$;
+create or replace function public.acesso_salvar(p_id uuid, p_nome text, p_email text, p_numero text, p_doc text, p_pode text[]) returns json
+language plpgsql security definer set search_path = '' as $$
+declare d text := public.so_digitos(p_doc); novo uuid;
+begin
+  perform privado.exige('acessos');
+  if p_pode && array['acessos','santificacao','cronograma'] then return json_build_object('status', 'so_coordenador_geral'); end if;
+  if p_id is not null then
+    update public.acessos set nome = coalesce(nullif(trim(p_nome), ''), nome), pode = p_pode
+      where id = p_id and not ('acessos' = any (pode)) returning id into novo;
+    return json_build_object('status', case when novo is null then 'nao_encontrado' else 'ok' end, 'id', novo);
+  end if;
+  if p_email is null and not (length(d) = 8 or public.cpf_valido(d)) then return json_build_object('status', 'documento_invalido'); end if;
+  insert into public.acessos (nome, email, numero, doc_hash, pode) values (trim(p_nome), lower(trim(p_email)),
+    case when p_email is null then public.so_digitos(p_numero) end,
+    case when p_email is null then extensions.crypt(d, extensions.gen_salt('bf', 9)) end, p_pode) returning id into novo;
+  return json_build_object('status', 'ok', 'id', novo);
+exception when unique_violation then return json_build_object('status', 'ja_existe');
+  when check_violation then return json_build_object('status', 'dados_invalidos');
+end $$;
+create or replace function public.acesso_tirar(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('acessos');
+  delete from public.acessos where id = p_id and not ('acessos' = any (pode));
+end $$;
+
+/* ---------- Pessoas do TOP: participantes e legendários selecionados ---------- */
+create table if not exists public.triagem_config (
+  id int primary key default 1 check (id = 1),
+  inicio date not null default '2027-03-25', fim date not null default '2027-03-28',
+  prazo timestamptz not null default '2027-03-22 23:59:59-04', idade_ergo int not null default 40
+);
+insert into public.triagem_config (id) values (1) on conflict do nothing;
+
+create table if not exists public.pessoas (
+  id           uuid primary key default gen_random_uuid(),
+  criado_em    timestamptz not null default now(),
+  tipo         text not null check (tipo in ('par','leg')),
+  inscricao_id uuid unique references public.inscricoes(id) on delete set null,
+  nome         text check (char_length(nome) between 2 and 160),   -- participantes; o legendário usa a pré-inscrição
+  nascimento   date,
+  cpf          text check (cpf is null or cpf ~ '^\d{11}$'),
+  whatsapp     text check (char_length(whatsapp) <= 25),
+  email        text check (char_length(email) <= 160),
+  contato_nome text check (char_length(contato_nome) <= 120),
+  contato_tel  text check (char_length(contato_tel) <= 25),
+  familia      int check (familia between 1 and 99),
+  pre_cadastro boolean not null default false,
+  comprou      boolean not null default false,
+  termo        boolean not null default false,
+  aceite_em    timestamptz,
+  foto         text,
+  respostas    jsonb check (respostas is null or pg_column_size(respostas) < 20000),
+  respondeu_em timestamptz,
+  extras       text[] not null default '{}',
+  parecer      jsonb,
+  ok_por       text, ok_em timestamptz
+);
+create unique index if not exists pessoas_cpf on public.pessoas (cpf) where cpf is not null and tipo = 'par';
+
+create table if not exists public.exames (
+  id         uuid primary key default gen_random_uuid(),
+  pessoa_id  uuid not null references public.pessoas(id) on delete cascade,
+  tipo       text not null check (tipo ~ '^[a-z0-9_]{2,40}$'),
+  titulo     text check (char_length(titulo) <= 80),   -- nome do exame diferente pedido pelos Hakunas
+  feito_em   date,
+  arquivos   text[] not null default '{}' check (cardinality(arquivos) <= 10),
+  enviado_em timestamptz,
+  pedido     text check (char_length(pedido) <= 300),   -- motivo do pedido de novo exame
+  unique (pessoa_id, tipo)
+);
+create table if not exists public.triagem_registro (
+  id bigint generated always as identity primary key, quando timestamptz not null default now(),
+  quem text not null, oque text not null, pessoa_id uuid references public.pessoas(id) on delete cascade
+);
+create table if not exists public.intercorrencias (
+  id uuid primary key default gen_random_uuid(), criado_em timestamptz not null default now(),
+  pessoa_id uuid references public.pessoas(id) on delete set null, quem text not null default privado.eu(),
+  dados jsonb not null check (pg_column_size(dados) < 20000)
+);
+create table if not exists privado.chaves (   -- aparelho de quem envia os próprios exames
+  hash text primary key, pessoa_id uuid not null references public.pessoas(id) on delete cascade, expira timestamptz not null
+);
+create table if not exists privado.envios (
+  pasta uuid primary key default gen_random_uuid(), pessoa_id uuid not null references public.pessoas(id) on delete cascade,
+  tipo text not null, expira timestamptz not null default now() + interval '6 hours'
+);
+
+alter table public.triagem_config enable row level security;
+alter table public.pessoas enable row level security;
+alter table public.exames enable row level security;
+alter table public.triagem_registro enable row level security;
+alter table public.intercorrencias enable row level security;
+revoke all on public.triagem_config, public.pessoas, public.exames, public.triagem_registro, public.intercorrencias from anon, authenticated;
+grant select on public.triagem_config to anon, authenticated;
+drop policy if exists "todos leem prazos" on public.triagem_config;
+create policy "todos leem prazos" on public.triagem_config for select to anon, authenticated using (true);
+grant select on public.intercorrencias to authenticated;
+grant insert (pessoa_id, dados), update (dados) on public.intercorrencias to authenticated;
+drop policy if exists "medicos leem" on public.intercorrencias;
+create policy "medicos leem" on public.intercorrencias for select to authenticated using (privado.pode('triagem'));
+drop policy if exists "medicos registram" on public.intercorrencias;
+create policy "medicos registram" on public.intercorrencias for insert to authenticated with check (privado.pode('decide'));
+drop policy if exists "medicos atualizam" on public.intercorrencias;
+create policy "medicos atualizam" on public.intercorrencias for update to authenticated using (privado.pode('decide')) with check (privado.pode('decide'));
+
+-- Junta a pessoa com a pré-inscrição. O legendário só aparece enquanto estiver selecionado.
+create or replace view privado.todos as
+  select p.id, p.tipo, p.inscricao_id, coalesce(i.nome, p.nome) nome, coalesce(i.nascimento, p.nascimento) nascimento,
+    coalesce(nullif(public.so_digitos(i.cpf), ''), p.cpf) cpf, coalesce(i.whatsapp, p.whatsapp) whatsapp, p.email, i.numero_legendario numero,
+    case when i.area_selecionada in (select id from public.areas_internas) then null else i.area_selecionada end area,
+    coalesce(p.contato_nome, i.esposa_ou_mae) contato_nome, coalesce(p.contato_tel, i.telefone_esposa_ou_mae) contato_tel,
+    p.familia, p.pre_cadastro, p.comprou, p.termo, p.aceite_em, p.foto, p.respostas, p.extras, p.parecer, p.ok_por, p.ok_em, coalesce(i.docs, '{}') docs
+  from public.pessoas p left join public.inscricoes i on i.id = p.inscricao_id
+  where p.tipo = 'par' or (i.status = 'selecionado' and i.area_selecionada is not null);
+
+create or replace function privado.junta_selecionados() returns void
+language sql security definer set search_path = '' as $$
+  insert into public.pessoas (tipo, inscricao_id)
+  select 'leg', i.id from public.inscricoes i where i.status = 'selecionado' and i.area_selecionada is not null
+  on conflict (inscricao_id) do nothing
+$$;
+create or replace function privado.precisa(p_nasc date, p_extras text[]) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select array['ecg','laudo'] || case when p_nasc is not null and extract(year from age(c.inicio, p_nasc)) >= c.idade_ergo then array['ergo'] else '{}'::text[] end || coalesce(p_extras, '{}')
+  from public.triagem_config c
+$$;
+create or replace function privado.exames_situacao(p_pessoa uuid, p_nasc date, p_extras text[]) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_object_agg(k, case when e.pedido is not null then 'pedido' when e.enviado_em is null then 'falta'
+      when e.feito_em + interval '1 year' < c.fim then 'vencido' else 'ok' end)
+  from unnest(privado.precisa(p_nasc, p_extras)) k cross join public.triagem_config c
+  left join public.exames e on e.pessoa_id = p_pessoa and e.tipo = k
+$$;
+
+/* ---------- O que falta: coordenadores e ADM. Nunca sai resposta, exame ou motivo. ---------- */
+create or replace function public.falta_selecionados() returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_coordenador() then raise exception 'Sem permissão' using errcode = '42501'; end if;
+  perform privado.junta_selecionados();
+  return (select coalesce(json_object_agg(t.inscricao_id, json_build_object('foto', t.foto is not null, 'perguntas', t.respostas is not null,
+    'termo', t.termo, 'exames', privado.exames_situacao(t.id, t.nascimento, '{}'),
+    'extra', coalesce((select bool_or(value <> 'ok') from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras)) where key <> all (array['ecg','laudo','ergo'])), false), 'parecer', t.parecer ->> 'st')), '{}') from privado.todos t where t.tipo = 'leg');
+end $$;
+
+create or replace function public.controle_lista() returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('controle');
+  perform privado.junta_selecionados();
+  return (select coalesce(json_agg(json_build_object('id', t.id, 'tipo', t.tipo, 'nome', t.nome, 'nascimento', t.nascimento, 'cpf', t.cpf, 'whatsapp', t.whatsapp, 'email', t.email,
+    'numero', t.numero, 'area', t.area, 'familia', t.familia, 'pre', t.pre_cadastro, 'comprou', t.comprou, 'termo', t.termo, 'foto', t.foto is not null, 'perguntas', t.respostas is not null,
+    'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'parecer', t.parecer ->> 'st', 'ok_por', t.ok_por, 'ok_em', t.ok_em, 'docs', t.docs, 'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null)) order by t.nome), '[]') from privado.todos t);
+end $$;
+
+create or replace function public.controle_marca(p_id uuid, p_item text, p_valor boolean) returns json
+language plpgsql security definer set search_path = '' as $$
+declare t privado.todos; ex boolean;
+begin
+  perform privado.exige('controle');
+  select * into t from privado.todos where id = p_id;
+  if t.id is null then return json_build_object('status', 'nao_encontrado'); end if;
+  if p_item in ('train_day','tsg','audio_pastor','audio_esposa') and t.tipo = 'leg' then
+    update public.inscricoes set docs = docs || jsonb_build_object(p_item, p_valor) where id = t.inscricao_id;
+    insert into public.historico (quem, acao, inscricao_id, inscrito, detalhe) values (privado.eu(), case when p_valor then 'marcou documento recebido' else 'desmarcou documento' end, t.inscricao_id, t.nome, p_item);
+    if not p_valor then update public.pessoas set ok_por = null, ok_em = null where id = p_id; end if;
+  elsif p_item = 'ok' then
+    if p_valor then
+      select bool_and(value = 'ok') into ex from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras));
+      if not (ex and t.termo and t.foto is not null and t.respostas is not null and (t.tipo = 'par' and t.comprou or t.tipo = 'leg'
+        and t.docs @> '{"train_day":true,"tsg":true,"audio_pastor":true,"audio_esposa":true}')) then return json_build_object('status', 'falta_algo'); end if;
+    end if;
+    update public.pessoas set ok_por = case when p_valor then privado.eu() end, ok_em = case when p_valor then now() end where id = p_id;
+  else return json_build_object('status', 'item_invalido'); end if;
+  return json_build_object('status', 'ok');
+end $$;
+create or replace function public.controle_familia(p_id uuid, p_familia int) returns void
+language plpgsql security definer set search_path = '' as $$
+begin perform privado.exige('controle'); update public.pessoas set familia = p_familia where id = p_id and tipo = 'par'; end $$;
+
+-- Planilha da Ticket and Go já conferida na tela: [{id?, nome, cpf, nascimento, email, whatsapp, termo?}]
+create or replace function public.controle_planilha(p_linhas jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare l jsonb; v_id uuid; v_cpf text; novos int := 0; tem int := 0;
+begin
+  perform privado.exige('controle');
+  if jsonb_typeof(p_linhas) <> 'array' or jsonb_array_length(p_linhas) > 3000 then return json_build_object('status', 'planilha_invalida'); end if;
+  for l in select * from jsonb_array_elements(p_linhas) loop
+    v_cpf := nullif(public.so_digitos(l ->> 'cpf'), ''); if not public.cpf_valido(v_cpf) then v_cpf := null; end if;
+    v_id := nullif(l ->> 'id', '')::uuid;
+    if v_id is null and v_cpf is not null then
+      select t.id into v_id from privado.todos t where t.cpf = v_cpf order by (t.tipo = 'leg') desc limit 1;
+    end if;
+    if v_id is null then
+      insert into public.pessoas (tipo, nome, cpf, nascimento, email, whatsapp, pre_cadastro, comprou, termo)
+      values ('par', left(trim(l ->> 'nome'), 160), v_cpf, nullif(l ->> 'nascimento', '')::date, left(l ->> 'email', 160), left(l ->> 'whatsapp', 25), true, true, coalesce((l ->> 'termo')::boolean, false));
+      novos := novos + 1;
+    else
+      update public.pessoas set comprou = true, termo = coalesce((l ->> 'termo')::boolean, termo), email = coalesce(email, left(l ->> 'email', 160)),
+        cpf = case when tipo = 'par' then coalesce(cpf, v_cpf) else cpf end, nascimento = case when tipo = 'par' then coalesce(nascimento, nullif(l ->> 'nascimento', '')::date) else nascimento end where id = v_id;
+      tem := tem + 1;
+    end if;
+  end loop;
+  return json_build_object('status', 'ok', 'novos', novos, 'tem', tem);
+end $$;
+
+/* ---------- Triagem: só quem foi autorizado. Decidir é só dos Hakunas e do coordenador do movimento. ---------- */
+create or replace function public.triagem_lista() returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('triagem');
+  perform privado.junta_selecionados();
+  return (select coalesce(json_agg(json_build_object('id', t.id, 'tipo', t.tipo, 'nome', t.nome, 'nascimento', t.nascimento, 'cpf', t.cpf, 'whatsapp', t.whatsapp, 'numero', t.numero, 'area', t.area, 'familia', t.familia,
+    'contato_nome', t.contato_nome, 'contato_tel', t.contato_tel, 'foto', t.foto, 'respostas', t.respostas, 'extras', t.extras, 'parecer', t.parecer,
+    'exames', (select coalesce(json_object_agg(e.tipo, json_build_object('data', e.feito_em, 'arquivos', e.arquivos, 'pedido', e.pedido, 'enviado_em', e.enviado_em, 'titulo', e.titulo)), '{}') from public.exames e where e.pessoa_id = t.id)) order by t.nome), '[]') from privado.todos t);
+end $$;
+create or replace function public.triagem_registra(p_id uuid, p_oque text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin perform privado.exige('triagem'); insert into public.triagem_registro (quem, oque, pessoa_id) values (privado.eu(), left(p_oque, 60), p_id); end $$;
+create or replace function public.triagem_registros() returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin perform privado.exige('decide');
+  return (select coalesce(json_agg(r), '[]') from (select g.quando, g.quem, g.oque, t.nome from public.triagem_registro g left join privado.todos t on t.id = g.pessoa_id order by g.id desc limit 100) r); end $$;
+create or replace function public.triagem_decide(p_id uuid, p_st text, p_obs text, p_simples text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare t privado.todos; ex boolean;
+begin
+  perform privado.exige('decide');
+  select * into t from privado.todos where id = p_id;
+  if t.id is null then return json_build_object('status', 'nao_encontrado'); end if;
+  if p_st is null then update public.pessoas set parecer = null where id = p_id;
+  elsif p_st not in ('apto','restricao','inapto') then return json_build_object('status', 'invalido');
+  else
+    select bool_and(value = 'ok') into ex from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras));
+    if p_st <> 'inapto' and not (ex and t.respostas is not null and t.foto is not null) then return json_build_object('status', 'falta_algo'); end if;
+    if p_st <> 'apto' and coalesce(trim(p_obs), '') = '' then return json_build_object('status', 'falta_motivo'); end if;
+    update public.pessoas set parecer = jsonb_build_object('st', p_st, 'obs', left(p_obs, 2000), 'simples', left(p_simples, 1000), 'quem', privado.eu(), 'quando', now()) where id = p_id;
+  end if;
+  insert into public.triagem_registro (quem, oque, pessoa_id) values (privado.eu(), 'decidiu: ' || coalesce(p_st, 'voltou para análise'), p_id);
+  return json_build_object('status', 'ok');
+end $$;
+-- Pedir de novo (com motivo), desfazer o pedido (sem motivo) ou pedir um exame diferente.
+create or replace function public.triagem_pede(p_id uuid, p_tipo text, p_motivo text, p_titulo text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('decide');
+  if p_titulo is not null then update public.pessoas set extras = array(select distinct unnest(extras || p_tipo)) where id = p_id and p_tipo not in ('ecg','laudo','ergo'); end if;
+  insert into public.exames (pessoa_id, tipo, pedido, titulo) values (p_id, p_tipo, nullif(trim(p_motivo), ''), left(p_titulo, 80))
+    on conflict (pessoa_id, tipo) do update set pedido = excluded.pedido, titulo = coalesce(excluded.titulo, public.exames.titulo);
+  update public.pessoas set parecer = null, ok_por = null, ok_em = null where id = p_id;
+end $$;
+create or replace function public.triagem_tira_extra(p_id uuid, p_tipo text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin perform privado.exige('decide');
+  update public.pessoas set extras = array_remove(extras, p_tipo) where id = p_id and p_tipo not in ('ecg','laudo','ergo'); end $$;
+
+/* ---------- A própria pessoa: envia, mas nunca lê de volta respostas ou exames ---------- */
+create or replace function privado.dono(p_chave text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select c.pessoa_id from privado.chaves c join privado.todos t on t.id = c.pessoa_id
+  where c.hash = encode(extensions.digest(p_chave, 'sha256'), 'hex') and c.expira > now()
+$$;
+create or replace function privado.nova_chave(p_id uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare k text := encode(extensions.gen_random_bytes(24), 'hex');
+begin
+  insert into privado.chaves values (encode(extensions.digest(k, 'sha256'), 'hex'), p_id, now() + interval '30 days');
+  return k;
+end $$;
+create or replace function privado.estado(p_id uuid) returns json
+language sql stable security definer set search_path = '' as $$
+  select json_build_object('tipo', t.tipo, 'nome', t.nome, 'area', t.area, 'numero', t.numero, 'aceite', t.aceite_em is not null, 'foto', t.foto is not null, 'perguntas', t.respostas is not null,
+    'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'datas', (select json_object_agg(e.tipo, e.feito_em) from public.exames e where e.pessoa_id = t.id and e.enviado_em is not null),
+    'pedidos', (select json_object_agg(e.tipo, e.pedido) from public.exames e where e.pessoa_id = t.id and e.pedido is not null),
+    'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null),
+    'parecer', t.parecer ->> 'st', 'recado', t.parecer ->> 'simples', 'prazo', c.prazo, 'fechado', now() > c.prazo)
+  from privado.todos t cross join public.triagem_config c where t.id = p_id
+$$;
+create or replace function public.pessoa_legendario(p_numero text, p_nascimento date) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; o text := privado.origem(); k text := 'leg:' || public.so_digitos(p_numero);
+begin
+  if privado.bloqueado(k, 8) or privado.bloqueado(o, 40) then return json_build_object('status', 'bloqueado'); end if;
+  perform privado.junta_selecionados();
+  select t.id into v_id from privado.todos t where t.tipo = 'leg' and length(public.so_digitos(p_numero)) > 0 and public.so_digitos(t.numero) = public.so_digitos(p_numero) and t.nascimento = p_nascimento limit 1;
+  if v_id is null then insert into privado.tentativas (chave) values (k), (o); return json_build_object('status', 'nao_encontrado'); end if;
+  return json_build_object('status', 'ok', 'chave', privado.nova_chave(v_id), 'estado', privado.estado(v_id));
+end $$;
+-- Participante: o CPF junta com o pré-cadastro da planilha. Se já respondeu antes, só entra com o nascimento certo.
+create or replace function public.pessoa_participante(p_dados jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v_cpf text := public.so_digitos(p_dados ->> 'cpf'); v_nasc date := (p_dados ->> 'nascimento')::date; v_nome text := left(trim(p_dados ->> 'nome'), 160);
+        x public.pessoas; v_id uuid; o text := privado.origem(); n int;
+begin
+  if privado.bloqueado('cpf:' || v_cpf, 8) or privado.bloqueado(o, 40) then return json_build_object('status', 'bloqueado'); end if;
+  if not public.cpf_valido(v_cpf) then return json_build_object('status', 'cpf_invalido'); end if;
+  if v_nasc is null or v_nasc > current_date - interval '18 years' or v_nasc < '1920-01-01' then return json_build_object('status', 'nascimento_invalido'); end if;
+  if exists (select 1 from privado.todos t where t.tipo = 'leg' and t.cpf = v_cpf) then return json_build_object('status', 'e_legendario'); end if;
+  select * into x from public.pessoas where tipo = 'par' and cpf = v_cpf;
+  if x.id is not null and x.nascimento is distinct from v_nasc and x.nascimento is not null then
+    insert into privado.tentativas (chave) values ('cpf:' || v_cpf), (o); return json_build_object('status', 'nao_confere');
+  end if;
+  if x.id is null and coalesce(v_nome, '') !~ '\S+\s+\S+' then return json_build_object('status', 'falta_cadastro'); end if;
+  if x.id is null then  -- pré-cadastro sem CPF, só quando o nome é único
+    select count(*), min(p.id::text)::uuid into n, v_id from public.pessoas p where p.tipo = 'par' and p.pre_cadastro and p.cpf is null and public.nome_normal(p.nome) = public.nome_normal(v_nome) and (p.nascimento is null or p.nascimento = v_nasc);
+    if n = 1 then select * into x from public.pessoas where id = v_id; end if;
+  end if;
+  if x.id is null then
+    insert into public.pessoas (tipo, nome, cpf, nascimento) values ('par', v_nome, v_cpf, v_nasc) returning id into v_id;
+    insert into privado.tentativas (chave) values (o);
+  else v_id := x.id; end if;
+  if coalesce(v_nome, '') ~ '\S+\s+\S+' then
+    update public.pessoas set nome = v_nome, cpf = v_cpf, nascimento = v_nasc, pre_cadastro = false, whatsapp = left(p_dados ->> 'whatsapp', 25),
+      contato_nome = left(p_dados ->> 'contato_nome', 120), contato_tel = left(p_dados ->> 'contato_tel', 25) where id = v_id;
+  elsif x.whatsapp is null or x.contato_nome is null then return json_build_object('status', 'falta_cadastro');
+  end if;
+  return json_build_object('status', 'ok', 'chave', privado.nova_chave(v_id), 'estado', privado.estado(v_id));
+end $$;
+create or replace function public.pessoa_estado(p_chave text) returns json
+language sql stable security definer set search_path = '' as $$ select privado.estado(privado.dono(p_chave)) $$;
+
+create or replace function privado.pode_enviar(p_chave text) returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare v uuid := privado.dono(p_chave);
+begin
+  if v is null then raise exception 'Entre de novo' using errcode = '28000'; end if;
+  if now() > (select prazo from public.triagem_config) and not exists (select 1 from public.exames where pessoa_id = v and pedido is not null) then raise exception 'Prazo encerrado' using errcode = 'P0001'; end if;
+  return v;
+end $$;
+create or replace function public.pessoa_aceita(p_chave text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin update public.pessoas set aceite_em = coalesce(aceite_em, now()) where id = privado.pode_enviar(p_chave); end $$;
+create or replace function public.pessoa_responde(p_chave text, p_respostas jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := privado.pode_enviar(p_chave);
+begin
+  if not coalesce((p_respostas ->> 'verdade')::boolean, false) then raise exception 'Falta confirmar'; end if;
+  update public.pessoas set respostas = p_respostas, respondeu_em = now(), parecer = null, ok_por = null, ok_em = null where id = v and aceite_em is not null;
+  if not found then raise exception 'Falta autorizar'; end if;
+  return privado.estado(v);
+end $$;
+create or replace function public.pessoa_abre_envio(p_chave text, p_tipo text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := privado.pode_enviar(p_chave); r uuid;
+begin
+  if not exists (select 1 from public.pessoas where id = v and aceite_em is not null) then raise exception 'Falta autorizar'; end if;
+  if p_tipo <> 'foto' and not exists (select 1 from privado.todos t where t.id = v and p_tipo = any (privado.precisa(t.nascimento, t.extras))) then raise exception 'Exame inválido'; end if;
+  if (select count(*) from privado.envios where pessoa_id = v and expira > now()) >= 30 then raise exception 'Muitos envios. Tente mais tarde.'; end if;
+  insert into privado.envios (pessoa_id, tipo) values (v, p_tipo) returning pasta into r;
+  return r;
+end $$;
+create or replace function public.pessoa_conclui_envio(p_chave text, p_pasta uuid, p_feito_em date) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := privado.pode_enviar(p_chave); e privado.envios; arq text[]; fim date;
+begin
+  select * into e from privado.envios where pasta = p_pasta and pessoa_id = v and expira > now();
+  if e.pasta is null then raise exception 'Envio expirado'; end if;
+  select array_agg(name order by name) into arq from storage.objects where bucket_id = 'triagem' and name like p_pasta::text || '/%';
+  if arq is null then raise exception 'Nenhum arquivo chegou'; end if;
+  if cardinality(arq) > 10 then raise exception 'São no máximo 10 arquivos'; end if;
+  if e.tipo = 'foto' then update public.pessoas set foto = arq[1] where id = v;
+  else
+    select c.fim into fim from public.triagem_config c;
+    if p_feito_em is null or p_feito_em > current_date or p_feito_em + interval '1 year' < fim then raise exception 'Exame fora da validade'; end if;
+    insert into public.exames (pessoa_id, tipo, feito_em, arquivos, enviado_em) values (v, e.tipo, p_feito_em, arq, now())
+      on conflict (pessoa_id, tipo) do update set feito_em = excluded.feito_em, arquivos = excluded.arquivos, enviado_em = now(), pedido = null;
+  end if;
+  update public.pessoas set parecer = null, ok_por = null, ok_em = null where id = v;
+  delete from privado.envios where pasta = p_pasta;
+  return privado.estado(v);
+end $$;
+
+/* ---------- Arquivos: pasta fechada. A pessoa só envia; só a triagem abre. ---------- */
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('triagem', 'triagem', false, 52428800,
+  array['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif','image/avif']) on conflict (id) do nothing;
+create or replace function privado.envio_ok(p_nome text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from privado.envios where pasta::text = split_part(p_nome, '/', 1) and expira > now()) and p_nome ~ '^[0-9a-f-]{36}/[a-z0-9-]{1,60}\.[a-z0-9]{2,5}$'
+$$;
+drop policy if exists "envio da triagem" on storage.objects;
+create policy "envio da triagem" on storage.objects for insert to anon, authenticated with check (bucket_id = 'triagem' and privado.envio_ok(name));
+drop policy if exists "triagem abre arquivos" on storage.objects;
+create policy "triagem abre arquivos" on storage.objects for select to authenticated using (bucket_id = 'triagem' and privado.pode('triagem'));
+
+/* ---------- Cronograma: coordenação vê, ADM cronometra e anota, só o coordenador do movimento edita ---------- */
+create table if not exists public.cronograma (
+  id uuid primary key default gen_random_uuid(), dia int not null check (dia between 0 and 6), ordem int not null default 0,
+  inicio int, fim int, atividade text not null check (char_length(atividade) between 1 and 500), local text not null default '', responsavel text not null default '',
+  predicante text not null default '', equipe text not null default '', deslocamento boolean not null default false, cor text not null default '' check (cor in ('','o','d','y','r'))
+);
+create table if not exists public.cronograma_marcas (
+  atividade_id uuid references public.cronograma(id) on delete cascade, equipe text check (equipe in ('1','2','3')),
+  inicio int, fim int, situacao text not null default '' check (situacao in ('','cancel','moved')), quem text not null default privado.eu(), quando timestamptz not null default now(), primary key (atividade_id, equipe)
+);
+create or replace function privado.assina_marca() returns trigger language plpgsql security definer set search_path = '' as $$
+begin new.quem := privado.eu(); new.quando := now(); return new; end $$;
+drop trigger if exists assina on public.cronograma_marcas;
+create trigger assina before insert or update on public.cronograma_marcas for each row execute function privado.assina_marca();
+create table if not exists public.cronograma_notas (
+  id uuid primary key default gen_random_uuid(), atividade_id uuid not null references public.cronograma(id) on delete cascade, equipe text not null default '',
+  texto text not null check (char_length(texto) between 1 and 2000), autor uuid default privado.acesso_id(), quem text not null default privado.eu(), quando timestamptz not null default now()
+);
+alter table public.cronograma enable row level security;
+alter table public.cronograma_marcas enable row level security;
+alter table public.cronograma_notas enable row level security;
+revoke all on public.cronograma, public.cronograma_marcas, public.cronograma_notas from anon, authenticated;
+grant select, insert, update, delete on public.cronograma, public.cronograma_marcas to authenticated;
+grant select, insert (id, atividade_id, equipe, texto, quando), update (texto), delete on public.cronograma_notas to authenticated;
+drop policy if exists "equipe ve cronograma" on public.cronograma;
+create policy "equipe ve cronograma" on public.cronograma for select to authenticated using (public.is_coordenador() or privado.pode('controle') or privado.pode('cronograma'));
+drop policy if exists "coordenador do movimento cria" on public.cronograma;
+create policy "coordenador do movimento cria" on public.cronograma for insert to authenticated with check (privado.pode('cronograma'));
+drop policy if exists "coordenador do movimento edita" on public.cronograma;
+create policy "coordenador do movimento edita" on public.cronograma for update to authenticated using (privado.pode('cronograma')) with check (privado.pode('cronograma'));
+drop policy if exists "coordenador do movimento apaga" on public.cronograma;
+create policy "coordenador do movimento apaga" on public.cronograma for delete to authenticated using (privado.pode('cronograma'));
+drop policy if exists "adm cronometra" on public.cronograma_marcas;
+create policy "adm cronometra" on public.cronograma_marcas for all to authenticated using (privado.pode('controle') or privado.pode('cronograma')) with check (privado.pode('controle') or privado.pode('cronograma'));
+drop policy if exists "adm le notas" on public.cronograma_notas;
+create policy "adm le notas" on public.cronograma_notas for select to authenticated using (privado.pode('controle') or privado.pode('cronograma'));
+drop policy if exists "adm anota" on public.cronograma_notas;
+create policy "adm anota" on public.cronograma_notas for insert to authenticated with check (privado.pode('controle') or privado.pode('cronograma'));
+drop policy if exists "autor corrige" on public.cronograma_notas;
+create policy "autor corrige" on public.cronograma_notas for update to authenticated using (autor = privado.acesso_id()) with check (autor = privado.acesso_id());
+drop policy if exists "autor apaga" on public.cronograma_notas;
+create policy "autor apaga" on public.cronograma_notas for delete to authenticated using (autor = privado.acesso_id());
+
+
+-- Cronogramas de TOPs anteriores, previsto e real, para comparar e planejar o próximo.
+create table if not exists public.cronograma_passado (
+  id uuid primary key default gen_random_uuid(), criado_em timestamptz not null default now(), nome text not null, dados jsonb not null
+);
+alter table public.cronograma_passado enable row level security;
+revoke all on public.cronograma_passado from anon, authenticated;
+grant select on public.cronograma_passado to authenticated;
+drop policy if exists "adm compara" on public.cronograma_passado;
+create policy "adm compara" on public.cronograma_passado for select to authenticated using (privado.pode('controle') or privado.pode('cronograma'));
+
+/* ---------- Limpeza dos arquivos para o próximo TOP ---------- */
+create or replace function public.arquivos_triagem() returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('acessos');
+  return (select coalesce(json_agg(name), '[]') from storage.objects where bucket_id = 'triagem');
+end $$;
+drop policy if exists "coordenador do movimento apaga arquivos" on storage.objects;
+create policy "coordenador do movimento apaga arquivos" on storage.objects for delete to authenticated using (bucket_id = 'triagem' and privado.pode('acessos'));
+drop policy if exists "coordenador do movimento lista arquivos" on storage.objects;
+create policy "coordenador do movimento lista arquivos" on storage.objects for select to authenticated using (bucket_id = 'triagem' and privado.pode('acessos'));
+
+
+do $$ declare f text; begin
+  foreach f in array array['meu_acesso()','abrir_area(text,text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[])','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
+    'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_familia(uuid,int)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','triagem_decide(uuid,text,text,text)',
+    'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
+    execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
+  end loop;
+  foreach f in array array['pessoa_legendario(text,date)','pessoa_participante(jsonb)','pessoa_estado(text)','pessoa_aceita(text)','pessoa_responde(text,jsonb)','pessoa_abre_envio(text,text)','pessoa_conclui_envio(text,uuid,date)'] loop
+    execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
+  end loop;
+end $$;
+notify pgrst, 'reload schema';

@@ -1,0 +1,8 @@
+require('./lib')('público',+process.argv[2]||390,async({U,ok,novo,foto,etapa,tem,equipe})=>{const p=await novo();
+await etapa('início',async()=>{await p.goto(U);await foto(p,'z-1');const t=await p.locator('body').innerText();ok('início só para os homens',/PRÉ-INSCRIÇÃO/i.test(t)&&!/triagem|santifica|controle/i.test(t));
+ await p.goto(U+'#inscricao');const f=p.frameLocator('iframe');ok('formulário abre',await f.getByText(/chamado|servir/i).first().waitFor().then(()=>1,()=>0));await foto(p,'z-2');ok('inscrições abertas pelo banco',!/encerrad/i.test(await f.locator('body').innerText()));
+ await p.goto(U+'#consulta');const i=f.locator('input');await i.nth(0).fill('111');await i.nth(1).fill('1980-01-01').catch(()=>i.nth(1).fill('01/01/1980'));await f.locator('button[type=submit],form button').first().click();ok('consulta responde',await f.getByText(/selecionado/i).first().waitFor().then(()=>1,()=>0));await foto(p,'z-3');
+ await p.goto(U+'chamada.html?c=ERRADO');await foto(p,'z-4');ok('presença abre',(await p.locator('body').innerText()).length>30);
+ await p.goto(U+'painel.html');await p.waitForTimeout(800);ok('endereço antigo do painel leva à entrada nova',/#selecao/.test(p.url())&&await p.locator('#h-senha').count()===1);await foto(p,'z-5')});
+const g=await novo();await etapa('seleção',async()=>{await equipe(g,'selecao');const f=g.frameLocator('iframe');await f.locator('#macro').waitFor();await f.getByText('Paulo Não Selecionado').first().click();await g.waitForTimeout(500);await foto(g,'z-6');const s=f.locator('select');ok('ficha da seleção abre',await s.count()>0);await g.goto(U+'#selecao');ok('zerar escondido para coordenador comum',!(await f.getByText('Zerar para o próximo TOP').isVisible().catch(()=>false)))});
+});

@@ -154,6 +154,13 @@
     // Guarda tudo no arquivo do banco e esvazia inscrições e histórico (para o próximo TOP)
     async resetForNextTop() {
       if (sb) {
+        // Fotos e exames são apagados de vez antes de zerar
+        const arq = await sb.rpc("arquivos_triagem");
+        if (arq.error) throw arq.error;
+        for (let i = 0; i < arq.data.length; i += 100) {
+          const r = await sb.storage.from("triagem").remove(arq.data.slice(i, i + 100));
+          if (r.error) throw r.error;
+        }
         const { data, error } = await sb.rpc("zerar_para_proximo_top", { confirmacao: "ZERAR", quem: this.auth.name() || null });
         if (error) throw error;
         return data;
@@ -220,6 +227,20 @@
         });
         return data;
       } catch (e) { console.warn(e); return []; }
+    },
+
+    /* O que falta para cada selecionado servir: só os nomes dos itens, nunca o motivo */
+    async falta() {
+      if (!sb) return {};
+      const { data, error } = await sb.rpc("falta_selecionados");
+      if (error) throw error;
+      return data || {};
+    },
+    async pode() {
+      if (!sb) return [];
+      const { data, error } = await sb.rpc("meu_acesso");
+      if (error) throw error;
+      return data.pode || [];
     },
 
     /* Consulta pública: o legendário vê só a situação da própria pré-inscrição */
@@ -388,7 +409,7 @@
         return data.session;
       },
       async signOut() {
-        if (sb) await sb.auth.signOut();
+        if (sb) { try { await sb.rpc("fechar_area"); } catch {} await sb.auth.signOut({ scope: "local" }); } // só este aparelho
         else try { sessionStorage.removeItem("lgnd_demo_login"); } catch {}
       }
     },

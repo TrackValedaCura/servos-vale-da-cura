@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>if(window.top===window)location.replace('./#selecao')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Painel de Seleção · TOP 2034 · Track Vale da Cura</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Painel em tempo real para coordenadores acompanharem pré-inscritos de um TOP. Mostra totais, equipes por área, primeira e segunda opção de cada inscrito e permite selecionar cada pessoa para uma área. Visual escuro com laranja, parecido com um painel administrativo.">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="assets/escudo-vale-da-cura.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,6 +140,18 @@
   .dpill:hover { border-color: var(--muted); color: var(--text); }
   .dpill.on { border-color: rgba(62,194,122,.55); color: #7fe0a8; background: rgba(62,194,122,.1); }
   .dpill.on::before { content: "✓ "; }
+  .status.bad { color: #ff9d8f; background: rgba(255,77,60,.12); border: 1px solid rgba(255,77,60,.45); }
+  .macro { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; margin: 0 0 26px; padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(255,77,10,.55); background: rgba(255,77,10,.1); color: var(--text); cursor: pointer; font: inherit; }
+  .macro:hover, .macro.on { border-color: var(--orange); background: rgba(255,77,10,.18); }
+  .macro b { display: block; font-size: 18px; } .macro small { color: var(--muted); font-size: 14.5px; }
+  .macro i { font-style: normal; font-size: 32px; font-weight: 800; color: var(--orange); }
+  .fs-w { margin-top: 8px; }
+  .toolbar { scroll-margin-top: 76px; }
+  .so-sm { display: none; margin-top: 8px; }
+  @media (max-width: 760px) { .so-sm { display: block; } }
+  .fs { display: grid; gap: 7px; justify-items: start; }
+  .fs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; max-width: 330px; }
+  .fs li { font-size: 12.5px; line-height: 1.3; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; }
   .status.ok { color: #7fe0a8; background: rgba(62,194,122,.1); border: 1px solid rgba(62,194,122,.4); }
   .status.warn { color: var(--orange-2); background: var(--orange-soft); }
   .exp-wrap { position: relative; }
@@ -228,7 +240,7 @@
     .hide-md { display: none; }
   }
   @media (max-width: 640px) {
-    .head .wrap { gap: 8px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
+    .head .wrap { gap: 5px; padding-left: 10px; padding-right: 10px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
     .hide-sm { display: none; }
     .head .title span { display: none; }
     .kpi b { font-size: 34px; }
@@ -237,6 +249,7 @@
     td, th { padding: 11px 10px; }
   }
 </style>
+<style>.demo-bar,header a[href="santificacao.html"],.back-link{display:none!important}</style>
 </head>
 <body class="grain">
 
@@ -265,7 +278,7 @@
       <span><b>Modo demonstração.</b> Os dados ficam só neste navegador até o banco ser configurado no arquivo config.js.</span>
       <button class="small-btn" id="seed">Gerar inscrições de exemplo</button>
       <button class="small-btn" id="clear">Limpar</button>
-      <a class="small-btn" href="index.html" style="text-decoration:none">Abrir formulário</a>
+      <a class="small-btn" href="./#inscricao" target="_blank" rel="noopener" style="text-decoration:none">Abrir formulário</a>
     </div>
   </div>
 
@@ -295,6 +308,8 @@
       <div class="kpi"><span>Aguardando seleção</span><b id="k-pend">0</b><small>ainda sem área definida</small></div>
       <div class="kpi"><span>Participantes trazidos</span><b id="k-part">0</b><small id="k-part-sub">&nbsp;</small></div>
     </div>
+
+    <button class="macro" id="macro"><span><b>Ver o que falta dos selecionados</b><small id="macro-sub"></small></span><i id="n-falta">0</i></button>
 
     <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque para filtrar</small></div>
     <div class="area-board" id="board"></div>
@@ -357,8 +372,8 @@
 
 <div class="toast-box" id="toasts"></div>
 
-<script src="assets/vendor/supabase-2.120.1.js"></script>
 <script src="config.js"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
 <script src="assets/common.js"></script>
 <script>
 (function () {
@@ -396,7 +411,23 @@
   // Área usada no botão Selecionar: a área filtrada no quadro ou, se nenhuma, a área do coordenador
   const targetArea = () => state.area || (hasTeam() ? myArea : null);
   const DOC_SHORT = { train_day: "Cert. TD", tsg: "Cert. TSG", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
-  const missingDocs = (r) => DOCS.filter(([k]) => !(r.docs || {})[k]).length;
+  /* O que vem da triagem: só o nome do que falta e se está apto, nunca o motivo. */
+  let FALTA = {};
+  const EX_NOME = { ecg: "Eletro", laudo: "Laudo", ergo: "Ergométrico" };
+  const triagem = (r) => {
+    const x = FALTA[r.id];
+    if (!x) return { f: ["Foto", "Perguntas de saúde", "Eletro", "Laudo", "Termo"], ex: false, dec: "" };
+    const ex = Object.entries(x.exames || {}).filter(([, s]) => s !== "ok").map(([k, s]) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""));
+    if (x.extra) ex.push("Outro exame");
+    return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
+  };
+  const carregaFalta = async () => { try { FALTA = await Store.falta(); } catch (e) { console.warn(e); } };
+  const faltaServir = (r) => [...triagem(r).f, ...DOCS.filter(([k]) => k !== "exames" && !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
+  const situServir = (r) => { const d = triagem(r).dec, n = faltaServir(r).length;
+    return d === "inapto" ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : d === "apto" ? ["ok", "Apto para servir"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["warn", "Aguardando os Hakunas"]; };
+  const blocoFalta = (r) => { const [c, t] = situServir(r), f = faltaServir(r);
+    return `<div class="fs"><span class="status ${c}">${t}</span>${f.length ? `<ul>${f.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`; };
+  const missingDocs = (r) => faltaServir(r).length;
   const docsComplete = (r) => missingDocs(r) === 0;
   $("login-area").insertAdjacentHTML("beforeend", areaOpts(myArea));
 
@@ -425,7 +456,7 @@
     me = Store.auth.name();
     if (sess && me) await loadExtraAreas();
     if (sess && me && myArea) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
-    if (Store.mode === "demo") $("login-lead").textContent = "Modo demonstração: digite seu nome e qualquer código para entrar.";
+    if (Store.mode === "demo") $("login-lead").textContent = "";
     if (Store.mode === "offline") $("login-err").textContent = "Sem conexão com o sistema. Verifique a internet e recarregue a página.";
   }
   $("login-form").addEventListener("submit", async (e) => {
@@ -449,7 +480,7 @@
       $("login-err").textContent = rede ? "Sem conexão com o sistema. Verifique a internet e tente de novo." : "Código de acesso incorreto.";
     } finally { $("login-btn").disabled = false; }
   });
-  $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); location.reload(); });
+  $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); parent.location.hash = ""; });
 
   let started = false;
   async function startApp() {
@@ -475,15 +506,18 @@
     Store.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
   }
   async function reload() {
-    try { rows = await Store.list(); render(); }
+    try { [rows] = await Promise.all([Store.list(), carregaFalta()]); render(); }
     catch (err) {
       console.error(err);
       $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Seu e-mail pode não estar na lista de coordenadores. Fale com a coordenação geral.</td></tr>';
     }
   }
   const flashIds = new Set();
+  let tFalta;
+  setInterval(() => { if (!document.hidden) carregaFalta().then(render); }, 120000);
   function onChange(type, row) {
     if (type === "RELOAD") return reload();
+    clearTimeout(tFalta); tFalta = setTimeout(() => carregaFalta().then(render), 1500);
     if (type === "INSERT") {
       if (!rows.some((r) => r.id === row.id)) { rows.unshift(row); flashIds.add(row.id); toast("Nova pré-inscrição: " + row.nome); }
     } else if (type === "UPDATE") {
@@ -527,6 +561,7 @@
     const q = state.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return rows.filter((r) => {
       if (state.status !== "todos" && (r.status || "pendente") !== state.status) return false;
+      if (state.view === "falta" && (!missingDocs(r) || (state.area && r.area_selecionada !== state.area))) return false;
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
       if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
@@ -572,6 +607,10 @@
     $("n-todos").textContent = total;
     $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
     $("n-sel").textContent = sel;
+    const comFalta = rows.filter((r) => isSelected(r) && missingDocs(r)).length;
+    $("n-falta").textContent = comFalta;
+    $("macro-sub").textContent = `${comFalta} de ${sel} selecionados ainda têm algo para entregar`;
+    $("macro").classList.toggle("on", state.view === "falta");
     $("seg-equipe").hidden = !hasTeam();
     if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
     const nSel = (id) => rows.filter((r) => isSelected(r) && r.area_selecionada === id).length;
@@ -582,9 +621,15 @@
     $("export-label").textContent = dlArea && AREA_BY_ID[dlArea] ? `Baixar equipe de ${areaName(dlArea)}` : "Baixar planilha";
     if (state.view === "equipe" && !hasTeam()) state.view = "todos";
     $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
-    state.status = state.view === "pendente" ? "pendente" : state.view === "selecionado" ? "selecionado" : "todos";
+    state.status = state.view === "pendente" ? "pendente" : ["selecionado", "falta"].includes(state.view) ? "selecionado" : "todos";
     if (state.view === "equipe") { $("chip-area").classList.remove("show"); renderTeam(); flashIds.clear(); if (state.openId) renderDrawer(); return; }
-    $("team-bar").classList.remove("show");
+    $("team-bar").classList.toggle("show", state.view === "falta");
+    if (state.view === "falta") {
+      const conta = {}, pend = rows.filter((r) => isSelected(r) && missingDocs(r) && (!state.area || r.area_selecionada === state.area));
+      pend.forEach((r) => new Set(faltaServir(r).map((x) => x.replace(/ vencido$|, enviar de novo$/, ""))).forEach((x) => { conta[x] = (conta[x] || 0) + 1; }));
+      $("team-bar").innerHTML = `<div><div class="eyebrow">Legendários selecionados${state.area ? " · " + esc(areaName(state.area)) : ""}</div><div class="tb-title">O que falta</div></div>
+        <div class="tb-stats">${Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span><b>${n}</b>${esc(k)}</span>`).join("")}</div>`;
+    }
     $("thead-row").innerHTML = THEAD_MAIN;
     const tgt = targetArea();
 
@@ -619,7 +664,7 @@
         <td class="hide-md"><span class="tag${hl(r.area_2)}"><span class="r r2">2ª</span>${esc(areaName(r.area_2))}${specTag(r, r.area_2)}</span></td>
         <td class="hide-md" style="color:var(--muted);white-space:nowrap" title="${esc(histText(r.historico_areas))}">${esc(r.tops_servidos === "nunca" ? "1ª vez" : (TOPS_LABEL[r.tops_servidos] || "—"))}${Object.keys(r.historico_areas || {}).length ? `<div class="p-sub">${esc(histText(r.historico_areas))}</div>` : ""}</td>
         <td class="hide-sm"><span class="cert"><span class="${r.train_day ? "y" : ""}" title="Training Day">TD</span><span class="${r.top_service_global ? "y" : ""}" title="Top Service Global">TSG</span></span></td>
-        <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}</td>
+        <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}${isSel ? `<div class="fs-w">${blocoFalta(r)}</div>` : ""}</td>
         ${tgt ? `<td class="quick">${quick}</td>` : ""}
       </tr>`;
     }).join("");
@@ -633,11 +678,11 @@
     const team = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea);
     const done = team.filter(docsComplete).length;
     $("team-bar").innerHTML = `<div><div class="eyebrow">Minha equipe</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
-      <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com documentos completos</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
+      <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com tudo entregue</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
       <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar equipe de ${esc(areaName(myArea))} (Excel)</button>`;
     $("team-bar").classList.add("show");
     $("tb-dl").onclick = () => doExport("area:" + myArea);
-    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Documentos recebidos · toque para marcar</th><th class="hide-sm">Situação</th>`;
+    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Você marca o que recebeu</th><th class="hide-sm">O que falta para servir</th>`;
     const saved = state.status; state.status = "selecionado";
     const savedArea = state.area; state.area = null;
     const list = filtered().filter((r) => r.area_selecionada === myArea).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
@@ -647,13 +692,13 @@
       return;
     }
     $("tbody").innerHTML = list.map((r) => {
-      const docs = r.docs || {}, miss = missingDocs(r), sp = specOf(r, myArea);
+      const docs = r.docs || {}, sp = specOf(r, myArea);
       return `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}">
         <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
-        <td><div class="dpills">${DOCS.map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div></td>
-        <td class="hide-sm">${miss ? `<span class="status warn">Faltam ${miss}</span>` : `<span class="status ok">Completo</span>`}</td>
+        <td><div class="dpills">${DOCS.filter(([k]) => k !== "exames").map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div><div class="so-sm">${blocoFalta(r)}</div></td>
+        <td class="hide-sm">${blocoFalta(r)}</td>
       </tr>`;
     }).join("");
   }
@@ -701,6 +746,10 @@
     const b = e.target.closest("button"); if (!b) return;
     state.view = b.dataset.v;
     render();
+  });
+  $("macro").addEventListener("click", () => {
+    state.view = state.view === "falta" ? "selecionado" : "falta"; state.area = null; render();
+    document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("tbody").addEventListener("click", (e) => {
     if (e.target.closest("a")) return;
@@ -753,6 +802,7 @@
           return `<label class="sel-info" style="margin-top:10px"><span>${sp.label}${cur ? "" : ' <b style="color:var(--orange)">(definir)</b>'}</span>
           <select class="input" id="d-spec" style="width:auto;padding:8px 10px;font-size:14px"><option value="">Escolher…</option>${list.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; })() : ""}
       </div>
+      ${isSelected(r) ? `<div class="d-sec"><h4>O que falta para servir</h4>${blocoFalta(r)}</div>` : ""}
       <div class="d-sec">
         <h4>Contato</h4>
         <a class="btn btn-primary" style="padding:12px 18px;font-size:14px" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon.replace("<svg", '<svg style="width:18px;height:18px"')} Chamar no WhatsApp · ${esc(r.whatsapp)}</a>
@@ -779,7 +829,7 @@
       </div>
       <div class="d-sec">
         <h4>Documentos recebidos</h4>
-        <div class="checks">${DOCS.map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
+        <div class="checks">${DOCS.filter(([k]) => k !== "exames").map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
       </div>
       <div class="d-sec">
         <h4>Observações da coordenação</h4>
@@ -890,7 +940,7 @@
       <div class="d-sec danger-zone">
         <h4>Preparar o próximo TOP</h4>
         <p class="cfg-note">Depois do evento: baixa a planilha completa, guarda uma cópia de tudo no arquivo do banco e esvazia o painel (inscrições e histórico). Depois é só trocar o nome, a data e o prazo acima e reabrir.</p>
-        <div id="cfg-reset-box"><button class="danger-btn" id="cfg-reset">Zerar para o próximo TOP…</button></div>
+        <div id="cfg-reset-box" ${podeZerar ? "" : "hidden"}><button class="danger-btn" id="cfg-reset">Zerar para o próximo TOP…</button></div>
       </div>`;
     const noP = $("cfg-noprazo"), pz = $("cfg-prazo");
     pz.disabled = noP.checked;
@@ -920,6 +970,8 @@
       Store.log({ acao: logText, detalhe: detail || (Store.isOpen(evCfg) ? (evCfg.prazo ? "abertas até " + fmtPrazo(evCfg.prazo) : "abertas sem prazo") : "encerradas") });
     } catch (e) { console.error(e); toast("Não foi possível salvar. Confira a internet e tente de novo.", true); }
   }
+  let podeZerar = false; // só o coordenador do movimento
+  Store.pode().then((l) => { podeZerar = l.includes("acessos"); }).catch(() => {});
   async function resetFlow() {
     const box = $("cfg-reset-box");
     box.innerHTML = '<div class="p-sub">Gerando a planilha completa…</div>';
@@ -929,7 +981,7 @@
       return;
     }
     box.innerHTML = `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
-      Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco).
+      Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco). Fotos, exames e respostas de saúde são apagados de vez, sem cópia.
       Para confirmar, digite <b>ZERAR</b>:</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" id="cfg-zerar" autocomplete="off" style="max-width:160px;font-size:15px;padding:9px 12px" placeholder="ZERAR">
       <button class="danger-btn confirm" id="cfg-zerar-ok">Zerar agora</button><button class="small-btn" id="cfg-zerar-no">Cancelar</button></div>`;
@@ -981,8 +1033,9 @@
     dTSG: ["Cert. TSG", docMark("tsg"), 11],
     dAP: ["Áudio pastor", docMark("audio_pastor"), 12],
     dAE: ["Áudio esposa", docMark("audio_esposa"), 12],
-    dEx: ["Exames (até 1 ano)", docMark("exames"), 16],
+    dEx: ["Exames (até 1 ano)", (r) => (triagem(r).ex ? "Recebido" : "Falta"), 16],
     docs: ["Documentação", docStatus, 14],
+    falta: ["O que falta para servir", (r) => (isSelected(r) ? faltaServir(r).join(", ") || situServir(r)[1] : ""), 46],
     selPor: ["Selecionado por", (r) => r.selecionado_por || "", 18],
     selEm: ["Selecionado em", (r) => (r.selecionado_em ? fmtDT(r.selecionado_em) : ""), 15],
     obs: ["Observações", (r) => r.observacoes || "", 40],
@@ -997,9 +1050,9 @@
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
   const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
-  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "selPor", "obs", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
 
   // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
   const XS = {
