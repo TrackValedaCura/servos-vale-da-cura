@@ -152,6 +152,7 @@
   .fs { display: grid; gap: 7px; justify-items: start; }
   .fs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; max-width: 330px; }
   .fs li { font-size: 12.5px; line-height: 1.3; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; }
+  .fs-s { font-size: 13px; color: var(--muted); }
   .status.ok { color: #7fe0a8; background: rgba(62,194,122,.1); border: 1px solid rgba(62,194,122,.4); }
   .status.warn { color: var(--orange-2); background: var(--orange-soft); }
   .exp-wrap { position: relative; }
@@ -422,11 +423,16 @@
     return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
   };
   const carregaFalta = async () => { try { FALTA = await Store.falta(); } catch (e) { console.warn(e); } };
-  const faltaServir = (r) => [...triagem(r).f, ...DOCS.filter(([k]) => k !== "exames" && !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
-  const situServir = (r) => { const d = triagem(r).dec, n = faltaServir(r).length;
-    return d === "inapto" ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : d === "apto" ? ["ok", "Apto para servir"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["warn", "Aguardando os Hakunas"]; };
-  const blocoFalta = (r) => { const [c, t] = situServir(r), f = faltaServir(r);
-    return `<div class="fs"><span class="status ${c}">${t}</span>${f.length ? `<ul>${f.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`; };
+  /* Santificação em resumo, só para ver: a lista de presença é do coordenador do movimento. */
+  const sant = (r) => { const s = (FALTA[r.id] || {}).sant; return s && s.dias ? { ...s, inapto: s.faltas >= s.limite } : null; };
+  const nf = (n) => (n === 1 ? "1 falta" : `${n} faltas`), dm = (d) => d.slice(8) + "/" + d.slice(5, 7);
+  const santTexto = (s) => (!s.faltas && !s.presencas ? `Santificação: de ${dm(s.inicio)} a ${dm(s.fim)}` : `Santificação: ${s.presencas === 1 ? "1 presença" : s.presencas + " presenças"} e ${nf(s.faltas)}`);
+  const faltaServir = (r) => [...(sant(r) && sant(r).inapto ? [`Santificação (${nf(sant(r).faltas)})`] : []), ...triagem(r).f, ...DOCS.filter(([k]) => k !== "exames" && !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
+  const lib = (r) => !!(FALTA[r.id] || {}).liberado;
+  const situServir = (r) => { const d = triagem(r).dec, n = faltaServir(r).length, s = sant(r);
+    return d === "inapto" || s && s.inapto ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : d && !lib(r) ? ["warn", "Tudo entregue, falta o ADM liberar"] : d && s && !s.acabou ? ["ok", "Liberado pelo ADM, falta a santificação"] : d === "apto" ? ["ok", "Apto para servir"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["warn", "Aguardando os Hakunas"]; };
+  const blocoFalta = (r) => { const [c, t] = situServir(r), f = faltaServir(r), s = sant(r);
+    return `<div class="fs"><span class="status ${c}">${t}</span>${f.length ? `<ul>${f.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<small class="fs-s">ADM: ${lib(r) ? "liberou" : "ainda não liberou"}${s ? `<br>${santTexto(s)}` : ""}</small></div>`; };
   const missingDocs = (r) => faltaServir(r).length;
   const docsComplete = (r) => missingDocs(r) === 0;
   $("login-area").insertAdjacentHTML("beforeend", areaOpts(myArea));
@@ -609,7 +615,7 @@
     $("n-sel").textContent = sel;
     const comFalta = rows.filter((r) => isSelected(r) && missingDocs(r)).length;
     $("n-falta").textContent = comFalta;
-    $("macro-sub").textContent = `${comFalta} de ${sel} selecionados ainda têm algo para entregar`;
+    $("macro-sub").textContent = `${comFalta} de ${sel} selecionados têm alguma pendência para servir`;
     $("macro").classList.toggle("on", state.view === "falta");
     $("seg-equipe").hidden = !hasTeam();
     if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
@@ -626,7 +632,7 @@
     $("team-bar").classList.toggle("show", state.view === "falta");
     if (state.view === "falta") {
       const conta = {}, pend = rows.filter((r) => isSelected(r) && missingDocs(r) && (!state.area || r.area_selecionada === state.area));
-      pend.forEach((r) => new Set(faltaServir(r).map((x) => x.replace(/ vencido$|, enviar de novo$/, ""))).forEach((x) => { conta[x] = (conta[x] || 0) + 1; }));
+      pend.forEach((r) => new Set(faltaServir(r).map((x) => x.replace(/ vencido$|, enviar de novo$| \(.*\)$/, ""))).forEach((x) => { conta[x] = (conta[x] || 0) + 1; }));
       $("team-bar").innerHTML = `<div><div class="eyebrow">Legendários selecionados${state.area ? " · " + esc(areaName(state.area)) : ""}</div><div class="tb-title">O que falta</div></div>
         <div class="tb-stats">${Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span><b>${n}</b>${esc(k)}</span>`).join("")}</div>`;
     }
