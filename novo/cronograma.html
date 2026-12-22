@@ -131,7 +131,7 @@ const near=(v,p)=>v==null||p==null?v:[v-1440,v,v+1440].sort((a,b)=>Math.abs(a-p)
 
 /* Este aparelho guarda uma cópia e uma fila do que ainda não foi enviado. Na mata, sem sinal,
    tudo continua funcionando e sobe sozinho quando a internet voltar. */
-const CFG=window.APP_CONFIG||{},sb=window.supabase&&CFG.SUPABASE_URL?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+const CFG=window.APP_CONFIG||{},sb=window.supabase&&CFG.SUPABASE_URL?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{storageKey:'top_sessao'}}):null;
 const INICIO=Date.parse((CFG.TOP_INICIO||'2027-03-25')+'T00:00:00-04:00');
 const guardado=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 let S={plan:[],live:{},notes:{},passado:[],me:null,team:'1',tol:5,...guardado(KEY)},FILA=guardado(KEY+'_fila')||[],NOMES=guardado(KEY+'_nomes')||{},semRede=false,falhou='';
@@ -285,7 +285,7 @@ function liveState(){
 const PODE=(localStorage.getItem('top_pode')||'').split(','),EDITA=PODE.includes('cronograma'),ANOTA=EDITA||PODE.includes('controle');
 S.me=ANOTA?{id:localStorage.getItem('top_id')||'',name:localStorage.getItem('lgnd_coord_nome')||'ADM'}:null;
 const who=()=>S.me?`<div class="tools"><span><b>${esc(S.me.name)}</b></span>${seg('team',S.team,[['1','Equipe 1'],['2','Equipe 2'],['3','Equipe 3']])}</div>`
-  :`<div class="box row" style="justify-content:space-between"><span>Você está vendo o cronograma. </span><button class="b" id="in">Sou do ADM</button></div>`;
+  :`<div class="box row" style="justify-content:space-between"><span>Você está vendo o cronograma. Quem marca os horários é a equipe ADM.</span></div>`;
 function vLive(){
   if(!noTop())return`<section class="hero"><div class="w"><h2>${now()<0?`Faltam ${Math.ceil(-now()/1440)} dias para o TOP`:'O TOP terminou'}</h2><p>${now()<0?'No primeiro dia, aqui aparece a atividade da hora, com os botões para marcar a saída e a chegada.':'Veja o resultado em Previsto e real.'}</p></div></section><div class="w">${who()}</div>`;
   const x=liveState(),adm=!!S.me,d=x.delay,nx=x.next[0];
@@ -424,7 +424,6 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const D=b.dataset;
   if('close'in D)return dlg.close();
   if('del'in D){if(D.ok){const id=dlg.dataset.id;dlg.close();change('Atividade excluída.',()=>{S.plan=S.plan.filter(o=>o.id!==id);delete S.live[id];delete S.notes[id]})}else{D.ok=1;b.textContent='Toque de novo para excluir'}return}
-  if(b.id==='in')return parent.postMessage({top:'vai',para:'anotar'},location.origin);
   if(D.note&&!ANOTA)return;
   if(D.note)return openNote(D.note);
   if(D.ned)return openNote(dlg.dataset.id,{nid:D.ned});

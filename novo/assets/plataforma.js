@@ -2,7 +2,7 @@
    As permissões são conferidas no servidor (supabase-plataforma.sql); aqui só pedimos. */
 (function () {
   const CFG = window.APP_CONFIG || {};
-  const sb = window.supabase && CFG.SUPABASE_URL ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
+  const sb = window.supabase && CFG.SUPABASE_URL ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "top_sessao" } }) : null;
   const semRede = () => Object.assign(new Error("Sem conexão com o sistema. Confira a internet e tente de novo."), { rede: true });
   const limite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(semRede()), ms))]);
   async function pede(p, ms = 25000) {
@@ -23,11 +23,13 @@
   window.P = {
     sb, rpc, tipoDe,
     /* Entrada da equipe */
-    senha: (s) => pede(() => sb.auth.signInWithPassword({ email: CFG.PAINEL_EMAIL, password: s })),
-    /* ADM: não usa a senha da coordenação. O aparelho só ganha acesso depois do número e do documento. */
-    async entraAdm(area, numero, doc) {
-      if (!(await P.sessao())) await pede(() => sb.auth.signInAnonymously());
-      return rpc("abrir_area", { p_area: area, p_numero: numero, p_doc: doc });
+    /* Uma entrada só: número de legendário e data de nascimento. O aparelho só ganha acesso depois que o servidor confere. */
+    async entra(numero, doc) {
+      if (!(await P.sessao())) {
+        try { await pede(() => sb.auth.signInAnonymously()); }
+        catch (e) { if (/anonymous/i.test(e.message)) return { status: "desligada" }; throw e; }
+      }
+      return rpc("entrar", { p_numero: numero, p_doc: doc });
     },
     async sessao() { if (!sb) return null; const { data, error } = await sb.auth.getSession(); if (!data.session && error && error.name === "AuthRetryableFetchError") throw semRede(); return data.session; },
     async sai() { try { await rpc("fechar_area"); } catch {} if (sb) await sb.auth.signOut({ scope: "local" }); },
