@@ -6,8 +6,8 @@ create or replace function public.quem(j text) returns void language sql as $$ s
 create or replace function public.nega(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
 grant execute on all functions in schema public to anon, authenticated;
 -- as permissões verdadeiras voltam
-\i ../supabase-plataforma.sql
-\i ../supabase-plataforma-virada.sql
+\i supabase-plataforma.sql
+\i supabase-plataforma-virada.sql
 insert into inscricoes (nome,numero_legendario,whatsapp,nascimento,area_1,area_2,tops_servidos,train_day,top_service_global,igreja,pastor,esposa_ou_mae,telefone_pastor,telefone_esposa_ou_mae,cpf,status,area_selecionada,docs)
 values ('José Teste','111','95900000001','1980-01-01','adm','doc','nunca',true,true,'i','p','e','95900000002','95900000003','52998224725','selecionado','adm','{"train_day":true,"tsg":true,"audio_pastor":true,"audio_esposa":true}'),
 ('Não Selecionado','222','95900000011','1990-01-01','adm','doc','nunca',true,true,'i','p','e','95900000012','95900000013','11144477735','pendente',null,'{}');
@@ -39,6 +39,8 @@ select t('coordenador não abre santificação nem zera', (select count(*)=0 fro
 select t('Hakuna não abre ADM', abrir_area('controle','2','52998224725')->>'status'='nao_autorizado');
 select t('Hakuna não abre santificação', abrir_area('santificacao','2','52998224725')->>'status'='nao_autorizado');
 select t('Hakuna abre triagem', abrir_area('triagem','2','52998224725')->>'status'='ok');
+reset role; update acessos set doc2_hash=extensions.crypt('03041985',extensions.gen_salt('bf',4)) where numero='2'; set role authenticated;
+select t('vale o CPF ou o nascimento', abrir_area('triagem','2','03/04/1985')->>'status'='ok' and abrir_area('triagem','2','52998224725')->>'status'='ok');
 select t('Hakuna lê triagem', triagem_lista()::text like '%José Teste%' and triagem_lista()::text not like '%Não Selecionado%');
 select t('Hakuna não vê controle nem autorizados', nega('select controle_lista()') and nega('select acessos_lista()'));
 select quem('{"email":"adm@x.com","session_id":"s3"}');

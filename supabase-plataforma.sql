@@ -61,6 +61,8 @@ $$;
 create or replace function privado.exige(p text) returns void language plpgsql stable set search_path = '' as $$
 begin if not privado.pode(p) then raise exception 'Sem permissão' using errcode = '42501'; end if; end $$;
 
+-- A pessoa pode ter os dois cadastrados: data de nascimento e CPF. Qualquer um dos dois serve.
+alter table public.acessos add column if not exists doc2_hash text;
 alter table public.acessos enable row level security;
 revoke all on public.acessos from anon, authenticated;
 
@@ -79,7 +81,7 @@ begin
   if not (public.is_coordenador() or adm) or s is null then return json_build_object('status', 'sem_login'); end if;
   if privado.bloqueado('num:' || n, 5) or privado.bloqueado('ses:' || s, 5) or (adm and privado.bloqueado(privado.origem() || ':adm', 20)) then return json_build_object('status', 'bloqueado'); end if;
   select * into a from public.acessos where numero = n and ativo;
-  ok := a.id is not null and a.doc_hash = extensions.crypt(d, a.doc_hash);
+  ok := a.id is not null and (a.doc_hash = extensions.crypt(d, a.doc_hash) or coalesce(a.doc2_hash = extensions.crypt(d, a.doc2_hash), false));
   if ok and (not adm or 'controle' = any (a.pode) and p_area in ('controle','cronograma')) and (p_area = any (a.pode) or (p_area = 'cronograma' and a.pode && array['controle','cronograma'])) then
     delete from privado.sessoes where expira < now();
     insert into privado.sessoes values (s, a.id, now() + case when adm then interval '7 days' else interval '12 hours' end) -- o ADM passa o TOP inteiro na mata
@@ -560,6 +562,10 @@ do $$ declare f text; begin
   end loop;
   foreach f in array array['pessoa_legendario(text,date)','pessoa_participante(jsonb)','pessoa_estado(text)','pessoa_aceita(text)','pessoa_responde(text,jsonb)','pessoa_abre_envio(text,text)','pessoa_conclui_envio(text,uuid,date)'] loop
     execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
+  end loop;
+  -- funções internas: só chamadas por dentro das outras
+  foreach f in array array['dono(text)','nova_chave(uuid)','estado(uuid)','pode_enviar(text)','junta_selecionados()','exames_situacao(uuid,date,text[])','precisa(date,text[])','bloqueado(text,int)'] loop
+    execute 'revoke execute on function privado.' || f || ' from public';
   end loop;
 end $$;
 notify pgrst, 'reload schema';
