@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script>if(window.top===window)location.replace('./#cronograma')</script>
+<script src="assets/vendor/xlsx-js-style-1.2.0.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronograma do TOP</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--panel:#151514;--panel2:#1c1c1a;--line:#2a2a27;--line2:#45453f;--text:#f3f1ec;--muted:#aba8a1;--orange:#ff4d0a;--orange2:#ff7a42;--ok:#4fd08a;--late:#ff8178;--early:#e9b45a;--display:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
+.w{max-width:1180px;margin:auto;padding-inline:16px}
+.test{background:#1d120c;border-bottom:1px solid #6b2c10;font-size:14px;color:#f1c9b5}
+.test .w{padding-block:9px}
+header .w{display:flex;align-items:center;gap:12px;padding-block:12px;flex-wrap:wrap}
+header img{height:50px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.05;margin:0}
+h1{font-size:26px}
+header p{margin:0;color:var(--muted);font-size:14px}
+nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+nav a,.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 15px;border:1px solid var(--line2);border-radius:10px;background:transparent;color:var(--text);font-weight:600;text-decoration:none;font-size:15px}
+nav a[aria-current],.b[aria-pressed=true]{background:var(--orange);border-color:var(--orange);color:#150500}
+.b.p{background:var(--orange);border-color:var(--orange);color:#150500;font-weight:700}
+.b.big{font-family:var(--display);font-size:23px;font-weight:800;min-height:60px;flex:1 1 180px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+main{padding-bottom:90px}
+.hero{border-block:1px solid var(--line);background:linear-gradient(120deg,#26120a,#0d0c0b 65%);padding-block:26px}
+.hero h2{font-size:clamp(32px,6vw,50px)}
+.hero p{margin:8px 0 0;color:var(--muted);max-width:70ch}
+.ends{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.ends button{text-align:left;display:block;align-content:start;background:#0008;border:1px solid var(--line2);border-radius:12px;padding:12px 14px}
+.ends button[aria-pressed=true]{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
+.ends b{display:block;font:800 25px/1.1 var(--display)}
+.ends span{font-size:14px;color:var(--muted);display:block}
+.late{color:var(--late)}.early{color:var(--early)}.ok{color:var(--ok)}.mut{color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 10px}
+.tools label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
+input,select,textarea{background:#0d0d0c;border:1px solid var(--line2);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px;max-width:100%}
+.tools input[type=search]{flex:1 1 200px}
+h3.day{font-size:25px;margin:26px 0 8px}
+.sheet{width:100%;border-collapse:collapse;background:#fff;color:#000;font-size:15.5px;line-height:1.35;margin-bottom:22px}
+.sheet th,.sheet td{border:1px solid #000;padding:7px 9px;vertical-align:middle;text-align:left;overflow-wrap:break-word;min-width:auto}
+.sheet th{background:#ff0;font-weight:700;text-align:center}
+.sheet .g{background:#00af50;font:800 22px/1.2 var(--display);text-align:left}
+.sheet .h{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet .re{font-weight:700}
+.sheet .at{white-space:pre-line}.sheet .at p{margin:5px 0 0;font-size:14px;white-space:normal}
+.sheet .lo{text-align:center}
+.sheet .dv{border:1px dashed #000;border-radius:6px;padding:5px 8px;background:#fff}
+.sheet .pi{display:block;width:100%;min-width:130px;min-height:44px;background:#fff;color:#000;border:1.5px solid #000;border-radius:8px;padding:9px;font-size:16px;line-height:1.3;resize:none;overflow:hidden}
+.sheet .pi::placeholder{color:#666}
+.c-o{background:#fea667}.c-d{background:#f79646}.c-y{background:#ff0}.c-r{background:#ea4335}
+.sheet .run{outline:4px solid #000;outline-offset:-4px}
+.sheet .at .nt{border-left:4px solid #000;padding:2px 0 2px 8px}.nt small{display:block;color:inherit}
+.bt .b+.b{margin-top:6px}.sheet .bt .b{width:100%}
+.notes{list-style:none;padding:0;margin:0}.notes li{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-wrap:anywhere}.notes small{display:block;color:var(--muted);font-size:14px}
+.sim{border:1px dashed #8a6420;border-radius:10px;padding:10px 12px;color:#f0d6a4;margin:12px 0 0}
+#f-code{font-size:26px;letter-spacing:.3em;text-align:center}
+.tag{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:#fff;border:1px solid #0005;font-size:13.5px;font-weight:700;white-space:normal}
+.tag.late{color:#b3130a}.tag.early{color:#7a4b00}.tag.ok{color:#06662f}.tag.mut{color:#333}
+.sheet .b{color:#000;border-color:#000;background:#fff;min-height:44px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.now{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.now .box h2{font-size:clamp(26px,4vw,36px);overflow-wrap:anywhere}
+.now .card{color:#000;border:0}.now .card{background:#fff}.now .c-o{background:#fea667}.now .c-d{background:#f79646}.now .c-y{background:#ff0}.now .c-r{background:#ea4335}.now .card .mut{color:#000}.now .card .b{border-color:#000;color:#000}.now .card .b.p{background:#000;color:#fff}.now .card h2{white-space:pre-line}.card :focus-visible,.sheet :focus-visible{outline-color:#000}
+.now p{margin:6px 0}
+.clock{font:800 44px/1 var(--display);font-variant-numeric:tabular-nums}
+.up{list-style:none;margin:10px 0 0;padding:0}
+.up li{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.up b{font:800 21px/1.2 var(--display)}
+details.box summary{cursor:pointer;font-weight:700;min-height:28px}
+details li{margin:8px 0}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:16px;width:min(560px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}
+dialog::backdrop{background:#000b}
+dialog h2{font-size:27px;margin-bottom:10px;overflow-wrap:anywhere}
+dialog label{display:block;font-size:14.5px;color:var(--muted);margin-top:12px}
+dialog label input,dialog label select,dialog label textarea{display:block;width:100%;color:var(--text);margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+dialog .row{margin-top:16px}
+.err{color:var(--late);margin:10px 0 0}
+#toast{position:fixed;inset:auto 12px 14px;margin:auto;max-width:520px;background:#2a2a27;border:1px solid var(--line2);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:9}
+@media(max-width:900px){
+nav{margin:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav a{padding:6px;font-size:14px;text-align:center}
+.ends{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.sheet,.sheet tbody,.sheet thead{display:block}
+.sheet tr{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(0,1fr);border:1px solid #000;border-top:0}
+.sheet .gr,.sheet .g{display:block}.sheet .h2,.sheet thead .x{display:none}
+.sheet th,.sheet td{border:0;padding:5px 9px}
+.sheet thead .hr{grid-column:1}.sheet thead .ha{grid-column:2/4;text-align:left}
+.sheet .p0{grid-area:1/1;font-weight:700;font-size:18px;padding-top:9px}.sheet .p1{grid-area:2/1}.sheet .p1:not(:empty)::before{content:"até "}.sheet .p2{grid-area:3/1;font-size:14px}
+.sheet .at{grid-area:1/2/2/4;font-weight:600;padding-top:9px}.sheet .at p{font-weight:400}
+.sheet .lo{grid-area:2/2/3/4;text-align:left;font-size:14.5px}.sheet .rs{grid-area:3/2/4/4;font-size:14.5px;padding-bottom:9px}
+.sheet td:not(.h){border-left:1px solid #000}
+.sheet .pr{grid-area:4/2/5/4;font-size:14.5px;padding-bottom:9px}.sheet .pr:empty{display:none}.sheet .pr::before,.sheet .rs:not(:empty)::before{content:attr(data-l) " ";font-weight:700}
+.sheet .re{grid-row:5;border-top:1px solid #000}.sheet .r0{grid-column:1/3;border-left:0}.sheet .r1{grid-column:3;border-left:1px solid #000}
+.sheet .re::before{content:attr(data-l) " ";font-weight:400}.sheet .re.r0:last-child{grid-column:1/-1}
+.sheet .bt{grid-area:3/3;justify-self:end;align-self:end;padding:0 9px 9px 0}.sheet td.bt{border-left:0}
+.sheet tr:has(.bt) .rs{grid-column:2/3}.sheet td.re{padding-inline:4px}
+.sheet tr:has(.bt){grid-template-columns:86px minmax(0,1fr) 116px}
+.now{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="test" id="rede" role="status" hidden></div>
+<header><div class="w"><img src="data:image/webp;base64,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" alt="Track Vale da Cura"><div><h1>Cronograma do TOP</h1><p>Previsto e real, equipe ADM</p></div>
+<nav aria-label="Telas"><a href="#cronograma">Cronograma</a><a href="#ao-vivo">Ao vivo</a><a href="#cruzamento">Previsto e real</a></nav></div></header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
+<script>
+{
+const $=q=>document.querySelector(q),app=$('#app'),dlg=$('#dlg'),KEY='top_cronograma';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hm=v=>v==null?'--:--':String(Math.floor((v%1440+1440)%1440/60)).padStart(2,'0')+':'+String(Math.round((v%60+60)%60)).padStart(2,'0');
+const dur=n=>{n=Math.abs(Math.round(n));return n<60?n+' min':Math.floor(n/60)+'h'+(n%60?String(n%60).padStart(2,'0'):'')};
+const parse=s=>{if(!s)return null;const[a,b]=s.split(':').map(Number);return a*60+b};
+// Antes das 04:00 ainda pertence à noite do dia anterior.
+const plan=s=>{const v=parse(s);return v==null?null:v<240?v+1440:v};
+const near=(v,p)=>v==null||p==null?v:[v-1440,v,v+1440].sort((a,b)=>Math.abs(a-p)-Math.abs(b-p))[0];
+
+/* Este aparelho guarda uma cópia e uma fila do que ainda não foi enviado. Na mata, sem sinal,
+   tudo continua funcionando e sobe sozinho quando a internet voltar. */
+const CFG=window.APP_CONFIG||{},sb=window.supabase&&CFG.SUPABASE_URL?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+const INICIO=Date.parse((CFG.TOP_INICIO||'2027-03-25')+'T00:00:00-04:00');
+const guardado=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+let S={plan:[],live:{},notes:{},passado:[],me:null,team:'1',tol:5,...guardado(KEY)},FILA=guardado(KEY+'_fila')||[],NOMES=guardado(KEY+'_nomes')||{},semRede=false,falhou='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'_fila',JSON.stringify(FILA))}catch(e){console.warn(e);falhou='Este aparelho está sem espaço para guardar. Mantenha a página aberta.'}};
+const uid=()=>crypto.randomUUID();
+const linhaPlan=(o,i)=>({id:o.id,dia:o.d,ordem:i,inicio:o.p0,fim:o.p1,atividade:o.t,local:o.l,responsavel:o.r,predicante:o.pr||'',equipe:o.eq||'',deslocamento:!!o.mv,cor:o.c||''});
+const linhas=s=>{
+  const c=new Map(),m=new Map(),n=new Map();
+  s.plan.forEach((o,i)=>c.set(o.id,linhaPlan(o,i)));
+  for(const[id,l]of Object.entries(s.live))for(const t of new Set([...Object.keys(l.m),...Object.keys(l.s||{})])){const[a,b]=l.m[t]||[null,null],st=l.s?.[t]||'';if(a!=null||st)m.set(id+'/'+t,{atividade_id:id,equipe:t,inicio:a,fim:b,situacao:st})}
+  for(const[id,l]of Object.entries(s.notes))for(const x of l)n.set(x.id,{id:x.id,atividade_id:id,equipe:x.eq||'',texto:x.x,quando:new Date(x.q).toISOString()});
+  return{cronograma:c,cronograma_marcas:m,cronograma_notas:n};
+};
+/* Compara antes e depois e põe na fila só o que mudou: duas equipes marcando ao mesmo tempo não se apagam. */
+const enfileira=antes=>{
+  const A=linhas(antes),B=linhas(S);
+  for(const t of['cronograma','cronograma_marcas','cronograma_notas']){
+    const poe=(k,op,row)=>{const i=FILA.findIndex(f=>f.t===t&&f.k===k),old=i>=0?FILA[i]:null;
+      if(old&&old!==enviando)FILA.splice(i,1);
+      if(op==='del'&&old&&old.op==='novo'&&old!==enviando&&!old.t1)return;
+      FILA.push({t,k,op:op==='muda'&&old&&old.op==='novo'&&old!==enviando?'novo':op,row})};
+    for(const[k,r]of B[t]){const a=A[t].get(k);if(!a)poe(k,'novo',r);else if(JSON.stringify(a)!==JSON.stringify(r))poe(k,'muda',r)}
+    for(const[k,r]of A[t])if(!B[t].has(k))poe(k,'del',r);
+  }
+};
+let enviando=null,rodando=false;
+const mostraRede=()=>{const e=$('#rede'),n=FILA.length,t=falhou||(semRede?`Sem internet. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'} neste aparelho, ${n===1?'ela sobe':'elas sobem'} sozinha${n===1?'':'s'} quando o sinal voltar.`:'Você está vendo a última cópia salva neste aparelho.'}`:'');e.hidden=!t;e.innerHTML=`<div class="w">${esc(t)}</div>`};
+const ehRede=e=>!!e&&(!e.code&&/fetch|network|abort|load failed|timeout/i.test(e.message||String(e)));
+const com=(p,ms=15000)=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(()=>r({error:{message:'timeout'}}),ms))]).catch(e=>({error:{message:String(e&&e.message||e)}}));
+async function manda(f){
+  const T=sb.from(f.t);
+  if(f.op==='del')return f.t==='cronograma_marcas'?T.delete().eq('atividade_id',f.row.atividade_id).eq('equipe',f.row.equipe):T.delete().eq('id',f.k);
+  if(f.t==='cronograma_notas'){if(f.op==='muda')return T.update({texto:f.row.texto}).eq('id',f.k);const r=await T.insert(f.row);return r.error&&r.error.code==='23505'?{}:r}
+  return T.upsert(f.row);
+}
+/* Envia a fila em ordem e depois busca o que os outros aparelhos marcaram. */
+async function sincroniza(){
+  if(rodando||!sb)return;rodando=true;let mudou=false;
+  try{
+    while(FILA.length){
+      enviando=FILA[0];enviando.t1=1;const r=await com(manda(enviando));
+      if(r.error){
+        if(ehRede(r.error)){semRede=true;return}
+        console.warn(enviando,r.error);
+        if(['23503','23514','22P02'].includes(r.error.code)){FILA.splice(FILA.indexOf(enviando),1);toast('Uma marcação foi recusada porque a atividade foi excluída.')}
+        else{falhou='O que você marcou está guardado neste aparelho, mas não subiu. Saia e entre de novo para enviar.';return}
+      }else FILA.splice(FILA.indexOf(enviando),1);
+      enviando=null;save();
+    }
+    falhou='';
+    const[c,m,n,p]=await Promise.all(['cronograma','cronograma_marcas','cronograma_notas','cronograma_passado'].map(t=>com(t==='cronograma'?sb.from(t).select('*').order('dia').order('ordem'):ANOTA?sb.from(t).select('*').order(t==='cronograma_passado'?'criado_em':'quando'):{data:[]})));
+    const er=[c,m,n,p].find(x=>x.error);if(er){semRede=ehRede(er.error);if(!semRede)console.warn(er.error);return}
+    semRede=false;
+    if(FILA.length)return; // marcou algo enquanto buscava: fica para a próxima volta
+    if(!c.data.length&&S.plan.length&&!(await com(sb.auth.getSession())).data?.session)return;
+    const novo={plan:c.data.map(o=>({id:o.id,d:o.dia,p0:o.inicio,p1:o.fim,t:o.atividade,l:o.local,r:o.responsavel,pr:o.predicante,eq:o.equipe,mv:o.deslocamento,c:o.cor})),live:{},notes:{},passado:p.data};
+    for(const x of m.data){const l=novo.live[x.atividade_id]??={m:{},s:{}};if(x.inicio!=null)l.m[x.equipe]=[x.inicio,x.fim];if(x.situacao)l.s[x.equipe]=x.situacao}
+    for(const x of n.data)(novo.notes[x.atividade_id]??=[]).push({id:x.id,who:x.quem,autor:x.autor,eq:x.equipe,q:Date.parse(x.quando),x:x.texto});
+    mudou=JSON.stringify([novo.plan,novo.live,novo.notes,novo.passado.length])!==JSON.stringify([S.plan,S.live,S.notes,S.passado.length]);
+    if(mudou)Object.assign(S,novo);
+  }finally{enviando=null;rodando=false;save();mostraRede();if(mudou&&!dlg.open&&!document.activeElement?.dataset?.pr)render()}
+}
+// Encaixa a atividade no dia pelo horário, sem mexer na ordem das outras.
+const place=o=>{const l=S.plan.filter(x=>x!==o);let i=-1;l.forEach((x,k)=>{if(x.d<o.d||x.d===o.d&&(o.p0==null||(x.p0??-1)<=o.p0))i=k});l.splice(i+1,0,o);S.plan=l};
+const isMsg=o=>/^mensagem/i.test(o.t);
+let undo=null,ui={day:'t',f:'t',q:'',pd:'t',pq:''},timer;
+const now=()=>Math.floor((Date.now()-INICIO)/60000);
+const noTop=()=>{const n=now();return n>=0&&n<4*1440+240};
+const sort=l=>[...l].sort((a,b)=>a.d-b.d);
+// Vale a equipe escalada. Se ela não marcou, vale o primeiro início e o último fim das outras.
+function real(o,rec,ig=[]){
+  const m=Object.entries(rec?.m||{}).filter(([t])=>!ig.includes(+t)),own=m.find(([t])=>t===(o.eq||'')[0])?.[1];
+  const a=m.map(x=>x[1][0]).filter(x=>x!=null),b=m.map(x=>x[1][1]).filter(x=>x!=null);
+  return{a:own?.[0]??(a.length?Math.min(...a):null),b:own?.[1]??(b.length?Math.max(...b):null)};
+}
+const cls=d=>d==null?'mut':Math.abs(d)<=S.tol?'ok':d>0?'late':'early';
+const txt=d=>d==null?'':Math.abs(d)<=S.tol?'No horário'+(d?` (${d>0?'+':'−'}${Math.abs(d)} min)`:''):dur(d)+(d>0?' de atraso':' adiantado');
+const dif=(r,p)=>r==null||p==null?null:r-p;
+const names=o=>o.mv?['Saiu','Chegou']:['Começou','Terminou'];
+const NT=id=>S.notes[id]||[];
+const when=(t,q)=>t==null?'':t<0||t>=4*1440+240?new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):`Dia ${Math.floor(t/1440)+1-(t%1440<240?1:0)}, ${hm(t)}`;
+const by=n=>[n.who,n.eq&&'Equipe '+n.eq,when(n.q==null?null:Math.floor((n.q-INICIO)/60000),n.q)].filter(Boolean).join(' · ');
+const noteRows=o=>NT(o.id).map(n=>`<p class="nt">${esc(n.x)}<small>${esc(by(n))}</small></p>`).join('');
+const noteBtn=o=>`<button class="b" data-note="${o.id}">Anotar${NT(o.id).length?` (${NT(o.id).length})`:''}</button>`;
+const ST={cancel:'Cancelada',moved:'Adiada, sem horário',nohour:'Aconteceu, sem horário anotado',nohour0:'Sem horário anotado',unk:'Sem horário anotado',absent:'Não aparece no relatório'};
+const tolSel=()=>`<label>No horário até <select id="tol">${[0,5,10,15].map(n=>`<option value="${n}" ${n===S.tol?'selected':''}>${n} min</option>`).join('')}</select></label>`;
+const seg=(name,val,opts)=>`<div class="row" role="group">${opts.map(([v,l])=>`<button class="b" data-seg="${name}" data-v="${v}" aria-pressed="${String(val)===String(v)}">${l}</button>`).join('')}</div>`;
+
+/* Mesma organização da planilha: Início, Fim, Tempo, Atividade, Local, Responsável. */
+const HL=[['','Sem cor'],['o','Laranja (mensagem)'],['d','Laranja escuro (a confirmar)'],['y','Amarelo (caminhada)'],['r','Vermelho (partida)']];
+const dt=n=>n==null?'':String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const tag=d=>d==null?'':`<br><span class="tag ${cls(d)}">${txt(d)}</span>`;
+function sheet(l,{re,bt,ed,extra=()=>'',run=()=>false}){
+  const cols=7+(re?2:0)+(bt?1:0);
+  return[0,1,2,3].map(d=>{const a=l.filter(o=>o.d===d);return!a.length?'':`<table class="sheet"><thead><tr class="gr"><th class="g" colspan="${cols}">DIA ${d+1}</th></tr>
+  <tr><th class="hr" colspan="3">Horários</th><th class="ha" rowspan="2">Atividade</th><th class="x" rowspan="2">Local</th><th class="x" rowspan="2">Responsável</th><th class="x" rowspan="2">Predicante</th>${re?'<th class="x" colspan="2">Horário real</th>':''}${bt?'<th class="x" rowspan="2"><span aria-label="Ações"></span></th>':''}</tr>
+  <tr class="h2"><th>Início</th><th>Fim</th><th>Tempo</th>${re?'<th>Saiu / começou</th><th>Chegou / terminou</th>':''}</tr></thead><tbody>${a.map(o=>`<tr class="${o.c?'c-'+o.c:''} ${run(o)?'run':''}"><td class="h p0">${o.p0==null?'Todos':hm(o.p0)}</td><td class="h p1">${o.p1==null?'':hm(o.p1)}</td><td class="h p2">${o.p1==null?'':dt(o.p1-o.p0)}</td><td class="at">${esc(o.t)}${extra(o)}</td><td class="lo">${esc(o.l)}</td><td class="rs" data-l="Responsável:">${esc(o.r)}</td><td class="pr" data-l="Predicante:">${ed&&(isMsg(o)||o.pr)?`<textarea class="pi" id="p-${o.id}" data-pr="${o.id}" rows="1" placeholder="Escreva o nome" aria-label="Predicante de ${esc(o.t)}">${esc(o.pr)}</textarea>`:esc(o.pr)}${o.rr?`<br><small>No relatório: ${esc(o.rr)}</small>`:''}</td>${re?(o.a==null?`<td class="re r0" colspan="2" data-l="Real:"><span class="tag ${o.st==='cancel'?'late':'mut'}">${ST[o.st]||(o.st===''||bt?'Ainda não marcada':'Sem horário anotado')}</span></td>`:[[o.a,o.p0],[o.b,o.p1]].map(([x,p],i)=>`<td class="h re r${i}" data-l="${names(o)[i]}">${hm(x)}${tag(dif(x,p))}</td>`).join('')):''}${bt?`<td class="bt">${bt(o)}</td>`:''}</tr>`).join('')}</tbody></table>`}).join('');
+}
+
+/* Último TOP */
+let cross=[];
+const fonte=()=>{const x=S.passado.find(p=>p.id===ui.top);cross=x?x.dados.map(o=>({...o,...real(o,o,o.ig)})):S.plan.map(o=>({...o,...real(o,L(o)),m:L(o).m,st:L(o).st,ob:NT(o.id).map(n=>n.x).join(' ')}))};
+function crossList(){
+  const q=ui.q.toLowerCase();
+  return sort(cross).filter(o=>{
+    if(ui.day!=='t'&&o.d!==+ui.day)return false;
+    if(q&&![o.t,o.l,o.r,o.pr,o.rr].join(' ').toLowerCase().includes(q))return false;
+    const s=dif(o.a,o.p0),e=dif(o.b,o.p1);
+    return ui.f==='t'||ui.f==='late'&&(s>S.tol||e>S.tol)||ui.f==='early'&&(s<-S.tol&&s!=null||e<-S.tol&&e!=null)||ui.f==='no'&&o.a==null||ui.f==='dv'&&!!o.dv;
+  });
+}
+const crossExtra=o=>{
+  const teams=Object.keys(o.m||{}).length>1?Object.entries(o.m).map(([t,[a,b]])=>`Equipe ${t}: ${hm(a)} a ${hm(b)}${(o.ig||[]).includes(+t)?' (não usei)':''}`).join('. '):'';
+  return`${teams?`<p>${teams}</p>`:''}${o.ob?`<p><b>Anotação do ADM:</b> ${esc(o.ob)}</p>`:''}${o.dv?`<p class="dv"><b>Dúvida:</b> ${esc(o.dv)}</p>`:''}`;
+};
+const dayEnd=d=>sort(cross).filter(o=>o.d===d&&o.b!=null&&o.p1!=null&&o.st!=='absent').sort((x,y)=>x.b-y.b).pop();
+function vCross(){
+  if(ui.top===undefined)ui.top=Object.keys(S.live).length||!S.passado.length?'':S.passado[S.passado.length-1].id;fonte();
+  const timed=cross.filter(o=>o.a!=null&&o.p0!=null),c=f=>timed.filter(f).length,ds=o=>o.a-o.p0;
+  const ok=c(o=>Math.abs(ds(o))<=S.tol),late=c(o=>ds(o)>S.tol),early=c(o=>ds(o)<-S.tol),none=cross.filter(o=>o.a==null).length,dv=cross.filter(o=>o.dv).length;
+  return`<section class="hero"><div class="w">${S.passado.length?`<p><select id="top" aria-label="Qual TOP">${[['','Este TOP'],...S.passado.map(x=>[x.id,x.nome])].map(([k,t])=>`<option value="${k}" ${ui.top===k?'selected':''}>${esc(t)}</option>`).join('')}</select></p>`:''}<h2>${timed.length?`${ok} de ${timed.length} atividades começaram no horário`:'Nenhum horário real marcado ainda'}</h2>
+  <p>${timed.length?`${late} começaram atrasadas e ${early} adiantadas. `:''}${none} ainda não têm horário real.</p>
+  <div class="ends">${[0,1,2,3].map(d=>{const o=dayEnd(d);if(!o)return'';const e=o.b-o.p1;return`<button data-day="${d}" aria-pressed="${ui.day==d}"><span>Dia ${d+1}, última com previsão</span><b class="${cls(e)}">${txt(e)}</b><span>${esc(o.t.split(':')[0])}: ${hm(o.b)}, previsto ${hm(o.p1)}</span></button>`}).join('')}</div></div></section>
+  <div class="w"><div class="tools">${seg('f',ui.f,[['t','Todas'],['late','Atrasou'],['early','Adiantou'],['no','Sem horário'],...(dv?[['dv','Dúvidas '+dv]]:[])])}</div>
+  <div class="tools"><input type="search" id="q" placeholder="Buscar atividade, local ou predicante" aria-label="Buscar" value="${esc(ui.q)}">
+  <select id="day" aria-label="Dia"><option value="t">Todos os dias</option>${[0,1,2,3].map(d=>`<option value="${d}" ${ui.day==d?'selected':''}>Dia ${d+1}</option>`).join('')}</select>${tolSel()}<button class="b" id="copy">Copiar para o Excel</button></div>
+  <div id="list">${crossHtml()}</div></div>`;
+}
+function crossHtml(){
+  return sheet(crossList(),{re:1,extra:crossExtra})||'<p class="box">Nenhuma atividade com esse filtro.</p>';
+}
+const table=()=>[['Dia','Atividade','Local','Responsável','Predicante','Início previsto','Início real','Diferença início (min)','Fim previsto','Fim real','Diferença fim (min)','Situação','Anotação','Dúvida'],
+  ...sort(cross).map(o=>[o.d+1,o.t,o.l,o.r,o.rr||o.pr,o.p0==null?'':hm(o.p0),o.a==null?'':hm(o.a),dif(o.a,o.p0)??'',o.p1==null?'':hm(o.p1),o.b==null?'':hm(o.b),dif(o.b,o.p1)??'',o.a==null?ST[o.st]||'':'',o.ob||'',o.dv||''])];
+
+/* Ao vivo */
+const L=o=>{const l=S.live[o.id];return l?{...l,st:Object.values(l.s||{}).find(Boolean)||''}:{m:{},st:''}};
+function liveState(){
+  const n=now(),l=sort(S.plan).map(o=>({...o,...real(o,L(o)),st:L(o).st,P0:o.p0==null?null:o.d*1440+o.p0,P1:o.p1==null?null:o.d*1440+o.p1}));
+  let last=-1;l.forEach((o,i)=>{if(o.a!=null||o.st)last=i});
+  const run=l.filter(o=>o.a!=null&&o.b==null&&!o.st),next=l.slice(last+1);
+  const miss=l.slice(0,last+1).filter(o=>o.a==null&&!o.st);
+  const day=Math.floor(n/1440)-(n%1440<240?1:0);
+  // Diferença do momento: último horário marcado no dia, ou o quanto já passou do previsto.
+  let delay=null,best=-1;
+  for(const o of l)if(o.d===day)for(const[r,p]of[[o.a,o.p0],[o.b,o.p1]])if(r!=null&&p!=null&&r>=best){best=r;delay=r-p}
+  for(const o of run)if(o.P1!=null&&n>o.P1)delay=Math.max(delay??0,n-o.P1);
+  if(!run.length&&next[0]?.d===day&&next[0].P0!=null&&n>next[0].P0)delay=Math.max(delay??0,n-next[0].P0);
+  return{n,l,run,next,miss,day,delay};
+}
+/* Quem edita, quem anota e quem só vê: o servidor confere de novo a cada gravação. */
+const PODE=(localStorage.getItem('top_pode')||'').split(','),EDITA=PODE.includes('cronograma'),ANOTA=EDITA||PODE.includes('controle');
+S.me=ANOTA?{id:localStorage.getItem('top_id')||'',name:localStorage.getItem('lgnd_coord_nome')||'ADM'}:null;
+const who=()=>S.me?`<div class="tools"><span><b>${esc(S.me.name)}</b></span>${seg('team',S.team,[['1','Equipe 1'],['2','Equipe 2'],['3','Equipe 3']])}</div>`
+  :`<div class="box row" style="justify-content:space-between"><span>Você está vendo o cronograma. </span><button class="b" id="in">Sou do ADM</button></div>`;
+function vLive(){
+  if(!noTop())return`<section class="hero"><div class="w"><h2>${now()<0?`Faltam ${Math.ceil(-now()/1440)} dias para o TOP`:'O TOP terminou'}</h2><p>${now()<0?'No primeiro dia, aqui aparece a atividade da hora, com os botões para marcar a saída e a chegada.':'Veja o resultado em Previsto e real.'}</p></div></section><div class="w">${who()}</div>`;
+  const x=liveState(),adm=!!S.me,d=x.delay,nx=x.next[0];
+  const card=(o,run)=>`<div class="box card ${o.c?'c-'+o.c:''}"><p class="mut">${run?'Acontecendo agora':'Próxima'}</p><h2>${esc(o.t)}</h2><p>${esc([o.l,o.pr&&'Predicante: '+o.pr,o.r].filter(Boolean).join(' · '))}</p>
+   <p class="mut">Previsto ${hm(o.p0)}${o.p1==null?'':' a '+hm(o.p1)}${run?`. ${names(o)[0]} às ${hm(o.a)}, <span class="tag ${cls(dif(o.a,o.p0))}">${txt(dif(o.a,o.p0))}</span>`:''}${o.eq?`. Escala: Equipe ${esc(o.eq.replace('/Todos',' e todos'))}`:''}</p>
+   ${adm?`<div class="row"><button class="b p big" data-mark="${o.id}" data-i="${run?1:0}">${names(o)[run?1:0].toUpperCase()}</button><button class="b" data-open="${o.id}">Corrigir</button>${noteBtn(o)}</div>`:''}</div>`;
+  return`<section class="hero"><div class="w"><h2 class="${cls(d)}">${d==null?'Nada marcado neste dia':txt(d)}</h2><p>É a situação do TOP neste momento, pelo último horário marcado. ${d>S.tol?'As próximas de hoje já aparecem com esse atraso somado.':''}</p></div></section>
+  <div class="w">${who()}
+  <div class="now"><div>${x.run.map(o=>card(o,1)).join('')}${nx?card(nx,0):'<div class="box"><h2>Cronograma concluído</h2></div>'}</div>
+  <div class="box"><h2>Depois</h2><ul class="up">${x.next.slice(1,7).map(o=>{const late=d>S.tol&&o.d===x.day&&o.p0!=null;return`<li><div><b class="${late?'late':''}">${hm(o.p0==null?null:o.p0+(late?d:0))}</b>${late?`<br><small class="mut">era ${hm(o.p0)}</small>`:''}</div><div>${esc(o.t)}<br><small class="mut">${o.d!==x.day?`Dia ${o.d+1}. `:''}${esc(o.pr||o.r)}</small></div></li>`}).join('')||'<li>Nada mais.</li>'}</ul></div></div>
+  ${x.miss.length?`<div class="box"><b class="early">Faltou marcar</b><ul class="up">${x.miss.map(o=>`<li><b>${hm(o.p0)}</b><div>${esc(o.t)} ${adm?`<button class="b" data-open="${o.id}">Marcar</button>`:''}</div></li>`).join('')}</ul></div>`:''}
+  <div class="tools"><h3 class="day" style="margin:0;flex:1">Planilha de hoje</h3><button class="b" id="copyn">Copiar anotações para o Excel</button></div>${sheet(x.l.filter(o=>o.d===x.day),{re:1,run:o=>o.a!=null&&o.b==null&&!o.st,extra:noteRows,bt:adm?o=>`<button class="b" data-open="${o.id}">${o.a!=null||o.st?'Corrigir':'Marcar'}</button>${noteBtn(o)}`:null})}</div>`;
+}
+
+/* Cronograma */
+function checks(){
+  const r=[],l=sort(S.plan),num={};
+  for(const o of l){
+    const w=`Dia ${o.d+1}, ${esc(o.t)}: `;
+    if(o.n)r.push([o.id,w+esc(o.n.replace(/^!/,''))]);
+    if(o.p0==null)r.push([o.id,w+'sem horário.']);else if(o.p1==null)r.push([o.id,w+'sem horário de fim.']);
+    const k=+/^Mensagem (\d+):/i.exec(o.t)?.[1];if(k>=0){if(num[k])r.push([o.id,w+`o número ${k} já está em "${esc(num[k])}".`]);else num[k]=o.t}
+  }
+  for(let d=0;d<4;d++){const a=l.filter(o=>o.d===d&&o.p0!=null&&o.p1!=null);
+    a.forEach((x,i)=>a.slice(i+1).forEach(y=>{if(y.p0<x.p1)r.push([y.id,`Dia ${d+1}, ${esc(y.t)} (${hm(y.p0)}) começa antes de ${esc(x.t)} terminar (${hm(x.p1)}).`])}))}
+  return r;
+}
+function planHtml(){
+  if(!S.plan.length)return'<p class="box">'+(rodando||!sb?'Carregando o cronograma…':semRede?'Sem internet e sem cópia neste aparelho. Abra uma vez com sinal.':'O cronograma ainda não foi preenchido.')+'</p>';
+  const q=ui.pq.toLowerCase();
+  return sheet(sort(S.plan).filter(o=>(q||ui.pd==='t'||(ui.pd==='sp'?isMsg(o)&&!o.pr:o.d===+ui.pd))&&(!q||[o.t,o.l,o.r,o.pr].join(' ').toLowerCase().includes(q))),{ed:EDITA,extra:ANOTA?noteRows:()=>'',bt:ANOTA?o=>`${EDITA?`<button class="b" data-edit="${o.id}">Editar</button>`:''}${noteBtn(o)}`:null})||'<p class="box">Nada encontrado.</p>';
+}
+function vPlan(){
+  const c=checks();
+  return`<div class="w"><div class="tools">${seg('pd',ui.pd,[['t','Todos'],...[0,1,2,3].map(d=>[d,'Dia '+(d+1)]),...(EDITA?[['sp','Sem predicante '+S.plan.filter(o=>isMsg(o)&&!o.pr).length]]:[])])}<button class="b" id="planilha">Baixar planilha</button>${EDITA?'<button class="b p" data-edit="">Adicionar atividade</button>':''}</div>
+  <div class="tools"><input type="search" id="pq" placeholder="Buscar predicante, atividade ou local em todos os dias" aria-label="Buscar no cronograma" value="${esc(ui.pq)}"></div>
+  ${who()}${EDITA?`<p class="mut" style="margin:14px 0 12px">Para trocar o predicante, toque no nome e escreva. Para mudar horário, atividade, local ou responsável, toque em Editar.</p>
+  <details class="box"><summary>Conferir no cronograma: ${c.length} pontos</summary><ul>${c.map(([id,t])=>`<li>${t} <button class="b" data-edit="${id}">Editar</button></li>`).join('')}</ul></details>`:ANOTA?'<p class="mut" style="margin:14px 0 12px">Para cronometrar, abra Ao vivo. Para registrar o que aconteceu, toque em Anotar.</p>':''}
+  <div id="plist" style="margin-top:14px">${planHtml()}</div></div>`;
+}
+
+const VIEWS={cruzamento:vCross,'ao-vivo':vLive,cronograma:vPlan};
+// Quem só vê abre apenas o cronograma; cronometrar e comparar é com o ADM e o coordenador do movimento.
+if(!ANOTA)document.querySelector('nav').hidden=true;
+const view=()=>!ANOTA?'cronograma':VIEWS[location.hash.slice(1)]?location.hash.slice(1):'cronograma';
+const grow=e=>{e.style.height='auto';e.style.height=e.scrollHeight+3+'px'};
+function render(){
+  const f=document.activeElement?.id;
+  app.innerHTML=VIEWS[view()]();
+  document.querySelectorAll('nav a').forEach(a=>a.hash.slice(1)===view()?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('.pi').forEach(grow);
+  if(f&&f!=='toast')document.getElementById(f)?.focus();
+}
+function toast(t,u){
+  const el=$('#toast');el.innerHTML=`<span>${esc(t)}</span>${u?'<button class="b" id="undo">Desfazer</button>':''}`;el.hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,8000);
+}
+const foto=()=>JSON.stringify({plan:S.plan,live:S.live,notes:S.notes});
+const grava=antes=>{enfileira(JSON.parse(antes));save();sincroniza()};
+const change=(t,f)=>{undo=foto();f();grava(undo);render();toast(t,true)};
+const rec=id=>{const r=S.live[id]??={m:{},s:{}};r.s??={};return r};
+
+function openMark(id,v){
+  const o=S.plan.find(x=>x.id===id),r=L(o),m=r.m[S.team]||[],n=names(o),tv=x=>x==null?'':hm(x);
+  v??={a:tv(m[0]),b:tv(m[1]),ob:'',st:r.st};
+  dlg.dataset.k='mark';dlg.dataset.id=id;
+  dlg.innerHTML=`<form id="fm"><h2>${esc(o.t)}</h2><p class="mut">Previsto ${hm(o.p0)}${o.p1==null?'':' a '+hm(o.p1)}. Marcando pela Equipe ${S.team}.</p>
+  <div class="two"><label>${n[0]}<input type="time" id="f-a" name="a" value="${esc(v.a)}"></label><label>${n[1]}<input type="time" id="f-b" name="b" value="${esc(v.b)}"></label></div>
+  <label>Situação<select id="f-st" name="st">${[['','Normal'],['cancel','Cancelada'],['moved','Adiada, sem novo horário']].map(([k,l])=>`<option value="${k}" ${v.st===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label>Nova anotação, se precisar (motivo do atraso, mudança de local). Sem dados de saúde.<textarea id="f-ob" name="ob" rows="3">${esc(v.ob)}</textarea></label>
+  <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar</button><button type="button" class="b" data-close>Fechar</button></div></form>`;
+  if(!dlg.open)dlg.showModal();
+}
+const addNote=(id,x)=>{x=x.trim();if(x)(S.notes[id]??=[]).push({id:uid(),who:S.me.name,autor:S.me.id,eq:S.team,q:Date.now(),x})};
+function openNote(id,v){
+  const o=S.plan.find(x=>x.id===id),mine=n=>n.autor&&n.autor===S.me.id,ed=NT(id).find(n=>n.id===v?.nid&&mine(n));
+  dlg.dataset.k='note';dlg.dataset.id=id;
+  dlg.innerHTML=`<form id="fm"><h2>${esc(o.t)}</h2><ul class="notes">${NT(id).map(n=>`<li>${esc(n.x)}<small>${esc(by(n))}</small>${mine(n)?`<div class="row" style="margin-top:8px"><button type="button" class="b" data-ned="${n.id}">Editar</button><button type="button" class="b" data-ndel="${n.id}">Apagar</button></div>`:''}</li>`).join('')||'<li class="mut">Nenhuma anotação ainda.</li>'}</ul>
+  <input type="hidden" name="nid" value="${esc(ed?.id||'')}"><label>${ed?'Editar anotação':'Nova anotação'}. Sem nome nem saúde de participantes.<textarea id="f-x" name="x" rows="4">${esc(v?.x??ed?.x??'')}</textarea></label>
+  <p class="mut" style="font-size:14px;margin:6px 0 0">Vai como ${esc(S.me.name)}, Equipe ${S.team}, com a hora de agora.</p>
+  <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar</button><button type="button" class="b" data-close>Fechar</button></div></form>`;
+  if(!dlg.open)dlg.showModal();$('#f-x').focus();
+}
+function openEdit(id,v){
+  const o=S.plan.find(x=>x.id===id)||{d:+ui.pd||0,c:'',pr:'',t:'',l:'',r:'',eq:''},tv=x=>x==null?'':hm(x);
+  v??={t:o.t,d:o.d,a:tv(o.p0),b:tv(o.p1),l:o.l,r:o.r,pr:o.pr||'',eq:o.eq||'',mv:o.mv?'1':'',c:o.c||''};
+  const opt=(l,c)=>l.map(([k,x])=>`<option value="${k}" ${String(c)===String(k)?'selected':''}>${x}</option>`).join('');
+  dlg.dataset.k='edit';dlg.dataset.id=id;
+  dlg.innerHTML=`<form id="fm"><h2>${id?'Editar atividade':'Nova atividade'}</h2><label>Atividade ou ministração<textarea id="f-t" name="t" rows="2">${esc(v.t)}</textarea></label>
+  <label>Dia<select id="f-d" name="d">${opt([0,1,2,3].map(d=>[d,'Dia '+(d+1)]),v.d)}</select></label>
+  <div class="two"><label>Início<input type="time" id="f-a" name="a" value="${esc(v.a)}"></label><label>Fim<input type="time" id="f-b" name="b" value="${esc(v.b)}"></label></div>
+  <p class="mut" style="font-size:14px;margin:6px 0 0">Horários antes das 04:00 contam como a noite do mesmo dia do TOP.</p>
+  <label>Local<input id="f-l" name="l" value="${esc(v.l)}"></label><label>Predicante (quem vai dar a prédica)<input id="f-pr" name="pr" value="${esc(v.pr)}"></label><label>Responsável (área ou equipe)<input id="f-r" name="r" value="${esc(v.r)}"></label>
+  <div class="two"><label>Equipe ADM<select id="f-eq" name="eq">${opt([['','Sem escala'],...['1','2','3'].flatMap(t=>[[t,'Equipe '+t],[t+'/Todos',`Equipe ${t} e todos`]])],v.eq)}</select></label><label>Tipo<select id="f-mv" name="mv">${opt([['','Atividade'],['1','Deslocamento (saiu e chegou)']],v.mv)}</select></label></div>
+  <label>Cor de destaque<select id="f-c" name="c">${opt(HL,v.c)}</select></label>
+  <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar</button><button type="button" class="b" data-close>Fechar</button>${id?'<button type="button" class="b" data-del>Excluir</button>':''}</div></form>`;
+  if(!dlg.open)dlg.showModal();
+}
+// Planilha com as mesmas cores do cronograma. Horário real e anotações só saem para quem cronometra.
+async function baixaPlanilha(){
+  const X=window.XLSX,cab=['Início','Fim','Tempo','Atividade','Local','Responsável','Predicante',...(ANOTA?['Começou','Terminou','Diferença (min)','Anotações']:[])],N=cab.length,aoa=[],est=[];
+  const bd=Object.fromEntries(['top','bottom','left','right'].map(k=>[k,{style:'thin',color:{rgb:'000000'}}])),cor={o:'FEA667',d:'F79646',y:'FFFF00',r:'EA4335'};
+  const poe=(l,rgb,bold)=>{aoa.push(l);est.push({rgb,bold})};
+  poe(['Cronograma do TOP'],'FF4D0A',true);
+  for(let d=0;d<4;d++){const l=sort(S.plan).filter(o=>o.d===d);if(!l.length)continue;
+    poe(['DIA '+(d+1)],'00B050',true);poe(cab,'FFFF00',true);
+    l.forEach(o=>{const r=ANOTA?real(o,L(o)):{};poe([o.p0==null?'Todos':hm(o.p0),o.p1==null?'':hm(o.p1),o.p1==null?'':dt(o.p1-o.p0),o.t,o.l,o.r,o.pr||'',...(ANOTA?[r.a==null?'':hm(r.a),r.b==null?'':hm(r.b),r.a==null||o.p0==null?'':r.a-o.p0,NT(o.id).map(n=>n.x).join('\n')]:[])],cor[o.c]||'FFFFFF')})}
+  const ws=X.utils.aoa_to_sheet(aoa.map(l=>[...l,...Array(N-l.length).fill('')]));
+  ws['!cols']=[8,8,8,46,28,24,26,10,10,14,50].slice(0,N).map(wch=>({wch}));
+  ws['!merges']=aoa.flatMap((l,r)=>l.length===1?[{s:{r,c:0},e:{r,c:N-1}}]:[]);
+  est.forEach((e,r)=>{for(let c=0;c<N;c++)ws[X.utils.encode_cell({r,c})].s={font:{bold:!!e.bold},fill:{fgColor:{rgb:e.rgb}},border:bd,alignment:{vertical:'center',wrapText:true,horizontal:c<3&&aoa[r].length>1?'center':'left'}}});
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Cronograma');
+  X.writeFile(wb,'cronograma-top-2034.xlsx');
+}
+const vals=()=>Object.fromEntries(new FormData($('#fm')));
+dlg.addEventListener('submit',e=>{
+  e.preventDefault();const v=vals(),id=dlg.dataset.id,err=t=>$('#err').textContent=t;
+  if(dlg.dataset.k==='note'){
+    const x=v.x.trim();if(!x)return err('Escreva a anotação.');
+    dlg.close();return change('Anotação salva.',()=>{const n=NT(id).find(n=>n.id===v.nid);if(n)n.x=x;else addNote(id,x)});
+  }
+  if(dlg.dataset.k==='mark'){
+    const o=S.plan.find(x=>x.id===id),a=near(parse(v.a),o.p0??720);let b=parse(v.b);
+    if(b!=null&&a==null)return err('Preencha primeiro o início.');
+    if(b!=null){b=near(b,o.p1??a);if(b<a)b=near(parse(v.b),a);if(b<a)return err('O fim está antes do início.')}
+    dlg.close();change('Horário salvo.',()=>{const r=rec(id);if(a==null)delete r.m[S.team];else r.m[S.team]=[a,b];if(v.st)r.s[S.team]=v.st;else r.s={};addNote(id,v.ob)});
+  }else{
+    const a=plan(v.a),b=plan(v.b);
+    if(!v.t.trim())return err('Escreva o nome da atividade.');
+    if(b!=null&&a==null)return err('Preencha o início.');
+    if(b!=null&&b<=a)return err('O fim precisa ser depois do início.');
+    dlg.close();change('Atividade salva.',()=>{const n={d:+v.d,p0:a,p1:b,t:v.t.trim(),l:v.l.trim(),r:v.r.trim(),pr:v.pr.trim(),eq:v.eq,mv:!!v.mv,c:v.c,n:''};let o=S.plan.find(x=>x.id===id);const mv=!o||o.d!==n.d||o.p0!==n.p0;if(o)Object.assign(o,n);else S.plan.push(o={id:uid(),...n});if(mv)place(o);if(ui.pd!=='t')ui.pd=v.d});
+  }
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  if('close'in D)return dlg.close();
+  if('del'in D){if(D.ok){const id=dlg.dataset.id;dlg.close();change('Atividade excluída.',()=>{S.plan=S.plan.filter(o=>o.id!==id);delete S.live[id];delete S.notes[id]})}else{D.ok=1;b.textContent='Toque de novo para excluir'}return}
+  if(b.id==='in')return parent.postMessage({top:'vai',para:'anotar'},location.origin);
+  if(D.note&&!ANOTA)return;
+  if(D.note)return openNote(D.note);
+  if(D.ned)return openNote(dlg.dataset.id,{nid:D.ned});
+  if(D.ndel){const id=dlg.dataset.id;dlg.close();return change('Anotação apagada.',()=>{S.notes[id]=NT(id).filter(n=>n.id!==D.ndel)})}
+  if(b.id==='planilha'){try{await baixaPlanilha()}catch(x){console.error(x);toast('Não deu para gerar a planilha. Tente de novo.')}return}
+  if(b.id==='copyn'){
+    const rows=sort(S.plan).flatMap(o=>NT(o.id).map(n=>[o.d+1,hm(o.p0),o.t,n.who,n.eq?'Equipe '+n.eq:'',when(n.t),n.x]));
+    try{await navigator.clipboard.writeText([['Dia','Início previsto','Atividade','Quem anotou','Equipe','Quando','Anotação'],...rows].map(r=>r.map(c=>String(c).replace(/\s+/g,' ')).join('\t')).join('\n'));toast(rows.length+' anotações copiadas. Cole no Excel.')}catch{toast('O navegador não deixou copiar.')}return}
+  if(b.id==='undo'){if(undo){const antes=foto();Object.assign(S,JSON.parse(undo));grava(antes)}undo=null;render();$('#toast').hidden=true;return}
+  if(D.seg){if(D.seg==='team'){S[D.seg]=D.v;save()}else{ui[D.seg]=D.v;if(D.seg==='pd')ui.pq=''}return render()}
+  if(D.day!=null){ui.day=ui.day==D.day?'t':D.day;return render()}
+  if((D.open||D.mark)&&!ANOTA||'edit'in D&&!EDITA)return;
+  if(D.open)return openMark(D.open);
+  if('edit'in D)return openEdit(D.edit);
+  if(D.mark){const o=S.plan.find(x=>x.id===D.mark),i=+D.i,t=now()-o.d*1440;
+    return change(`${names(o)[i]} às ${hm(t)}, Equipe ${S.team}.`,()=>{const m=rec(o.id).m,own=real(o,L(o));(m[S.team]??=[i?own.a:null,null])[i]=t})}
+  if(b.id==='copy'){try{await navigator.clipboard.writeText(table().map(r=>r.map(c=>String(c).replace(/\s+/g,' ')).join('\t')).join('\n'));toast('Tabela copiada. Cole no Excel.')}catch{toast('O navegador não deixou copiar.')}}
+});
+// Predicante direto na linha: grava a cada letra, para não perder nada.
+let before=null,antesPr=null,tp;
+document.addEventListener('focusin',e=>{if(e.target.dataset.pr)before=antesPr=foto()});
+document.addEventListener('keydown',e=>{if(e.target.dataset.pr&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+addEventListener('resize',()=>document.querySelectorAll('.pi').forEach(grow));
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pr){S.plan.find(o=>o.id===t.dataset.pr).pr=t.value.replace(/\s+/g,' ').trim();grow(t);save();clearTimeout(tp);tp=setTimeout(()=>{grava(antesPr);antesPr=foto()},900);return}if(t.id==='q'){ui.q=t.value;$('#list').innerHTML=crossHtml()}if(t.id==='pq'){ui.pq=t.value;$('#plist').innerHTML=planHtml();document.querySelectorAll('.pi').forEach(grow)}});
+document.addEventListener('change',e=>{if(e.target.dataset.pr){undo=before;clearTimeout(tp);grava(antesPr);antesPr=foto();const b=$('[data-seg=pd][data-v=sp]');if(b)b.textContent='Sem predicante '+S.plan.filter(o=>isMsg(o)&&!o.pr).length;return toast(e.target.value.trim()?'Predicante salvo.':'Predicante retirado.',true)}if(e.target.id==='tol'){S.tol=+e.target.value;save();render()}if(e.target.id==='top'){ui.top=e.target.value;render()}if(e.target.id==='day'){ui.day=e.target.value;render()}});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+setInterval(()=>{if(view()==='ao-vivo'&&!dlg.open)render()},30000);
+addEventListener('online',sincroniza);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincroniza()});
+setInterval(()=>{if(!document.hidden||FILA.length)sincroniza()},30000);
+render();mostraRede();sincroniza();
+}
+</script>
+</body>
+</html>
