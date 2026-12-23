@@ -298,7 +298,8 @@ begin
   perform privado.exige('controle');
   perform privado.junta_selecionados();
   return (select coalesce(json_agg(json_build_object('id', t.id, 'tipo', t.tipo, 'nome', t.nome, 'nascimento', t.nascimento, 'cpf', t.cpf, 'whatsapp', t.whatsapp, 'email', t.email,
-    'numero', t.numero, 'area', t.area, 'familia', t.familia, 'pre', t.pre_cadastro, 'comprou', t.comprou, 'termo', t.termo, 'foto', t.foto is not null, 'perguntas', t.respostas is not null,
+    'numero', t.numero, 'area', t.area, 'familia', t.familia, 'pre', t.pre_cadastro,
+    'interna', (select json_build_object('id', a.id, 'nome', a.nome) from public.inscricoes i join public.areas_internas a on a.id = i.area_selecionada where i.id = t.inscricao_id), 'comprou', t.comprou, 'termo', t.termo, 'foto', t.foto is not null, 'perguntas', t.respostas is not null,
     'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'parecer', t.parecer ->> 'st', 'ok_por', t.ok_por, 'ok_em', t.ok_em, 'checkin', t.checkin_em, 'checkin_por', t.checkin_por, 'inapto', t.inapto_desde is not null, 'docs', t.docs, 'primeira', t.primeira_vez, 'certs', (select json_object_agg(key, value -> 'arquivos') from jsonb_each(t.certificados)), 'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null)) order by t.nome), '[]') from privado.todos t);
 end $$;
 
@@ -357,12 +358,12 @@ begin
       select t.id into v_id from privado.todos t where t.cpf = v_cpf order by (t.tipo = 'leg') desc limit 1;
     end if;
     if v_id is null then
-      insert into public.pessoas (tipo, nome, cpf, nascimento, email, whatsapp, pre_cadastro, comprou, termo, checkin_em, checkin_por)
-      values ('par', left(trim(l ->> 'nome'), 160), v_cpf, nullif(l ->> 'nascimento', '')::date, left(l ->> 'email', 160), left(l ->> 'whatsapp', 25), true, coalesce((l ->> 'pago')::boolean, not veio), coalesce((l ->> 'termo')::boolean, false),
+      insert into public.pessoas (tipo, nome, cpf, nascimento, email, whatsapp, familia, pre_cadastro, comprou, termo, checkin_em, checkin_por)
+      values ('par', left(trim(l ->> 'nome'), 160), v_cpf, nullif(l ->> 'nascimento', '')::date, left(l ->> 'email', 160), left(l ->> 'whatsapp', 25), nullif(l ->> 'familia', '')::int, true, coalesce((l ->> 'pago')::boolean, not veio), coalesce((l ->> 'termo')::boolean, false),
         case when veio then coalesce((l ->> 'checkin_em')::timestamptz, now()) end, case when veio then privado.eu() end);
       novos := novos + 1;
     else
-      update public.pessoas set comprou = coalesce((l ->> 'pago')::boolean, comprou or not veio), termo = coalesce((l ->> 'termo')::boolean, termo), email = coalesce(email, left(l ->> 'email', 160)),
+      update public.pessoas set comprou = coalesce((l ->> 'pago')::boolean, comprou or not veio), termo = coalesce((l ->> 'termo')::boolean, termo), email = coalesce(email, left(l ->> 'email', 160)), familia = case when tipo = 'par' then coalesce(nullif(l ->> 'familia', '')::int, familia) else familia end,
         cpf = case when tipo = 'par' then coalesce(cpf, v_cpf) else cpf end, nascimento = case when tipo = 'par' then coalesce(nascimento, nullif(l ->> 'nascimento', '')::date) else nascimento end,
         checkin_por = case when veio and checkin_em is null then privado.eu() else checkin_por end,
         checkin_em = case when veio then coalesce((l ->> 'checkin_em')::timestamptz, checkin_em, now()) else checkin_em end where id = v_id;
