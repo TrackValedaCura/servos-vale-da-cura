@@ -1433,6 +1433,7 @@ let ultima=Date.now(); document.addEventListener('visibilitychange',()=>{ if(doc
 S.espera=true; desenha(); quemSou().catch(x=>{console.warn(x)}).finally(()=>{ S.espera=false; papelDe(); });
 }
 </script>
+<script src="assets/ajuda.js"></script>
 <script>
 /* Guarda o site no aparelho. Se chegar versão nova antes do primeiro toque, recarrega sozinho; depois disso, vale na próxima abertura. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
