@@ -236,6 +236,11 @@
       if (error) throw error;
       return data || {};
     },
+    async arquivo(nome) {
+      const { data, error } = await sb.storage.from("triagem").createSignedUrls([nome], 600);
+      if (error || !data[0].signedUrl) throw error || new Error("arquivo");
+      return data[0].signedUrl;
+    },
     async pode() {
       if (!sb) return [];
       const { data, error } = await sb.rpc("meu_acesso");
