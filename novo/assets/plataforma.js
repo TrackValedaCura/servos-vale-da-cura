@@ -27,7 +27,7 @@
     async entra(numero, doc) {
       if (!(await P.sessao())) {
         try { await pede(() => sb.auth.signInAnonymously()); }
-        catch (e) { if (/anonymous/i.test(e.message)) return { status: "desligada" }; throw e; }
+        catch (e) { if (/anonymous|signups? not allowed/i.test(e.message)) return { status: "desligada" }; throw e; }
       }
       return rpc("entrar", { p_numero: numero, p_doc: doc });
     },
