@@ -5,7 +5,7 @@
   /* c: começos de palavra que apontam para a resposta. "a+b" exige as duas e vale mais.
      ir: tela que abre; toca: abas a abrir antes; mostra: o que fica destacado; so: quem abre a tela. */
   const GUIA = [
-    { id: "selecionar", p: "Como seleciono alguém para a minha área?", c: "seleciona selecao escolh+pessoa escolh+area coloc+area equipe+mont selecion+area aguardando", ir: "selecao", toca: ['[data-v="pendente"]'], mostra: '[data-v="pendente"]',
+    { id: "selecionar", p: "Como seleciono alguém para a minha área?", c: "selecion selecao escolh+pessoa escolh+area coloc+area equipe+mont selecion+area aguardando", ir: "selecao", toca: ['[data-v="pendente"]'], mostra: '[data-v="pendente"]',
       r: "Em Seleção, abra a aba Aguardando. Ali estão os pré-inscritos que nenhuma área escolheu ainda. Toque em Selecionar na linha da pessoa. Para ver as respostas antes, toque no nome." },
     { id: "tirar", p: "Como tiro alguém da minha equipe?", c: "remov+selec tirar+equipe tirar+area tirar+selec desfaz+selec errad+selec selecion+errad desselecion trocar+area mudar+area", ir: "selecao", toca: ['[data-v="equipe"]'], mostra: '[data-v="equipe"]',
       r: "Em Seleção, abra Minha equipe e toque no nome da pessoa. No quadro que abre, toque em Remover seleção. Ela volta para Aguardando. Para passar a outra área, é só tocar na área certa nesse mesmo quadro." },
@@ -33,13 +33,13 @@
       r: "As pré-inscrições para servir fecham em 28/02/2027. Só o coordenador do movimento decide reabrir." },
     { id: "exames-quais", p: "Quais exames são obrigatórios?", c: "exame+quais exame+obrigat exame+precis exame+necess eletro ergometr laudo cardiolog quais+exame exame+lista", ir: "",
       r: "Todos enviam o eletrocardiograma e o laudo de aptidão física dado por um cardiologista. Quem tem 40 anos ou mais envia também o teste ergométrico. Além disso, vão uma foto do rosto e as perguntas de saúde." },
-    { id: "exames-prazo", p: "Qual é o prazo e a validade dos exames?", c: "exame+prazo exame+valid exame+venc exame+quando exame+data prazo+envi exame+antig ate+exame", ir: "",
+    { id: "exames-prazo", p: "Qual é o prazo e a validade dos exames?", c: "exame+prazo exame+valid exame+venc exame+quando exame+data prazo+envi exame+antig ate+exame exame+pass exame+vale dia+exame", ir: "",
       r: "Os exames precisam ter sido feitos a partir de 28/03/2026, e o envio vai até 22/03/2027. Sem os exames, o participante não sobe a montanha." },
     { id: "exames-enviar", p: "Como a pessoa envia os exames?", c: "envi+exame mand+exame link+exame anex+exame onde+exame foto+envi pergunt+saude ficha+saude respond+pergunt exame+como", ir: "", copia: "#exames",
       r: "Ela abre o link abaixo e escolhe Sou participante ou Sou legendário. O participante entra com CPF e data de nascimento; o legendário, com o número e a data. Aparece o que já está pronto e o que falta. Vale foto do papel ou PDF." },
     { id: "exames-ver", p: "Posso ver os exames das pessoas?", c: "ver+exame abr+exame quem+exame exame+equipe resultado+exame ver+saude sigil privacid", ir: "",
       r: "Só a equipe médica abre exames e respostas de saúde. O coordenador da área vê apenas se cada item já chegou ou se falta." },
-    { id: "nao-consegue-enviar", p: "A pessoa não consegue enviar o arquivo. E agora?", c: "consegu+envi consegu+anex erro+envi erro+arquivo arquivo+grande arquiv+nao carreg+arquivo heic", ir: "controle", so: "controle", mostra: "#f-adm",
+    { id: "nao-consegue-enviar", p: "A pessoa não consegue enviar o arquivo. E agora?", c: "consegu+envi consegu+anex erro+envi erro+arquivo arquivo+grande arquiv+nao carreg+arquivo foto+carreg foto+abr heic", ir: "controle", so: "controle", mostra: "#f-adm",
       r: "Cada arquivo pode ter até 50 MB, em PDF ou foto. Se a foto não abrir, peça um print dela ou um PDF. Se mesmo assim não der, a equipe do ADM pode anexar por ela: em Controle do ADM, no quadro da pessoa." },
     { id: "adm-lista", p: "Onde vejo quem está devendo algo, como ADM?", c: "controle+adm quem+dev dev+adm lista+falta falt+termo falt+foto falt+exame confer+adm participantes", ir: "controle", mostra: ".sits.seis",
       r: "Em Controle do ADM, os quadros do alto mostram quantos ainda estão sem termo, triagem, exames ou foto. Toque em um deles para ver só essas pessoas. Participantes e legendários ficam em abas separadas." },
@@ -67,7 +67,7 @@
       r: "Em Triagem médica, na aba Resumo. O relatório em PDF sai depois do TOP, com quem fez check-in, e só os Hakunas que decidem conseguem gerar. Antes disso sai uma prévia." },
     { id: "cronograma", p: "Onde vejo o cronograma?", c: "cronogram horario programac ministrac predicant atividade agenda que+horas", ir: "cronograma",
       r: "Em Cronograma do TOP, no menu. Toda a equipe vê os horários, os locais e quem vai ministrar. Depois de aberto uma vez com internet, ele também abre sem sinal." },
-    { id: "cronometrar", p: "Como marco o horário real de uma atividade?", c: "cronometr marc+horario horario+real atras+atividade inicio+fim marc+inicio intercorr+cronogram anotar+atividade", ir: "cronograma", so: "anotar", mostra: "main .b",
+    { id: "cronometrar", p: "Como marco o horário real de uma atividade?", c: "cronometr marc+horario horario+real atras+atividade inicio+fim marc+inicio marc+atras intercorr+cronogram anotar+atividade", ir: "cronograma", so: "anotar", mostra: "main .b",
       r: "Quem marca é a equipe do ADM. No Cronograma, cada atividade tem Marcar horário, para o início e o fim, e Intercorrências, para o que aconteceu. Sem sinal, a marcação fica no aparelho e sobe quando a internet voltar." },
     { id: "mudar-cronograma", p: "Como mudo algo no cronograma?", c: "mudar+cronogram edit+cronogram alter+cronogram trocar+predicant mudar+horario mudar+predicant corrig+cronogram", ir: "cronograma",
       r: "Só o coordenador do movimento edita o cronograma. Escreva aqui o que precisa mudar, com o dia e a atividade, e toque em Não resolveu para eu encaminhar." },
@@ -99,7 +99,7 @@
       return { g, n: n + igual * 0.6 };
     }).filter((x) => x.n >= 1.2).sort((a, b) => b.n - a.n);
   }
-  const SUGERE = /\b(sugest\w*|suger\w*|(poderia|podia|deveria|devia|precisa|precisava|precisamos|tinha que|tem que|falta|faltou|faltava) (de |ter |haver |existir |colocar |criar |um |uma |botao |opcao )+|(seria|ficaria) (bom|legal|melhor|otimo|importante|interessante)|sent\w+ falta|(gostaria|queria) que|melhori\w*|implement\w*|acrescent\w*)/;
+  const SUGERE = /\b(sugest\w*|suger\w*|(poderia|podia|deveria|devia|precisa|precisava|tinha que|falta|faltou|faltava) (ter|haver|existir|colocar|criar|um|uma|botao|opcao)\b|precisa(mos|va) de|(seria|ficaria) (bom|legal|melhor|otimo|importante|interessante)|sent\w+ falta|(gostaria|queria) que|melhori\w*|implement\w*|acrescent\w*)/;
   const CORTESIA = /^(oi|ola|opa|bom dia|boa tarde|boa noite|obrigad[oa]|muito obrigad[oa]|valeu|ok|blz|beleza|ahu|amem|tmj|show)( (oi|ahu|irmao|claude|a todos|tudo bem))*$/;
 
   /* ---------- Estado ---------- */

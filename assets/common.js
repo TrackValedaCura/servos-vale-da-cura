@@ -217,16 +217,11 @@
     /* Áreas que só o painel conhece (vêm do banco, só para coordenadores logados) */
     async loadInternalAreas() {
       if (!sb) return [];
-      try {
-        const { data, error } = await sb.from("areas_internas").select("id,nome,descr,ordem").order("ordem");
-        if (error || !data) return [];
-        data.forEach((a) => {
-          if (AREA_BY_ID[a.id]) return;
-          const area = { id: a.id, nome: a.nome, desc: a.descr || "", interna: true };
-          AREAS.push(area); AREA_BY_ID[a.id] = area;
-        });
-        return data;
-      } catch (e) { console.warn(e); return []; }
+      const poe = (l) => { l.forEach((a) => { if (AREA_BY_ID[a.id]) return; const area = { id: a.id, nome: a.nome, desc: a.descr || a.desc || "", interna: true }; AREAS.push(area); AREA_BY_ID[a.id] = area; }); return l; };
+      const copia = window.Copia && Copia.le("selecao"), guardadas = () => poe((copia && copia.extra && copia.extra.areas) || []);
+      if (copia && navigator.onLine === false) return guardadas();
+      const { data, error } = await comPrazo(sb.from("areas_internas").select("id,nome,descr,ordem").order("ordem"), copia ? 6000 : 20000);
+      return error || !data ? guardadas() : poe(data);
     },
 
     /* O que falta para cada selecionado servir: só os nomes dos itens, nunca o motivo */
@@ -407,8 +402,11 @@
         if (!sb) {
           try { return sessionStorage.getItem("lgnd_demo_login") ? { user: {} } : null; } catch { return null; }
         }
-        const { data } = await sb.auth.getSession();
-        return data.session;
+        // Sem sinal, a renovação da entrada não responde: com lista guardada, o painel abre só para consulta
+        const copia = window.Copia && Copia.le("selecao") ? { user: {}, copia: true } : null;
+        if (copia && navigator.onLine === false) return copia;
+        const { data, error } = await Promise.race([sb.auth.getSession(), new Promise((ok) => setTimeout(() => ok({ data: {}, error: { name: "AuthRetryableFetchError" } }), copia ? 6000 : 30000))]);
+        return data.session || (error && error.name === "AuthRetryableFetchError" ? copia : null);
       },
       async signIn(nome, code) {
         try { localStorage.setItem(this.NAME_KEY, nome); } catch {}
