@@ -3,18 +3,18 @@
    Ao mudar uma tela ou um botão, corrija aqui a resposta que fala dele. Nada secreto pode ficar neste arquivo, que é público. */
 (function () {
   /* c: começos de palavra que apontam para a resposta. "a+b" exige as duas e vale mais.
-     ir: tela que abre; toca: abas a abrir antes; mostra: o que fica destacado; so: quem abre a tela. */
+     AREA é o quadro da área de quem pergunta. ir: tela que abre; toca: abas a abrir antes; mostra: o que fica destacado; so: quem abre a tela. */
   const GUIA = [
     { id: "selecionar", p: "Como seleciono alguém para a minha área?", c: "selecion selecao escolh+pessoa escolh+area coloc+area equipe+mont selecion+area aguardando", ir: "selecao", toca: ['[data-v="pendente"]'], mostra: '[data-v="pendente"]',
       r: "Em Seleção, abra a aba Aguardando. Ali estão os pré-inscritos que nenhuma área escolheu ainda. Toque em Selecionar na linha da pessoa. Para ver as respostas antes, toque no nome." },
-    { id: "tirar", p: "Como tiro alguém da minha equipe?", c: "remov+selec tirar+equipe tirar+area tirar+selec desfaz+selec errad+selec selecion+errad desselecion trocar+area mudar+area", ir: "selecao", toca: ['[data-v="equipe"]'], mostra: '[data-v="equipe"]',
-      r: "Em Seleção, abra Minha equipe e toque no nome da pessoa. No quadro que abre, toque em Remover seleção. Ela volta para Aguardando. Para passar a outra área, é só tocar na área certa nesse mesmo quadro." },
+    { id: "tirar", p: "Como tiro alguém da minha equipe?", c: "remov+selec tirar+equipe tirar+area tirar+selec desfaz+selec errad+selec selecion+errad desselecion trocar+area mudar+area", ir: "selecao", mostra: "AREA",
+      r: "Em Seleção, toque no quadro da sua área e depois no nome da pessoa. No quadro que abre, toque em Remover seleção. Ela volta para Aguardando. Para passar a outra área, é só tocar na área certa nesse mesmo quadro." },
     { id: "outra-area", p: "O que quer dizer “Em” com o nome de outra área?", c: "outra+area ja+selecion ja+escolh mesma+pessoa duas+areas aparece+em", ir: "selecao", toca: ['[data-v="todos"]'], mostra: '[data-v="todos"]',
       r: "Quer dizer que outra área já selecionou aquela pessoa. Se você tocar ali, ela sai daquela área e vem para a sua. Combine antes com o outro coordenador." },
-    { id: "falta-equipe", p: "Onde vejo o que falta da minha equipe?", c: "pendenc falta+equipe falta+area falta+entreg falta+selecion quem+falta que+falta falta+enviar minha+equipe", ir: "selecao", toca: ['[data-v="equipe"]'], mostra: '[data-v="equipe"]',
-      r: "Em Seleção, toque na sua área ou em Minha equipe. Cada pessoa mostra item por item o que já entregou e o que falta. As pendências só aparecem para os selecionados da sua área." },
-    { id: "marcar-doc", p: "Como marco que recebi um áudio ou certificado?", c: "audio marc+certific marc+document receb+certific receb+document receb+audio document+receb", ir: "selecao", toca: ['[data-v="equipe"]'], mostra: '[data-v="equipe"]',
-      r: "Em Seleção, abra Minha equipe e toque no nome do item na linha da pessoa: ele muda para recebido. Tocando de novo, desmarca. Os áudios do pastor e da esposa chegam pelo seu WhatsApp, então é você quem marca." },
+    { id: "falta-equipe", p: "Onde vejo o que falta da minha equipe?", c: "pendenc falta+equipe falta+area falta+entreg falta+selecion quem+falta que+falta falta+enviar minha+equipe", ir: "selecao", mostra: "AREA",
+      r: "Em Seleção, toque no quadro da sua área. Cada pessoa mostra item por item o que já entregou e o que falta. Você só vê as pendências da sua própria área." },
+    { id: "marcar-doc", p: "Como marco que recebi um áudio ou certificado?", c: "audio marc+certific marc+document receb+certific receb+document receb+audio document+receb", ir: "selecao", mostra: "AREA",
+      r: "Em Seleção, toque no quadro da sua área e depois no nome do item, na linha da pessoa: ele muda para recebido. Tocando de novo, desmarca. Os áudios do pastor e da esposa chegam pelo seu WhatsApp, então é você quem marca." },
     { id: "certificados", p: "Quem precisa enviar certificados?", c: "certific training global+serv primeira+vez precis+certific", ir: "",
       r: "Só quem vai servir pela primeira vez. São dois: Top Service Training Day e Top Global Service. A própria pessoa anexa, no mesmo lugar dos exames. Quem já serviu não precisa." },
     { id: "planilha", p: "Como baixo a planilha da minha equipe?", c: "planilh+baix planilh+equipe planilh+area excel exporta baix+lista baix+equipe imprim planilh", ir: "selecao", so: "selecao", mostra: "#export",
@@ -80,7 +80,7 @@
     { id: "saiu-sozinho", p: "Por que preciso entrar de novo?", c: "entrar+novo saiu+sozinh desconect sess+expir pede+novo caiu", ir: "",
       r: "Por segurança, a entrada vale 12 horas em cada aparelho. Para quem só cuida do ADM, vale 7 dias." },
     { id: "sem-internet", p: "O que funciona sem internet?", c: "sem+internet sem+sinal offline sinal+mata sem+rede", ir: "",
-      r: "Depois de abrir uma vez com internet, as telas do site e o cronograma abrem sem sinal. Seleção, triagem e envio de arquivos precisam de internet. O que você escrever nesta ajuda sem sinal fica guardado e sobe depois." },
+      r: "Depois de abrir uma vez com internet, o site e o cronograma abrem sem sinal. Seleção e Controle do ADM mostram a última lista vista no aparelho, só para consultar. Triagem, envio de arquivos e qualquer mudança nas listas precisam de internet. O que você escrever nesta ajuda sem sinal fica guardado e sobe depois." },
     { id: "celular", p: "O site não abre ou parece desatualizado. O que faço?", c: "nao+abre tela+branc tela+preta tela+vazi trav+site desatualiz atualiz+site nao+carreg erro+tela nao+funcion", ir: "",
       r: "Abra o site com internet, espere uns 10 segundos, feche e abra de novo. Se continuar, toque em Não resolveu e diga qual é o celular e o que aparece na tela." }
   ];
@@ -190,7 +190,7 @@
     const h = location.hash.slice(1), ini = (INICIAIS[h] && abre(h) ? INICIAIS[h] : INICIAIS[["selecao", "controle", "triagem"].find((k) => pode().includes(k))] || INICIAIS.cronograma);
     const nome = (conta().nome || "").split(" ")[0];
     return `<div class="aj-l" id="aj-l" role="log" aria-label="Conversa">${E.lista.map((m) => `<div class="aj-eu"><p>${esc(m.texto)}</p>${m.agora ? "" : `<small>${quando(m.criada_em)}</small>`}</div>${resposta(m)}`).join("")}
-      <div class="aj-b"><p>${E.lista.length ? "Mais alguma coisa? Estas são comuns nesta tela:" : `Olá${nome ? ", " + esc(nome) : ""}. Escreva a sua dúvida e eu mostro onde fica. Se sentiu falta de algo, escreva também: eu anoto para a próxima atualização.`}</p><div class="aj-os">${ini.map((id) => `<button type="button" class="aj-o" data-f="pergunta" data-g="${id}">${esc(porId[id].p)}</button>`).join("")}</div></div>
+      ${E.lista.length && E.lista[E.lista.length - 1].agora ? "" : `<div class="aj-b"><p>${E.lista.length ? "Mais alguma coisa? Estas são comuns nesta tela:" : `Olá${nome ? ", " + esc(nome) : ""}. Escreva a sua dúvida e eu mostro onde fica. Se sentiu falta de algo, escreva também: eu anoto para a próxima atualização.`}</p><div class="aj-os">${ini.map((id) => `<button type="button" class="aj-o" data-f="pergunta" data-g="${id}">${esc(porId[id].p)}</button>`).join("")}</div></div>`}
       ${E.erro ? `<p class="aj-n" role="status">${E.erro}</p>` : ""}</div>
     <form class="aj-f" id="aj-f"><div class="aj-m" role="group" aria-label="O que você quer escrever">${[["duvida", "Dúvida"], ["sugestao", "Sugestão"]].map(([k, t]) => `<button type="button" data-f="modo" data-k="${k}" aria-pressed="${(E.modo || "duvida") === k}">${t}</button>`).join("")}</div>
       <div class="aj-e"><textarea id="aj-t" rows="1" maxlength="1000" aria-label="${E.modo === "sugestao" ? "Sua sugestão" : "Sua mensagem"}" placeholder="${E.modo === "sugestao" ? "O que está faltando ou pode melhorar?" : "Escreva a sua dúvida"}"></textarea><button class="btn btn-primary" aria-label="Enviar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -245,7 +245,7 @@
   /* Abre a tela da resposta e destaca o lugar. Só toca em abas, nunca em botão que muda dados. */
   async function leva(g) {
     cx.close(); if (location.hash !== "#" + g.ir) location.hash = g.ir;
-    const acha = async (s) => { for (let i = 0; i < 80; i++) { const q = document.querySelector("iframe.moldura"); let d = document; if (q) try { d = q.contentDocument || document; } catch (e) {} const x = document.querySelector("#app .espera") ? null : d.querySelector(s); if (x && x.getClientRects().length) return x; await new Promise((r) => setTimeout(r, 100)); } return null; };
+    const acha = async (s) => { for (let i = 0; i < 80; i++) { const q = document.querySelector("iframe.moldura"); let d = document; if (q) try { d = q.contentDocument || document; } catch (e) {} const x = document.querySelector("#app .espera") ? null : [...d.querySelectorAll(s === "AREA" ? (conta().area ? `.abox[data-area="${conta().area}"]` : ".abox") : s)].find((e) => e.getClientRects().length); if (x) return x; await new Promise((r) => setTimeout(r, 100)); } return null; };
     await new Promise((r) => setTimeout(r, 60));
     for (const s of g.toca || []) { const x = await acha(s); if (!x) return; x.click(); await new Promise((r) => setTimeout(r, 120)); }
     if (!g.mostra) return; const x = await acha(g.mostra); if (!x || location.hash !== "#" + g.ir) return;
