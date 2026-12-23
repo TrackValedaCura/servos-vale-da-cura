@@ -664,7 +664,8 @@ create policy "adm anota" on public.cronograma_notas for insert to authenticated
 drop policy if exists "autor corrige" on public.cronograma_notas;
 create policy "autor corrige" on public.cronograma_notas for update to authenticated using (autor = privado.acesso_id()) with check (autor = privado.acesso_id());
 drop policy if exists "autor apaga" on public.cronograma_notas;
-create policy "autor apaga" on public.cronograma_notas for delete to authenticated using (autor = privado.acesso_id());
+-- Cada um exclui o que escreveu; o coordenador do movimento pode excluir qualquer uma.
+create policy "autor apaga" on public.cronograma_notas for delete to authenticated using (autor = privado.acesso_id() or privado.pode('cronograma'));
 
 
 -- Cronogramas de TOPs anteriores, previsto e real, para comparar e planejar o próximo.
