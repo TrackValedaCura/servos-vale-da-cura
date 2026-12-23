@@ -316,11 +316,11 @@ function checks(){
 function planHtml(){
   if(!S.plan.length)return'<p class="box">'+(rodando||!sb?'Carregando o cronograma…':semRede?'Sem internet e sem cópia neste aparelho. Abra uma vez com sinal.':'O cronograma ainda não foi preenchido.')+'</p>';
   const q=ui.pq.toLowerCase();
-  return sheet(sort(S.plan).filter(o=>(q||ui.pd==='t'||(ui.pd==='sp'?isMsg(o)&&!o.pr:o.d===+ui.pd))&&(!q||[o.t,o.l,o.r,o.pr].join(' ').toLowerCase().includes(q))),{ed:EDITA,extra:ANOTA?noteRows:()=>'',bt:ANOTA?o=>`${EDITA?`<button class="b" data-edit="${o.id}">Editar</button>`:''}${noteBtn(o)}`:null})||'<p class="box">Nada encontrado.</p>';
+  return sheet(sort(S.plan).filter(o=>(q||ui.pd==='t'||o.d===+ui.pd)&&(!q||[o.t,o.l,o.r,o.pr].join(' ').toLowerCase().includes(q))),{ed:EDITA,extra:ANOTA?noteRows:()=>'',bt:ANOTA?o=>`${EDITA?`<button class="b" data-edit="${o.id}">Editar</button>`:''}${noteBtn(o)}`:null})||'<p class="box">Nada encontrado.</p>';
 }
 function vPlan(){
   const c=checks();
-  return`<div class="w"><div class="tools">${seg('pd',ui.pd,[['t','Todos'],...[0,1,2,3].map(d=>[d,'Dia '+(d+1)]),...(EDITA?[['sp','Sem predicante '+S.plan.filter(o=>isMsg(o)&&!o.pr).length]]:[])])}<button class="b" id="planilha">Baixar planilha</button>${EDITA?'<button class="b p" data-edit="">Adicionar atividade</button>':''}</div>
+  return`<div class="w"><div class="tools">${seg('pd',ui.pd,[['t','Todos'],...[0,1,2,3].map(d=>[d,'Dia '+(d+1)])])}<button class="b" id="planilha">Baixar planilha</button>${EDITA?'<button class="b p" data-edit="">Adicionar atividade</button>':''}</div>
   <div class="tools"><input type="search" id="pq" placeholder="Buscar predicante, atividade ou local em todos os dias" aria-label="Buscar no cronograma" value="${esc(ui.pq)}"></div>
   ${who()}${EDITA?`<p class="mut" style="margin:14px 0 12px">Para trocar o predicante, toque no nome e escreva. Para mudar horário, atividade, local ou responsável, toque em Editar.</p>
   <details class="box"><summary>Conferir no cronograma: ${c.length} pontos</summary><ul>${c.map(([id,t])=>`<li>${t} <button class="b" data-edit="${id}">Editar</button></li>`).join('')}</ul></details>`:ANOTA?'<p class="mut" style="margin:14px 0 12px">Para cronometrar, abra Ao vivo. Para registrar o que aconteceu, toque em Anotar.</p>':''}
@@ -448,7 +448,7 @@ document.addEventListener('focusin',e=>{if(e.target.dataset.pr)before=antesPr=fo
 document.addEventListener('keydown',e=>{if(e.target.dataset.pr&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 addEventListener('resize',()=>document.querySelectorAll('.pi').forEach(grow));
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pr){S.plan.find(o=>o.id===t.dataset.pr).pr=t.value.replace(/\s+/g,' ').trim();grow(t);save();clearTimeout(tp);tp=setTimeout(()=>{grava(antesPr);antesPr=foto()},900);return}if(t.id==='q'){ui.q=t.value;$('#list').innerHTML=crossHtml()}if(t.id==='pq'){ui.pq=t.value;$('#plist').innerHTML=planHtml();document.querySelectorAll('.pi').forEach(grow)}});
-document.addEventListener('change',e=>{if(e.target.dataset.pr){undo=before;clearTimeout(tp);grava(antesPr);antesPr=foto();const b=$('[data-seg=pd][data-v=sp]');if(b)b.textContent='Sem predicante '+S.plan.filter(o=>isMsg(o)&&!o.pr).length;return toast(e.target.value.trim()?'Predicante salvo.':'Predicante retirado.',true)}if(e.target.id==='tol'){S.tol=+e.target.value;save();render()}if(e.target.id==='top'){ui.top=e.target.value;render()}if(e.target.id==='day'){ui.day=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.dataset.pr){undo=before;clearTimeout(tp);grava(antesPr);antesPr=foto();return toast(e.target.value.trim()?'Predicante salvo.':'Predicante retirado.',true)}if(e.target.id==='tol'){S.tol=+e.target.value;save();render()}if(e.target.id==='top'){ui.top=e.target.value;render()}if(e.target.id==='day'){ui.day=e.target.value;render()}});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 setInterval(()=>{if(view()==='ao-vivo'&&!dlg.open)render()},30000);
 addEventListener('online',sincroniza);
