@@ -34,8 +34,7 @@
     async sessao() { if (!sb) return null; const { data, error } = await sb.auth.getSession(); if (!data.session && error && error.name === "AuthRetryableFetchError") throw semRede(); return data.session; },
     async sai() { try { await rpc("fechar_area"); } catch {} if (sb) await sb.auth.signOut({ scope: "local" }); },
     /* Envio de foto e exames: abre uma pasta de uso único, sobe os arquivos e só então conclui */
-    async envia(chave, tipo, arquivos, data, avisa) {
-      const pasta = await rpc("pessoa_abre_envio", { p_chave: chave, p_tipo: tipo });
+    async sobe(pasta, arquivos, avisa) {
       for (let i = 0; i < arquivos.length; i++) {
         avisa && avisa(i + 1, arquivos.length);
         const f = arquivos[i], t = tipoDe(f), nome = `${pasta}/${String(i + 1).padStart(2, "0")}.${EXT[t]}`;
@@ -44,7 +43,17 @@
           catch (e) { if (/exists|duplicate/i.test(e.message)) break; if (n >= 2) throw e; await new Promise((r) => setTimeout(r, 1500 * (n + 1))); }
         }
       }
+    },
+    async envia(chave, tipo, arquivos, data, avisa) {
+      const pasta = await rpc("pessoa_abre_envio", { p_chave: chave, p_tipo: tipo });
+      await P.sobe(pasta, arquivos, avisa);
       return rpc("pessoa_conclui_envio", { p_chave: chave, p_pasta: pasta, p_feito_em: data || null });
+    },
+    /* O ADM anexa no lugar da pessoa. O servidor confere a permissão e guarda quem enviou. */
+    async enviaPor(id, tipo, arquivos, data, avisa) {
+      const pasta = await rpc("controle_abre_envio", { p_id: id, p_tipo: tipo });
+      await P.sobe(pasta, arquivos, avisa);
+      return rpc("controle_conclui_envio", { p_id: id, p_pasta: pasta, p_feito_em: data || null });
     },
     async links(nomes) {
       if (!nomes.length) return {};
