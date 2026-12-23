@@ -62,9 +62,9 @@ select t('ADM por número só tem controle e cronograma', nega('select triagem_l
 select t('trocar de pessoa no mesmo aparelho troca o acesso', entrar('1','01011970')->>'status'='ok');
 select t('e passa a ver tudo', not nega('select acessos_lista()') and (select count(*)>0 from inscricoes));
 select fechar_area(); select t('sair tira tudo', nega('select acessos_lista()') and (select count(*)=0 from inscricoes));
-reset role; insert into acessos (nome,numero,doc_hash,pode) values ('Coord Area','8',extensions.crypt('03031983',extensions.gen_salt('bf',4)),'{selecao}'); select quem('{"is_anonymous":true,"session_id":"a2"}'); set role authenticated;
+reset role; insert into acessos (nome,numero,doc_hash,pode) values ('Coord Area','8',extensions.crypt('03031983',extensions.gen_salt('bf',4)),'{selecao}'); update acessos set area='seguranca' where numero='8'; select quem('{"is_anonymous":true,"session_id":"a2"}'); set role authenticated;
 select t('coordenador de área entra pelo número e vê a seleção', entrar('8','03/03/1983')->>'status'='ok');
-select t('e vê a seleção e o cronograma', (select count(*)>0 from inscricoes) and (select count(*)=1 from cronograma) and meu_acesso()->>'nome'='Coord Area');
+select t('e vê a seleção e o cronograma', (select count(*)>0 from inscricoes) and (select count(*)=1 from cronograma) and meu_acesso()->>'nome'='Coord Area' and meu_acesso()->>'area'='seguranca');
 select t('coordenador de área não vê triagem, controle nem autorizados', nega('select triagem_lista()') and nega('select controle_lista()') and nega('select acessos_lista()') and (select count(*)=0 from santificacao_dias));
 select quem('{"email":"estranho@x.com","session_id":"s4"}');
 select t('e-mail estranho não vê nada', nega('select controle_lista()') and (select count(*)=0 from cronograma));
@@ -108,6 +108,21 @@ select t('ADM não dá ok faltando algo', controle_marca(:'p','ok',true)->>'stat
 reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s5"}'); set role authenticated;
 select count(entrar('2','11111111')) from generate_series(1,5) \g /dev/null
 select t('bloqueia a equipe após 5 erros', entrar('2','52998224725')->>'status'='bloqueado');
+reset role; update inscricoes set docs='{}' where numero_legendario='111'; insert into privado.envios (pasta,pessoa_id,tipo) select '00000000-0000-0000-0000-0000000000aa', id, 'cert_tsg' from privado.todos where numero='111';
+insert into storage.objects (bucket_id,name) values ('triagem','00000000-0000-0000-0000-0000000000aa/01.pdf'),('triagem','00000000-0000-0000-0000-0000000000bb/01.pdf');
+select privado.nova_chave(id) as ch from privado.todos where numero='111' \gset
+update pessoas set aceite_em=now() where inscricao_id=(select id from inscricoes where numero_legendario='111');
+select quem(''); set role anon;
+select t('certificado anexado fica ok sem data', pessoa_conclui_envio(:'ch','00000000-0000-0000-0000-0000000000aa',null)->'certs'->>'tsg'='true');
+reset role; select t('entrega fica registrada para os próximos TOPs', (select tsg is not null and train_day is null from privado.certificados_entregues where numero='111'));
+update inscricoes set docs='{}' where numero_legendario='111'; select t('coordenação desmarcou: registro sai', (select tsg is null from privado.certificados_entregues where numero='111'));
+update privado.certificados_entregues set tsg=now(); update inscricoes set docs=docs where numero_legendario='111'; select privado.junta_selecionados(); select t('já provou em outro TOP: volta marcado', (select docs->>'tsg'='true' from inscricoes where numero_legendario='111'));
+update inscricoes set tops_servidos='1-2' where numero_legendario='111'; set role anon;
+select t('quem já serviu não anexa certificado', nega(format('select pessoa_abre_envio(%L,%L)', :'ch','cert_tsg')) and pessoa_estado(:'ch')->>'certs' is null);
+reset role; select quem('{"is_anonymous":true,"session_id":"a2"}'); set role authenticated;
+select t('coordenador abre só o certificado', (select count(*)=1 from storage.objects) and falta_selecionados()::text like '%0000aa/01.pdf%');
+reset role; select quem('{"is_anonymous":true,"session_id":"zz"}'); set role authenticated;
+select t('sem entrar não abre certificado', (select count(*)=0 from storage.objects));
 reset role; select quem('{"email":"painel@coordenacao-top.app","session_id":"s6"}'); set role authenticated;
 select t('santificação futura não conta falta', (select value->'sant'->>'faltas'='0' and value->'sant'->>'presencas'='0' and value->'sant'->>'acabou'='false' and value->'sant'->>'limite'='2' from json_each(falta_selecionados()) limit 1));
 reset role; create temp table guarda as select id, data from santificacao_dias; update santificacao_dias set data = (now() at time zone 'America/Boa_Vista')::date - 3 + (data - '2027-03-15'::date);
@@ -125,4 +140,5 @@ select t('não zera com arquivos ainda guardados', nega($$select zerar_para_prox
 with d as (delete from storage.objects where bucket_id='triagem' returning 1) select from d;
 select t('geral zera', zerar_para_proximo_top('ZERAR')>0);
 select t('a saúde some e o cronograma fica de base', triagem_lista()::text='[]' and (select count(*)=1 from cronograma_passado));
-reset role; select t('nada de saúde no arquivo', (select count(*)=0 from pessoas) and (select count(*)=0 from exames) and (select count(*)=0 from arquivo where dados::text ~ 'respostas'));
+reset role; select t('zerou: a entrega dos certificados continua registrada', (select count(*)=1 from privado.certificados_entregues));
+select t('nada de saúde no arquivo', (select count(*)=0 from pessoas) and (select count(*)=0 from exames) and (select count(*)=0 from arquivo where dados::text ~ 'respostas'));

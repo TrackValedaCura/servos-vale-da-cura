@@ -10,3 +10,4 @@ insert into cronograma (dia,ordem,inicio,fim,atividade,local,responsavel,predica
 (0,0,840,960,'ABERTURA DAS PORTAS','ESTACIONAMENTO','QAP','','1',''),(0,1,1050,1080,'Mensagem 0: Discurso inicial','Estacionamento','','Fulano','2','o'),(1,2,365,375,'CAFÉ DA MANHÃ','Acampamento','Equipe','','3','');
 
 insert into acessos (nome,numero,doc_hash,pode) values ('Coord Exemplo','90003',extensions.crypt('05051985',extensions.gen_salt('bf',4)),array['selecao']);
+update acessos set area='seguranca' where numero='90003';

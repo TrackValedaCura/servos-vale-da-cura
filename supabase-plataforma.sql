@@ -64,13 +64,15 @@ begin if not privado.pode(p) then raise exception 'Sem permissão' using errcode
 
 -- A pessoa pode ter os dois cadastrados: data de nascimento e CPF. Qualquer um dos dois serve.
 alter table public.acessos add column if not exists doc2_hash text;
+-- Área que a pessoa coordena: a seleção já abre nela.
+alter table public.acessos add column if not exists area text check (area ~ '^[a-z_]{2,30}$');
 alter table public.acessos enable row level security;
 revoke all on public.acessos from anon, authenticated;
 
 create or replace function public.meu_acesso() returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('coordenacao', public.is_coordenador(), 'id', privado.acesso_id(), 'nome', privado.eu(),
-    'email', (select email from public.acessos where id = privado.acesso_id()),
+    'email', (select email from public.acessos where id = privado.acesso_id()), 'area', (select area from public.acessos where id = privado.acesso_id()),
     'pode', coalesce((select json_agg(p) from public.acessos, unnest(pode) p where id = privado.acesso_id() and privado.pode(p)), '[]'::json))
 $$;
 
@@ -101,21 +103,22 @@ create or replace function public.acessos_lista() returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.exige('acessos');
-  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'email', email, 'numero', numero, 'pode', pode) order by criado_em), '[]') from public.acessos where ativo);
+  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'email', email, 'numero', numero, 'area', area, 'pode', pode) order by criado_em), '[]') from public.acessos where ativo);
 end $$;
-create or replace function public.acesso_salvar(p_id uuid, p_nome text, p_email text, p_numero text, p_doc text, p_pode text[]) returns json
+drop function if exists public.acesso_salvar(uuid, text, text, text, text, text[]);
+create or replace function public.acesso_salvar(p_id uuid, p_nome text, p_email text, p_numero text, p_doc text, p_pode text[], p_area text default null) returns json
 language plpgsql security definer set search_path = '' as $$
 declare d text := public.so_digitos(p_doc); novo uuid;
 begin
   perform privado.exige('acessos');
   if p_pode && array['acessos','santificacao','cronograma'] then return json_build_object('status', 'so_coordenador_geral'); end if;
   if p_id is not null then
-    update public.acessos set nome = coalesce(nullif(trim(p_nome), ''), nome), pode = p_pode
+    update public.acessos set nome = coalesce(nullif(trim(p_nome), ''), nome), pode = p_pode, area = coalesce(p_area, area)
       where id = p_id and not ('acessos' = any (pode)) returning id into novo;
     return json_build_object('status', case when novo is null then 'nao_encontrado' else 'ok' end, 'id', novo);
   end if;
   if p_email is null and not (length(d) = 8 or public.cpf_valido(d)) then return json_build_object('status', 'documento_invalido'); end if;
-  insert into public.acessos (nome, email, numero, doc_hash, pode) values (trim(p_nome), lower(trim(p_email)),
+  insert into public.acessos (nome, area, email, numero, doc_hash, pode) values (trim(p_nome), nullif(p_area, ''), lower(trim(p_email)),
     case when p_email is null then public.so_digitos(p_numero) end,
     case when p_email is null then extensions.crypt(d, extensions.gen_salt('bf', 9)) end, p_pode) returning id into novo;
   return json_build_object('status', 'ok', 'id', novo);
@@ -210,17 +213,41 @@ drop policy if exists "medicos atualizam" on public.intercorrencias;
 create policy "medicos atualizam" on public.intercorrencias for update to authenticated using (privado.pode('decide')) with check (privado.pode('decide'));
 
 -- Junta a pessoa com a pré-inscrição. O legendário só aparece enquanto estiver selecionado.
+-- Certificados que o próprio legendário anexa: {"train_day":{"arquivos":[...],"em":"..."}, "tsg":{...}}
+alter table public.pessoas add column if not exists certificados jsonb not null default '{}';
 create or replace view privado.todos as
   select p.id, p.tipo, p.inscricao_id, coalesce(i.nome, p.nome) nome, coalesce(i.nascimento, p.nascimento) nascimento,
     coalesce(nullif(public.so_digitos(i.cpf), ''), p.cpf) cpf, coalesce(i.whatsapp, p.whatsapp) whatsapp, p.email, i.numero_legendario numero,
     case when i.area_selecionada in (select id from public.areas_internas) then null else i.area_selecionada end area,
     coalesce(p.contato_nome, i.esposa_ou_mae) contato_nome, coalesce(p.contato_tel, i.telefone_esposa_ou_mae) contato_tel,
-    p.familia, p.pre_cadastro, p.comprou, p.termo, p.aceite_em, p.foto, p.respostas, p.extras, p.parecer, p.ok_por, p.ok_em, coalesce(i.docs, '{}') docs
+    p.familia, p.pre_cadastro, p.comprou, p.termo, p.aceite_em, p.foto, p.respostas, p.extras, p.parecer, p.ok_por, p.ok_em, coalesce(i.docs, '{}') docs,
+    p.certificados, coalesce(p.tipo = 'leg' and i.tops_servidos = 'nunca', false) primeira_vez
   from public.pessoas p left join public.inscricoes i on i.id = p.inscricao_id
   where p.tipo = 'par' or (i.status = 'selecionado' and i.area_selecionada is not null);
 
+-- Quem já provou os certificados uma vez. Não é apagado ao zerar: no próximo TOP o sistema já sabe. Guarda nome, número e a data da entrega, não o arquivo.
+create table if not exists privado.certificados_entregues (
+  numero text primary key check (numero ~ '^\d{1,10}$'), nome text, train_day timestamptz, tsg timestamptz
+);
+create or replace function privado.guarda_certificado() returns trigger language plpgsql security definer set search_path = '' as $$
+declare c text := public.so_digitos(new.numero_legendario); td boolean := coalesce((new.docs ->> 'train_day')::boolean, false); ts boolean := coalesce((new.docs ->> 'tsg')::boolean, false);
+begin
+  if c ~ '^\d{1,10}$' then
+    insert into privado.certificados_entregues as e (numero, nome, train_day, tsg) values (c, new.nome, case when td then now() end, case when ts then now() end)
+      on conflict (numero) do update set nome = excluded.nome,
+        train_day = case when td then coalesce(e.train_day, now()) end, tsg = case when ts then coalesce(e.tsg, now()) end;
+  end if;
+  return null;
+exception when others then return null; -- nunca atrapalha a seleção
+end $$;
+drop trigger if exists guarda_certificado on public.inscricoes;
+create trigger guarda_certificado after update of docs on public.inscricoes for each row when (old.docs is distinct from new.docs) execute function privado.guarda_certificado();
 create or replace function privado.junta_selecionados() returns void
 language sql security definer set search_path = '' as $$
+  -- certificado provado em outro TOP volta marcado, a não ser que a coordenação já tenha decidido o contrário
+  update public.inscricoes i set docs = (case when e.train_day is not null then '{"train_day":true}'::jsonb else '{}' end || case when e.tsg is not null then '{"tsg":true}'::jsonb else '{}' end) || coalesce(i.docs, '{}')
+  from privado.certificados_entregues e where i.status = 'selecionado' and e.numero = public.so_digitos(i.numero_legendario)
+    and (e.train_day is not null and not coalesce(i.docs, '{}') ? 'train_day' or e.tsg is not null and not coalesce(i.docs, '{}') ? 'tsg');
   insert into public.pessoas (tipo, inscricao_id)
   select 'leg', i.id from public.inscricoes i where i.status = 'selecionado' and i.area_selecionada is not null
   on conflict (inscricao_id) do nothing
@@ -249,7 +276,8 @@ begin
     p as (select x.inscricao_id, count(*) presencas, count(*) filter (where d.data < (now() at time zone 'America/Boa_Vista')::date) antes from public.santificacao_presencas x join public.santificacao_dias d on d.id = x.dia_id group by 1)
     select coalesce(json_object_agg(t.inscricao_id, json_build_object('foto', t.foto is not null, 'perguntas', t.respostas is not null,
     'termo', t.termo, 'exames', privado.exames_situacao(t.id, t.nascimento, '{}'),
-    'extra', coalesce((select bool_or(value <> 'ok') from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras)) where key <> all (array['ecg','laudo','ergo'])), false), 'parecer', t.parecer ->> 'st', 'liberado', t.ok_em is not null,
+    'extra', coalesce((select bool_or(value <> 'ok') from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras)) where key <> all (array['ecg','laudo','ergo'])), false), 'parecer', t.parecer ->> 'st', 'primeira', t.primeira_vez,
+    'certs', (select json_object_agg(key, value -> 'arquivos') from jsonb_each(t.certificados)),
     'sant', json_build_object('dias', s.dias, 'inicio', s.inicio, 'fim', s.fim, 'presencas', coalesce(p.presencas, 0), 'faltas', s.feitos - coalesce(p.antes, 0), 'acabou', s.feitos = s.dias,
       'limite', coalesce((select santificacao_limite_faltas from public.configuracao where id = 1), 2)))), '{}')
     from privado.todos t cross join s left join p on p.inscricao_id = t.inscricao_id where t.tipo = 'leg');
@@ -262,7 +290,7 @@ begin
   perform privado.junta_selecionados();
   return (select coalesce(json_agg(json_build_object('id', t.id, 'tipo', t.tipo, 'nome', t.nome, 'nascimento', t.nascimento, 'cpf', t.cpf, 'whatsapp', t.whatsapp, 'email', t.email,
     'numero', t.numero, 'area', t.area, 'familia', t.familia, 'pre', t.pre_cadastro, 'comprou', t.comprou, 'termo', t.termo, 'foto', t.foto is not null, 'perguntas', t.respostas is not null,
-    'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'parecer', t.parecer ->> 'st', 'ok_por', t.ok_por, 'ok_em', t.ok_em, 'docs', t.docs, 'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null)) order by t.nome), '[]') from privado.todos t);
+    'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'parecer', t.parecer ->> 'st', 'ok_por', t.ok_por, 'ok_em', t.ok_em, 'docs', t.docs, 'primeira', t.primeira_vez, 'certs', (select json_object_agg(key, value -> 'arquivos') from jsonb_each(t.certificados)), 'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null)) order by t.nome), '[]') from privado.todos t);
 end $$;
 
 create or replace function public.controle_marca(p_id uuid, p_item text, p_valor boolean) returns json
@@ -280,7 +308,7 @@ begin
     if p_valor then
       select bool_and(value = 'ok') into ex from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras));
       if not (ex and t.termo and t.foto is not null and t.respostas is not null and (t.tipo = 'par' and t.comprou or t.tipo = 'leg'
-        and t.docs @> '{"train_day":true,"tsg":true,"audio_pastor":true,"audio_esposa":true}')) then return json_build_object('status', 'falta_algo'); end if;
+        and t.docs @> '{"audio_pastor":true,"audio_esposa":true}' and (not t.primeira_vez or t.docs @> '{"train_day":true,"tsg":true}'))) then return json_build_object('status', 'falta_algo'); end if;
     end if;
     update public.pessoas set ok_por = case when p_valor then privado.eu() end, ok_em = case when p_valor then now() end where id = p_id;
   else return json_build_object('status', 'item_invalido'); end if;
@@ -385,7 +413,8 @@ language sql stable security definer set search_path = '' as $$
     'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'datas', (select json_object_agg(e.tipo, e.feito_em) from public.exames e where e.pessoa_id = t.id and e.enviado_em is not null),
     'pedidos', (select json_object_agg(e.tipo, e.pedido) from public.exames e where e.pessoa_id = t.id and e.pedido is not null),
     'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null),
-    'parecer', t.parecer ->> 'st', 'recado', t.parecer ->> 'simples', 'prazo', c.prazo, 'fechado', now() > c.prazo)
+    'parecer', t.parecer ->> 'st', 'recado', t.parecer ->> 'simples',
+    'certs', case when t.primeira_vez then json_build_object('train_day', coalesce((t.docs ->> 'train_day')::boolean, false), 'tsg', coalesce((t.docs ->> 'tsg')::boolean, false)) end, 'prazo', c.prazo, 'fechado', now() > c.prazo)
   from privado.todos t cross join public.triagem_config c where t.id = p_id
 $$;
 create or replace function public.pessoa_legendario(p_numero text, p_nascimento date) returns json
@@ -456,7 +485,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v uuid := privado.pode_enviar(p_chave); r uuid;
 begin
   if not exists (select 1 from public.pessoas where id = v and aceite_em is not null) then raise exception 'Falta autorizar'; end if;
-  if p_tipo <> 'foto' and not exists (select 1 from privado.todos t where t.id = v and p_tipo = any (privado.precisa(t.nascimento, t.extras))) then raise exception 'Exame inválido'; end if;
+  if p_tipo <> 'foto' and not exists (select 1 from privado.todos t where t.id = v and (p_tipo = any (privado.precisa(t.nascimento, t.extras)) or t.primeira_vez and p_tipo in ('cert_train_day','cert_tsg'))) then raise exception 'Exame inválido'; end if;
   if (select count(*) from privado.envios where pessoa_id = v and expira > now()) >= 30 then raise exception 'Muitos envios. Tente mais tarde.'; end if;
   insert into privado.envios (pessoa_id, tipo) values (v, p_tipo) returning pasta into r;
   return r;
@@ -470,6 +499,14 @@ begin
   select array_agg(name order by name) into arq from storage.objects where bucket_id = 'triagem' and name like p_pasta::text || '/%';
   if arq is null then raise exception 'Nenhum arquivo chegou'; end if;
   if cardinality(arq) > 10 then raise exception 'São no máximo 10 arquivos'; end if;
+  -- Certificado não é exame: vale na hora, sem data e sem passar pelos médicos. Se não servir, a coordenação desmarca e a pessoa envia outro.
+  if e.tipo in ('cert_train_day','cert_tsg') then
+    update public.pessoas set certificados = certificados || jsonb_build_object(substr(e.tipo, 6), jsonb_build_object('arquivos', arq, 'em', now())) where id = v;
+    update public.inscricoes i set docs = coalesce(i.docs, '{}') || jsonb_build_object(substr(e.tipo, 6), true) from public.pessoas p where p.id = v and i.id = p.inscricao_id;
+    insert into public.historico (quem, acao, inscricao_id, inscrito, detalhe) select t.nome, 'anexou certificado', t.inscricao_id, t.nome, substr(e.tipo, 6) from privado.todos t where t.id = v;
+    delete from privado.envios where pasta = p_pasta;
+    return privado.estado(v);
+  end if;
   if e.tipo = 'foto' then update public.pessoas set foto = arq[1] where id = v;
   else
     select c.fim into fim from public.triagem_config c;
@@ -493,6 +530,15 @@ drop policy if exists "envio da triagem" on storage.objects;
 create policy "envio da triagem" on storage.objects for insert to anon, authenticated with check (bucket_id = 'triagem' and privado.envio_ok(name));
 drop policy if exists "triagem abre arquivos" on storage.objects;
 create policy "triagem abre arquivos" on storage.objects for select to authenticated using (bucket_id = 'triagem' and privado.pode('triagem'));
+-- Coordenadores e ADM abrem só os certificados, nunca foto ou exame.
+create or replace function privado.e_certificado(p_nome text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select (public.is_coordenador() or privado.pode('controle')) and exists (select 1 from public.pessoas p, jsonb_each(p.certificados) c where c.value -> 'arquivos' ? p_nome)
+$$;
+revoke execute on function privado.e_certificado(text) from public, anon;
+grant execute on function privado.e_certificado(text) to authenticated;
+drop policy if exists "equipe abre certificados" on storage.objects;
+create policy "equipe abre certificados" on storage.objects for select to authenticated using (bucket_id = 'triagem' and privado.e_certificado(name));
 
 /* ---------- Cronograma: coordenação vê, ADM cronometra e anota, só o coordenador do movimento edita ---------- */
 create table if not exists public.cronograma (
@@ -562,7 +608,7 @@ create policy "coordenador do movimento lista arquivos" on storage.objects for s
 
 
 do $$ declare f text; begin
-  foreach f in array array['meu_acesso()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[])','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
+  foreach f in array array['meu_acesso()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
     'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_familia(uuid,int)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','triagem_decide(uuid,text,text,text)',
     'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';

@@ -150,9 +150,10 @@
   .so-sm { display: none; margin-top: 8px; }
   @media (max-width: 760px) { .so-sm { display: block; } }
   .fs { display: grid; gap: 7px; justify-items: start; }
-  .fs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; max-width: 330px; }
+  .fs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; max-width: 420px; }
   .fs li { font-size: 12.5px; line-height: 1.3; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; }
-  .fs-s { font-size: 13px; color: var(--muted); }
+  .fs .abre { background: none; border: 0; padding: 4px 2px; margin-left: 4px; color: var(--orange-2); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .fs li i { font-style: normal; font-weight: 800; margin-right: 5px; } .fs li.ok { color: #8fe3b2; border-color: rgba(62,194,122,.4); } .fs li.no { color: #ffaaa3; border-color: rgba(255,90,79,.5); }
   .status.ok { color: #7fe0a8; background: rgba(62,194,122,.1); border: 1px solid rgba(62,194,122,.4); }
   .status.warn { color: var(--orange-2); background: var(--orange-soft); }
   .exp-wrap { position: relative; }
@@ -411,7 +412,7 @@
     `<option value="geral" ${sel === "geral" ? "selected" : ""}>Coordenação geral (todas as áreas)</option>`;
   // Área usada no botão Selecionar: a área filtrada no quadro ou, se nenhuma, a área do coordenador
   const targetArea = () => state.area || (hasTeam() ? myArea : null);
-  const DOC_SHORT = { train_day: "Cert. TD", tsg: "Cert. TSG", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
+  const DOC_SHORT = { train_day: "Cert. Training Day", tsg: "Cert. Global Service", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
   /* O que vem da triagem: só o nome do que falta e se está apto, nunca o motivo. */
   let FALTA = {};
   const EX_NOME = { ecg: "Eletro", laudo: "Laudo", ergo: "Ergométrico" };
@@ -427,12 +428,28 @@
   const sant = (r) => { const s = (FALTA[r.id] || {}).sant; return s && s.dias ? { ...s, inapto: s.faltas >= s.limite } : null; };
   const nf = (n) => (n === 1 ? "1 falta" : `${n} faltas`), dm = (d) => d.slice(8) + "/" + d.slice(5, 7);
   const santTexto = (s) => (!s.faltas && !s.presencas ? `Santificação: de ${dm(s.inicio)} a ${dm(s.fim)}` : `Santificação: ${s.presencas === 1 ? "1 presença" : s.presencas + " presenças"} e ${nf(s.faltas)}`);
-  const faltaServir = (r) => [...(sant(r) && sant(r).inapto ? [`Santificação (${nf(sant(r).faltas)})`] : []), ...triagem(r).f, ...DOCS.filter(([k]) => k !== "exames" && !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
-  const lib = (r) => !!(FALTA[r.id] || {}).liberado;
+  /* Os dois certificados são só de quem vai servir pela primeira vez. */
+  const docsDe = (r) => DOCS.filter(([k]) => k !== "exames" && (r.tops_servidos === "nunca" || k !== "train_day" && k !== "tsg"));
+  const faltaServir = (r) => [...(sant(r) && sant(r).inapto ? [`Santificação (${nf(sant(r).faltas)})`] : []), ...triagem(r).f, ...docsDe(r).filter(([k]) => !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
+  /* Item por item: primeiro o que falta, depois o que já está certo. */
+  const itens = (r) => {
+    const x = FALTA[r.id] || {}, ex = x.exames || { ecg: "falta", laudo: "falta" }, nome = (k, s) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : "");
+    const d = x.parecer, s = sant(r), l = [["Termo assinado", x.termo, "Termo"], ["Foto", x.foto], ["Perguntas de saúde", x.perguntas], ...Object.entries(ex).map(([k, v]) => [EX_NOME[k], v === "ok", nome(k, v)]), ...(x.extra ? [["Outro exame", false]] : []),
+      ...docsDe(r).map(([k]) => [DOC_SHORT[k], (r.docs || {})[k], null, null, (x.certs || {})[k]]),
+      [d === "restricao" ? "Triagem médica: liberado com restrição" : "Triagem médica: liberado", d === "apto" || d === "restricao", d === "inapto" ? "Triagem médica: não liberado" : "Triagem médica: aguardando", d === "inapto" ? "no" : "esp"],
+      ...(s ? [[santTexto(s), s.acabou && !s.inapto, santTexto(s), s.inapto ? "no" : "esp"]] : [])];
+    return l.map(([certo, ok, falta, c, arqs]) => ({ arqs, t: ok ? certo : falta || certo, c: ok ? "ok" : c || "no" })).sort((a, b) => ["no", "esp", "ok"].indexOf(a.c) - ["no", "esp", "ok"].indexOf(b.c));
+  };
   const situServir = (r) => { const d = triagem(r).dec, n = faltaServir(r).length, s = sant(r);
-    return d === "inapto" || s && s.inapto ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : d && !lib(r) ? ["warn", "Tudo entregue, falta o ADM liberar"] : d && s && !s.acabou ? ["ok", "Liberado pelo ADM, falta a santificação"] : d === "apto" ? ["ok", "Apto para servir"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["warn", "Aguardando os Hakunas"]; };
-  const blocoFalta = (r) => { const [c, t] = situServir(r), f = faltaServir(r), s = sant(r);
-    return `<div class="fs"><span class="status ${c}">${t}</span>${f.length ? `<ul>${f.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<small class="fs-s">ADM: ${lib(r) ? "liberou" : "ainda não liberou"}${s ? `<br>${santTexto(s)}` : ""}</small></div>`; };
+    return d === "inapto" || s && s.inapto ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : !d ? ["warn", "Tudo entregue, aguardando a triagem médica"] : s && !s.acabou ? ["ok", "Liberado, falta a santificação"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["ok", "Apto para servir"]; };
+  const blocoFalta = (r) => { const [c, t] = situServir(r);
+    return `<div class="fs"><span class="status ${c}">${t}</span><ul>${itens(r).map((x) => `<li class="${x.c}"><i aria-label="${{ ok: "certo", no: "falta", esp: "aguardando" }[x.c]}">${{ ok: "✓", no: "✕", esp: "…" }[x.c]}</i>${esc(x.t)}${(x.arqs || []).map((a, i) => ` <button class="abre" data-cert="${esc(a)}">abrir${x.arqs.length > 1 ? " " + (i + 1) : ""}</button>`).join("")}</li>`).join("")}</ul></div>`; };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cert]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const w = window.open("", "_blank"); // aberta já no toque, senão o iPhone bloqueia
+    Store.arquivo(b.dataset.cert).then((u) => { if (w) w.location = u; else location.href = u; }).catch(() => { if (w) w.close(); toast("Não consegui abrir o certificado. Tente de novo.", true); });
+  }, true);
   const missingDocs = (r) => faltaServir(r).length;
   const docsComplete = (r) => missingDocs(r) === 0;
   $("login-area").insertAdjacentHTML("beforeend", areaOpts(myArea));
@@ -613,9 +630,9 @@
     $("n-todos").textContent = total;
     $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
     $("n-sel").textContent = sel;
-    const comFalta = rows.filter((r) => isSelected(r) && missingDocs(r)).length;
+    const meus = rows.filter((r) => isSelected(r) && (!hasTeam() || r.area_selecionada === myArea)), comFalta = meus.filter(missingDocs).length;
     $("n-falta").textContent = comFalta;
-    $("macro-sub").textContent = `${comFalta} de ${sel} selecionados têm alguma pendência para servir`;
+    $("macro-sub").textContent = `${comFalta} de ${meus.length} selecionados${hasTeam() ? " de " + areaName(myArea) : ""} têm alguma pendência para servir`;
     $("macro").classList.toggle("on", state.view === "falta");
     $("seg-equipe").hidden = !hasTeam();
     if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
@@ -688,7 +705,7 @@
       <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar equipe de ${esc(areaName(myArea))} (Excel)</button>`;
     $("team-bar").classList.add("show");
     $("tb-dl").onclick = () => doExport("area:" + myArea);
-    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Você marca o que recebeu</th><th class="hide-sm">O que falta para servir</th>`;
+    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Você marca o que recebeu</th><th class="hide-sm">Situação item por item</th>`;
     const saved = state.status; state.status = "selecionado";
     const savedArea = state.area; state.area = null;
     const list = filtered().filter((r) => r.area_selecionada === myArea).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
@@ -703,7 +720,7 @@
         <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
-        <td><div class="dpills">${DOCS.filter(([k]) => k !== "exames").map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div><div class="so-sm">${blocoFalta(r)}</div></td>
+        <td><div class="dpills">${docsDe(r).map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div><div class="so-sm">${blocoFalta(r)}</div></td>
         <td class="hide-sm">${blocoFalta(r)}</td>
       </tr>`;
     }).join("");
@@ -754,7 +771,7 @@
     render();
   });
   $("macro").addEventListener("click", () => {
-    state.view = state.view === "falta" ? "selecionado" : "falta"; state.area = null; render();
+    state.view = state.view === "falta" ? (hasTeam() ? "equipe" : "selecionado") : "falta"; state.area = hasTeam() && state.view === "falta" ? myArea : null; render();
     document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("tbody").addEventListener("click", (e) => {
@@ -779,8 +796,8 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
   const DOCS = [
-    ["train_day", "Certificado do Training Day"],
-    ["tsg", "Certificado do Top Service Global"],
+    ["train_day", "Certificado do Top Service Training Day"],
+    ["tsg", "Certificado do Top Global Service"],
     ["audio_pastor", "Áudio do pastor"],
     ["audio_esposa", "Áudio da esposa"],
     ["exames", "Exames médicos válidos (até 1 ano)"]
@@ -808,7 +825,7 @@
           return `<label class="sel-info" style="margin-top:10px"><span>${sp.label}${cur ? "" : ' <b style="color:var(--orange)">(definir)</b>'}</span>
           <select class="input" id="d-spec" style="width:auto;padding:8px 10px;font-size:14px"><option value="">Escolher…</option>${list.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; })() : ""}
       </div>
-      ${isSelected(r) ? `<div class="d-sec"><h4>O que falta para servir</h4>${blocoFalta(r)}</div>` : ""}
+      ${isSelected(r) ? `<div class="d-sec"><h4>O que já entregou e o que falta</h4>${blocoFalta(r)}</div>` : ""}
       <div class="d-sec">
         <h4>Contato</h4>
         <a class="btn btn-primary" style="padding:12px 18px;font-size:14px" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon.replace("<svg", '<svg style="width:18px;height:18px"')} Chamar no WhatsApp · ${esc(r.whatsapp)}</a>
@@ -835,7 +852,7 @@
       </div>
       <div class="d-sec">
         <h4>Documentos recebidos</h4>
-        <div class="checks">${DOCS.filter(([k]) => k !== "exames").map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
+        <div class="checks">${docsDe(r).map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
       </div>
       <div class="d-sec">
         <h4>Observações da coordenação</h4>
@@ -1017,7 +1034,7 @@
     });
     return xlsxP;
   }
-  const docMark = (k) => (r) => ((r.docs || {})[k] ? "Recebido" : "Falta");
+  const docMark = (k) => (r) => (!docsDe(r).some((d) => d[0] === k) ? "Dispensado" : (r.docs || {})[k] ? "Recebido" : "Falta");
   const spec = (r) => specOf(r, r.area_selecionada) || r.titulo_ministerial || r.area_saude || "";
   const docStatus = (r) => (docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
   const yesNo = (b) => (b ? "Sim" : "Não");
@@ -1036,7 +1053,7 @@
     esposa: ["Esposa / mãe", (r) => r.esposa_ou_mae, 24],
     waEsposa: ["WhatsApp esposa / mãe", (r) => r.telefone_esposa_ou_mae, 21, "wa"],
     dTD: ["Cert. Training Day", docMark("train_day"), 15],
-    dTSG: ["Cert. TSG", docMark("tsg"), 11],
+    dTSG: ["Cert. Global Service", docMark("tsg"), 11],
     dAP: ["Áudio pastor", docMark("audio_pastor"), 12],
     dAE: ["Áudio esposa", docMark("audio_esposa"), 12],
     dEx: ["Exames (até 1 ano)", (r) => (triagem(r).ex ? "Recebido" : "Falta"), 16],
