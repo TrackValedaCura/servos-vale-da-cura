@@ -287,7 +287,9 @@ begin
       'limite', coalesce((select santificacao_limite_faltas from public.configuracao where id = 1), 2)))), '{}')
     from privado.todos t cross join s left join p on p.inscricao_id = t.inscricao_id
     -- Cada coordenador vê só a própria área. Sem área no cadastro (ou coordenador geral), vê todas.
-    where t.tipo = 'leg' and (privado.pode('acessos') or coalesce((select a.area from public.acessos a where a.id = privado.acesso_id()), t.area) = t.area));
+    -- A área vem da inscrição, porque privado.todos esconde o nome das áreas internas.
+    join public.inscricoes i on i.id = t.inscricao_id
+    where t.tipo = 'leg' and (privado.pode('acessos') or coalesce((select a.area from public.acessos a where a.id = privado.acesso_id()), i.area_selecionada) = i.area_selecionada));
 end $$;
 
 create or replace function public.controle_lista() returns json
