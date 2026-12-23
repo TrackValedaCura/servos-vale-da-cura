@@ -18,6 +18,8 @@
 <meta name="apple-mobile-web-app-title" content="TOP 2034">
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <link rel="manifest" href="app.webmanifest">
+<!-- No Android instala como aplicativo. No iPhone o ícone abre no Safari, onde baixar PDF e planilha funciona. -->
+<script>if(/android/i.test(navigator.userAgent))document.querySelector('link[rel=manifest]').href='app-android.webmanifest'</script>
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="assets/escudo-vale-da-cura.png">
 <link rel="stylesheet" href="assets/fontes/fontes.css">
@@ -52,6 +54,7 @@ button.step:hover{border-color:var(--muted)}
 .dot.ok{background:var(--ok);border-color:var(--ok);color:#06240f}.dot.bad{background:var(--danger);border-color:var(--danger);color:#2b0300}
 .step .go{color:var(--orange-2);font-weight:700;font-size:14.5px}
 .note{font-size:14px;color:var(--muted)}
+.semrede{margin:0;padding:11px 16px;background:#1d120c;border-bottom:1px solid #6b2c10;color:#f1c9b5;font-size:14px;line-height:1.45;text-align:center}
 .btn{min-height:52px}.btn.full{width:100%}
 .q-top{display:flex;align-items:center;gap:14px;margin-bottom:30px}
 .q-top .bar{flex:1}
@@ -296,6 +299,7 @@ select option{background:#141413;color:#fff}
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="config.js"></script>
 
+<script src="assets/copia.js"></script>
 <script src="assets/plataforma.js"></script>
 <script>
 {
@@ -590,7 +594,7 @@ function vInicio(){
 const QUADROS={inscricao:['inscricao.html','Pré-inscrição para servir'],consulta:['consulta.html','Consulta da pré-inscrição'],selecao:['painel.html','Painel de seleção'],santificacao:['santificacao.html','Santificação'],presenca:['chamada.html','Marcar presença'],cronograma:['cronograma.html','Cronograma do TOP']};
 let LOJA='';
 /* Ao sair, apaga o que ficou no aparelho, menos marcação que ainda não subiu. */
-function esquece(){ ['top_conta','top_pode','top_id','top_baixadas'].forEach(k=>guarda(k,null,localStorage)); if((pega('top_cronograma_fila',localStorage)||'[]')==='[]') guarda('top_cronograma',null,localStorage); }
+function esquece(){ Copia.apaga(); S.copia=''; ['top_conta','top_pode','top_id','top_baixadas'].forEach(k=>guarda(k,null,localStorage)); if((pega('top_cronograma_fila',localStorage)||'[]')==='[]') guarda('top_cronograma',null,localStorage); }
 /* Traz do servidor quem é este aparelho e o que ele pode abrir. */
 async function quemSou(){ S.conta=null; S.painel=false; S.soAdm=false; S.quem=''; let a; try{ const salva=pega('top_conta',localStorage), pede=async()=>await P.sessao()&&await P.rpc('meu_acesso'); a=await(salva?P.limite(pede(),navigator.onLine===false?1:7000):pede()); if(!a) return esquece(); guarda('top_conta',JSON.stringify(a),localStorage); }catch(x){ /* sem sinal ou sinal muito fraco: vale a última entrada feita neste aparelho; só o cronograma guardado abre */ a=JSON.parse(pega('top_conta',localStorage)||'null'); if(!x.rede||!a) throw x; } S.painel=a.coordenacao||!!a.pode.length; S.soAdm=!a.coordenacao; S.conta=a.pode.length?a:null; S.quem=a.pode.length?a.nome:'';
   if(!S.painel){ await P.sai(); return esquece(); } try{ if(localStorage.getItem('top_id')!==(a.id||'')||!localStorage.getItem('lgnd_minha_area_v1')) localStorage.setItem('lgnd_minha_area_v1',a.area||'geral'); localStorage.setItem('top_id',a.id||''); if(a.pode.length||!localStorage.getItem('lgnd_coord_nome')) localStorage.setItem('lgnd_coord_nome',a.nome);  localStorage.setItem('top_pode',a.pode.join()); localStorage.setItem('top_area',a.area||''); }catch(_){} }
@@ -598,7 +602,7 @@ const dia=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.g
 const titulos=x=>Object.entries(x||{}).forEach(([k,n])=>{EXAMES[k]={nome:n,curto:n,sub:'Obrigatório. A equipe médica pediu este documento.'}});
 /* Listas da equipe: chegam prontas do servidor, já sem o que a pessoa não pode ver. */
 async function carregaLista(){
-  const med=S.role==='medico', l=await P.rpc(med?'triagem_lista':'controle_lista');
+  const med=S.role==='medico', b=med?{lista:await P.rpc('triagem_lista')}:await Copia.busca('controle',async()=>({lista:await P.rpc('controle_lista')})), l=b.lista; S.copia=b.em?Copia.aviso(b.em):'';
   l.forEach(x=>{ if(med) titulos(Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.titulo).map(([k,e])=>[k,e.titulo]))); else { titulos(x.titulos); if(x.interna) AREAS[x.interna.id]=x.interna.nome; } });
   S.ps=l.map((x,id)=>({id,uid:x.id,tipo:x.tipo,nome:x.nome||'Sem nome',num:x.numero,nasc:x.nascimento||'',area:x.area||(x.interna&&x.interna.id)||(x.tipo==='leg'?'outra':undefined),fam:x.familia||0,cpf:x.cpf?cpfTxt(x.cpf):'',wa:x.whatsapp,email:x.email,pedidos:{},ex:{},contato:{quem:'',nome:x.contato_nome||'',tel:x.contato_tel||''},
     ...(med?{fotoArq:x.foto,foto:x.foto?true:null,ficha:x.respostas,extras:x.extras,parecer:x.parecer&&{...x.parecer,quando:dia(x.parecer.quando)},veio:!!x.veio,inapto:x.inapto,decisoes:+x.decisoes||0,pediu:+x.pediu||0,ex:Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.enviado_em).map(([k,e])=>[k,{data:e.data,arqs:e.arquivos}])),pedidos:Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.pedido).map(([k,e])=>[k,e.pedido]))}
@@ -610,7 +614,7 @@ async function carregaLista(){
     const f=S.ps.filter(p=>p.fotoArq); P.links(f.map(p=>p.fotoArq)).then(u=>{f.forEach(p=>{if(u[p.fotoArq])p.foto=u[p.fotoArq]});if(S.role==='medico'&&!S.form&&!rv.open)desenha()}).catch(console.warn);
   }
 }
-async function recarrega(){ S.espera=true; desenha(); try{ await carregaLista(); S.espera=false; desenha(); }catch(x){ console.error(x); S.espera=false; S.ps=[]; if(x.code==='42501'){ await quemSou(); papelDe(); } else { desenha(); aviso(x.rede?x.message:'Não consegui abrir a lista. Tente de novo.'); } } }
+async function recarrega(){ S.espera=true; desenha(); try{ await carregaLista(); S.espera=false; desenha(); }catch(x){ console.error(x); S.espera=false; S.ps=[]; S.copia=!x.rede?'':S.role==='medico'?'Sem internet. A lista da triagem só abre com sinal. Para consultar uma ficha agora, use o PDF das fichas que foi baixado neste aparelho.':'Sem internet, e este aparelho ainda não tem uma lista guardada. Abra uma vez com sinal.'; if(x.code==='42501'){ await quemSou(); papelDe(); } else { desenha(); aviso(x.rede?x.message:'Não consegui abrir a lista. Tente de novo.'); } } }
 /* Mostra na hora e grava em seguida. Se não gravar, avisa e volta para o que está no servidor. */
 async function grava(...pedidos){ try{ for(const [f,d] of pedidos){ const r=await P.rpc(f,d); if(r&&r.status&&r.status!=='ok') throw Object.assign(new Error(r.status),{st:r.status}); } }catch(x){ console.error(x); if(rv.open) rv.close(); await recarrega(); aviso(x.rede?'Não salvou: sem conexão. Tente de novo.':x.st==='falta_algo'?'Não salvou: ainda falta algum item desta pessoa.':'Não salvou. Tente de novo.'); } }
 const voltaParecer=(p,a)=>['triagem_decide',{p_id:p.uid,p_st:a?a.st:null,p_obs:a?a.obs:null,p_simples:a?a.simples:null}];
@@ -1265,6 +1269,7 @@ function decidir(st,obs='',simples=''){
 /* ---------- Desenho e eventos ---------- */
 function desenha(){
   app.innerHTML=S.espera?vEspera():S.role==='medico'?vMedico():S.role==='adm'?vAdm():S.role==='login'?vLogin():S.role==='quem'?vQuem():S.role==='acessos'?vAcessos():S.role==='porta'?vPorta():S.role==='inicio'?vInicio():S.role==='quadro'?vQuadro():!S.entrou?vEntrar():vSelecionado();
+  if(S.copia&&!S.espera&&(S.role==='medico'||S.role==='adm')) app.insertAdjacentHTML('afterbegin',`<p class="semrede" role="status">${esc(S.copia)}</p>`);
   { const o=app.querySelector('.subs .on'); if(o) o.parentNode.scrollLeft=o.offsetLeft-o.parentNode.offsetLeft-14; }
 }
 function papelDe(){ const h=location.hash.slice(1); S.cod=null; if(S.soAdm&&(h==='equipe'||EQUIPE_SO[h]&&h!=='anotar'&&!abre(h))){ location.replace('#controle'); return; } if(S.painel&&(h==='equipe'||h==='anotar'&&abre(h))){ location.replace(h==='equipe'?'#selecao':'#cronograma'); return; } S.role=h==='participante'?h:h==='legendario'?'selecionado':EQUIPE_SO[h]&&!S.painel?'login':EQUIPE_SO[h]&&!abre(h)?'quem':h==='triagem'?'medico':h==='controle'?'adm':h==='acessos'?'acessos':h==='equipe'?'login':h==='exames'?'porta':QUADROS[h]?'quadro':'inicio'; S.quadro=h; S.destino=h; const q=S.role==='quadro'; document.body.classList.toggle('quadro',q); $('#tb-i').hidden=S.role==='inicio'; document.querySelector('.testbar').hidden=S.role==='inicio'||S.role==='porta'; { const nv=$('#nav-eq'),v=!!S.painel&&!!EQUIPE_SO[h],at=h==='anotar'?'cronograma':h; nv.hidden=!v; if(v){ nv.innerHTML='<div>'+['selecao','santificacao','triagem','controle','cronograma',...(abre('acessos')?['acessos']:[])].filter(k=>!S.soAdm||abre(k)).map(k=>`<button data-vai="${k}" class="${k===at?'on':''}" ${k===at?'aria-current="page"':''}>${CURTO[k]}${abre(k)?'':`<span class="cadn" role="img" aria-label="pede autorização">${CAD}</span>`}</button>`).join('')+'</div>'; const o=nv.querySelector('.on'),c=nv.firstChild; if(o) c.scrollLeft=o.offsetLeft-c.offsetLeft-60; } } S.log={}; S.novoA={nome:'',num:'',doc:'',pode:[]}; S.falta=''; S.num=''; S.tela='inicio'; S.form=null; S.busca=''; if(rv.open) rv.close(); $('#toast').hidden=true; S.mim=null; chave=''; S.entrou=false; if(['medico','adm'].includes(S.role)) recarrega(); else if(['participante','selecionado'].includes(S.role)){ desenha(); retoma(); } else { S.ps=[]; if(S.role==='acessos') P.rpc('acessos_lista').then(l=>{S.aut=l;desenha()},()=>aviso('Não consegui abrir a lista.')); desenha(); } scrollTo(0,0); if(q){ document.body.style.setProperty('--barra',document.querySelector('.testbar').offsetHeight+'px'); } }
@@ -1431,6 +1436,8 @@ document.addEventListener('change',async ev=>{
 async function reduz(f,max){ const u=URL.createObjectURL(f); try{ const i=new Image(); i.src=u; await i.decode(); const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas'); c.width=i.width*r;c.height=i.height*r; c.getContext('2d').drawImage(i,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.82) } finally{URL.revokeObjectURL(u)} }
 rv.addEventListener('close',()=>{document.body.append($('#toast'));desenha()});
 /* Voltou para a página: a lista pode ter mudado em outro aparelho. */
+/* O sinal voltou: confere a entrada e busca a lista de novo. */
+addEventListener('online',()=>{ if(!S.painel||S.espera||rv.open||S.form||S.imp) return; quemSou().then(()=>['medico','adm'].includes(S.role)?carregaLista():0).then(desenha,()=>{}); });
 let ultima=Date.now(); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ultima=Date.now();return} if(Date.now()-ultima>120000&&['medico','adm'].includes(S.role)&&!rv.open&&!S.form&&!S.imp&&!S.espera) carregaLista().then(desenha,()=>{}); });
 S.espera=true; desenha(); quemSou().catch(x=>{console.warn(x)}).finally(()=>{ S.espera=false; papelDe(); });
 }
