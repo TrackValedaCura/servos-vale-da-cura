@@ -3,7 +3,7 @@
    Trocar o número da CAIXA a cada publicação. Dados e exames nunca passam por aqui. */
 const CAIXA = "top-v19";
 const NUCLEO = ["./", "index.html", "inscricao.html", "consulta.html", "painel.html", "cronograma.html", "santificacao.html", "chamada.html", "config.js", "app.webmanifest",
-  "assets/theme.css", "assets/plataforma.js", "assets/common.js", "assets/vendor/supabase-2.120.1.js", "assets/fontes/fontes.css",
+  "assets/theme.css", "assets/plataforma.js", "assets/ajuda.js", "assets/common.js", "assets/vendor/supabase-2.120.1.js", "assets/fontes/fontes.css",
   ...["barlow-400", "barlow-500", "barlow-600", "barlow-700", "barlow-condensed-500", "barlow-condensed-600", "barlow-condensed-700", "barlow-condensed-800"].map((n) => `assets/fontes/${n}.woff2`)];
 /* Imagens e o que só serve para gerar arquivos: vem depois, sem atrasar a abertura. */
 const RESTO = ["assets/escudo-vale-da-cura.png", "assets/logo-legendarios.png", "assets/logo-top.png", "assets/hero-bg.jpg", "assets/paisagem.jpg", "assets/capa-top2034.jpg", "assets/legendario.jpg", "assets/participante-top.jpg", "assets/icone-192.png",
