@@ -335,6 +335,10 @@ const PERG = [
   { id:'usa', t:'Você usa alguma destas coisas?', sub:'Ninguém vai te julgar. O médico precisa saber para não te dar o remédio errado.', multi:['Cigarro ou vape','Bebida quase todo dia','Anabolizante','Pré-treino ou termogênico','Estimulante sexual','Droga','Nenhuma'], r:'Usa' },
   { id:'treino', t:'Quantas vezes por semana você se exercita?', ops:['Nenhuma','1 ou 2 vezes','3 ou 4 vezes','5 ou mais'], r:'Exercício por semana' },
   { id:'caminha', t:'Quanto você consegue caminhar sem parar?', ops:['Menos de 1 km','De 1 a 5 km','De 5 a 10 km','Mais de 10 km'], r:'Caminha sem parar' },
+  { id:'emocional', t:'Como você tem se sentido nas últimas semanas?', sub:'Só a equipe médica vê esta resposta.', ops:['Equilibrado','Ansioso','Oscilando','Esgotado','Irritado'], r:'Estado emocional' },
+  { id:'cidade', t:'Em que cidade você mora?', ops:['Boa Vista','Manaus','Outra cidade'], r:'Cidade' },
+  { id:'cidade_qual', se:f=>f.cidade==='Outra cidade', t:'Qual é a sua cidade?', texto:'Ex.: Caracaraí', r:'Qual cidade' },
+  { id:'plano', t:'Você tem plano de saúde?', tipo:SN, r:'Plano de saúde' },
   /* perguntas que conferem o que já foi dito */
   { id:'conf_cor', se:f=>remCor(f)&&!temC(f,'Coração')&&!temC(f,'Pressão alta'), t:f=>`Você disse que toma ${remCor(f)}. Para que é?`, sub:'Esse remédio costuma ser usado para pressão ou coração.', ops:['Pressão alta','Coração','Outro motivo'], r:'Para que toma o remédio' },
   { id:'conf_dia', se:f=>remDia(f)&&!temC(f,'Diabetes'), t:f=>`Você disse que toma ${remDia(f)}. Você tem diabetes?`, tipo:SN, r:'Confirmou diabetes' },
@@ -365,7 +369,7 @@ const ITENS = {compra:'Compra',quest:'Triagem',exames:'Exames',foto:'Foto',termo
 const DOCS_LEG = {td:'train_day',tsg:'tsg',ap:'audio_pastor',ae:'audio_esposa'}; /* marcados pelos coordenadores na seleção */
 /* Os dois certificados são só de quem vai servir pela primeira vez. */
 const docsDe = p => Object.keys(DOCS_LEG).filter(k=>p.primeira||(k!=='td'&&k!=='tsg'));
-const itensDe = p => Object.keys(ITENS).filter(k=>p.tipo==='par'?!DOCS_LEG[k]:DOCS_LEG[k]?docsDe(p).includes(k):k!=='compra');
+const itensDe = p => Object.keys(ITENS).filter(k=>p.tipo==='par'?!DOCS_LEG[k]:!DOCS_LEG[k]||docsDe(p).includes(k));
 const chegou = p => { const e=precisa(p); return {compra:!!p.comprou,quest:!!p.ficha,exames:e.every(k=>estado(p,k)==='ok'),foto:!!p.foto,termo:!!p.termo,...Object.fromEntries(Object.entries(DOCS_LEG).map(([k,d])=>[k,!p.docs||!!p.docs[d]]))}; };
 const faltaAdm = p => { const c=chegou(p); return [...(p.dados===false?['dados']:[]),...itensDe(p).filter(k=>!c[k])]; };
 const naoComecou = p => !!p.pre&&!p.ficha&&!p.foto&&!(p.sx?Object.values(p.sx).some(x=>x!=='falta'):Object.keys(p.ex).length);
@@ -426,6 +430,7 @@ function alertas(p){
   if(f.alergia&&grave(f)) a.push(['bad',`Atenção: risco de anafilaxia. Alergia a ${alergiaTxt(f)}, com ${tec(f.alergia_reacao)}. ${f.adrenalina?'Porta adrenalina autoinjetável.':'Não porta adrenalina autoinjetável.'}`]);
   if(f.transfusao&&f.transf_reacao) a.push(['bad','Atenção: reação transfusional prévia.']);
   if(afina(f)) a.push(['bad',`Atenção: em uso de ${classeSangue(f)}. Risco hemorrágico aumentado em trauma.`]);
+  if(['Oscilando','Esgotado','Irritado'].includes(f.emocional)) a.push(['warn',`Refere estado emocional alterado (${f.emocional.toLowerCase()}). Considerar conversa antes da subida.`]);
   if(temC(f,'Sangramento fácil')) a.push(['bad','Atenção: tendência hemorrágica referida. Considerar coagulograma.']);
   if(temC(f,'Convulsão ou epilepsia')) a.push([f.convulsao==='Neste ano'?'bad':'warn',`Atenção: histórico de crise convulsiva (última: ${String(f.convulsao).toLowerCase()}).`]);
   if(temC(f,'Coluna ou joelho')) a.push([f.osso_lim?'bad':'warn',`Atenção: sistema musculoesquelético ${f.osso_lim?'comprometido, com limitação funcional referida':'com queixa referida'} (${tec(f.osso)||'local não informado'}). ${f.osso_lim?'Avaliar restrição de carga.':'Avaliar tolerância a carga e desnível.'}`]);
@@ -566,7 +571,7 @@ async function carregaLista(){
   const med=S.role==='medico', l=await P.rpc(med?'triagem_lista':'controle_lista');
   l.forEach(x=>{ if(med) titulos(Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.titulo).map(([k,e])=>[k,e.titulo]))); else titulos(x.titulos); });
   S.ps=l.map((x,id)=>({id,uid:x.id,tipo:x.tipo,nome:x.nome||'Sem nome',num:x.numero,nasc:x.nascimento||'',area:x.area||(x.tipo==='leg'?'outra':undefined),fam:x.familia||0,cpf:x.cpf?cpfTxt(x.cpf):'',wa:x.whatsapp,email:x.email,pedidos:{},ex:{},contato:{quem:'',nome:x.contato_nome||'',tel:x.contato_tel||''},
-    ...(med?{fotoArq:x.foto,foto:x.foto?true:null,ficha:x.respostas,extras:x.extras,parecer:x.parecer&&{...x.parecer,quando:dia(x.parecer.quando)},ex:Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.enviado_em).map(([k,e])=>[k,{data:e.data,arqs:e.arquivos}])),pedidos:Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.pedido).map(([k,e])=>[k,e.pedido]))}
+    ...(med?{fotoArq:x.foto,foto:x.foto?true:null,ficha:x.respostas,extras:x.extras,parecer:x.parecer&&{...x.parecer,quando:dia(x.parecer.quando)},veio:!!x.veio,inapto:x.inapto,decisoes:+x.decisoes||0,pediu:+x.pediu||0,ex:Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.enviado_em).map(([k,e])=>[k,{data:e.data,arqs:e.arquivos}])),pedidos:Object.fromEntries(Object.entries(x.exames).filter(([,e])=>e.pedido).map(([k,e])=>[k,e.pedido]))}
       :{foto:x.foto||null,ficha:x.perguntas||null,sx:x.exames,parecer:x.parecer?{st:x.parecer}:null,pre:x.pre,comprou:x.comprou,termo:x.termo,docs:x.docs,certs:x.certs,primeira:x.primeira,ok:x.ok_por?{quem:x.ok_por,quando:dia(x.ok_em)}:null,veio:x.checkin?{quando:dia(x.checkin),quem:x.checkin_por||''}:null,inapto:x.inapto})}));
   if(med){
     const porId=new Map(S.ps.map(p=>[p.uid,p])), ev=await P.sb.from('intercorrencias').select('*').order('criado_em',{ascending:false}); if(ev.error) throw ev.error;
@@ -870,6 +875,17 @@ async function entrega(d,nome){
 async function entregaBlob(blob,nome){
     const a=document.createElement('a'),u=URL.createObjectURL(blob); a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
+/* ---------- Relatório de saúde do TOP ---------- */
+const script=src=>new Promise((ok,er)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();er(new Error('biblioteca'))};document.head.append(e)});
+let libRel; const pegaRel=()=>libRel||=Promise.all([script('assets/relatorio-fontes.js'),script('assets/relatorio.js')]).catch(e=>{libRel=null;throw e});
+const montaRel=o=>relatorioSaude({S,pegaPdf,paraJpeg,remCor,remDia,textoRem,imc,idade,coracao,temC,temPressao,temDiab,usaF,afina,grave,pre,precisa,estado,naoBate,EXAMES,DESF,norm},o);
+async function baixaRelatorio(){
+  if(S.baixando) return; S.baixando=true; const previa=!S.ps.some(p=>p.veio);
+  try{ aviso('Montando o relatório.'); await pegaRel(); const d=await montaRel({previa}); await entregaBlob(d.output('blob'),previa?'relatorio-saude-previa.pdf':'relatorio-saude-top.pdf'); if(!previa) await P.rpc('triagem_registra',{p_id:null,p_oque:'gerou o relatório de saúde'}); aviso(previa?'Prévia baixada.':'Relatório baixado. Guarde o arquivo.'); }
+  catch(e){ console.error(e); aviso('O relatório não foi gerado. Tente de novo.'); } finally{ S.baixando=false; }
+}
+function painelRel(){ if(!decide()) return ''; const v=S.ps.filter(p=>p.veio).length, f=S.ps.filter(p=>p.ficha).length;
+  return `<section class="baixa"><h2 class="h2">Relatório de saúde do TOP</h2><p class="note">${v?`PDF com os números de quem fez check-in (${v}), participantes e legendários comparados. Não mostra o nome de ninguém. Gere depois do TOP e antes de zerar.`:f?'O relatório final sai depois do TOP, com quem fez check-in. Por enquanto dá para ver uma prévia com quem já respondeu.':'O relatório sai depois do TOP. Ainda não há respostas para mostrar.'}</p><div class="pills" style="margin-top:12px"><button class="btn btn-primary" data-a="relatorio" ${v||f?'':'disabled'}>${v?'Gerar relatório em PDF':'Ver prévia em PDF'}</button></div></section>`; }
 async function baixar(l,nome){
   if(S.baixando) return; if(!l.length) return aviso('Nenhuma ficha para baixar.'); S.baixando=true; const t=n=>{const e=$('#prog');if(e){e.hidden=!n;e.textContent=n}};
   try{ aviso(l.length>1?'Montando as fichas. Pode levar alguns segundos.':'Montando a ficha.'); const d=l.length>1||nome?await pdfVarias(l,(i,n)=>t(`Montando a ficha ${i} de ${n}`)):await pdfUma(l[0]);
@@ -910,7 +926,7 @@ function vResumo(){
   const F=S.ps.filter(p=>p.ficha),c=t=>F.filter(p=>t(p.ficha,p)).length;
   const prep=[['Risco de anafilaxia',c(f=>f.alergia&&grave(f)),'adrenalina, anti-histamínico, corticoide'],['Diabetes mellitus',c(f=>temDiab(f)),'glicosímetro, glicose'],['Asma ou pneumopatia',c(f=>temC(f,'Asma ou pulmão')),'broncodilatador, espaçador, oxímetro'],['HAS',c(f=>temPressao(f)),'esfigmomanômetro'],['Sinal de alerta cardiovascular',c((f,p)=>coracao(p).n===2),'DEA'],['Anticoagulante ou antiagregante',c(f=>afina(f)),'material de hemostasia'],['Queixa musculoesquelética',c(f=>temC(f,'Coluna ou joelho')),'talas, bandagens, analgesia'],['Tipagem ABO/Rh desconhecida',c(f=>f.sangue==='Não sei'),'solicitar antes'],['Profilaxia antitetânica incerta',c(f=>f.tetano!=='Sim'),'vacinar antes']];
   const FO=[['Associação Americana do Coração: 14 pontos da triagem cardíaca','https://pmc.ncbi.nlm.nih.gov/articles/PMC4874378/table/i1062-6050-51-4-344-t02'],['Sociedade Brasileira de Cardiologia: diretriz do esporte','https://www.scielo.br/j/abc/a/ZyzdWXbWwLmYTWhJ7fGzGMF'],['Colégio Americano de Medicina do Esporte: quando pedir liberação','https://pmc.ncbi.nlm.nih.gov/articles/PMC7059860'],['Sociedade Europeia de Cardiologia: pressão e obesidade','https://documentserver.uhasselt.be/bitstream/1942/31928/2/ehaa605.pdf'],['Roteiro SAMPLE de atendimento de emergência','https://en.wikipedia.org/wiki/SAMPLE_history']];
-  return cab('Visão geral do TOP')+`<div class="wrap">${troca()}${numeros()}
+  return cab('Visão geral do TOP')+`<div class="wrap">${troca()}${painelRel()}${numeros()}
   ${S.acessos.length?`<h2 class="h2">Quem abriu as fichas</h2><div class="acess">${S.acessos.slice(0,8).map(a=>`<p>${esc(a.quem)} ${a.oque} <b>${esc(a.nome)}</b> <small>${a.quando}</small></p>`).join('')}</div>`:''}
   <h2 class="h2">Para preparar a tenda</h2><div class="prep">${prep.map(([t,n,k])=>`<div><b>${n}</b><span>${t}<small>${k}</small></span></div>`).join('')}</div>
   <h2 class="h2">Critérios para o médico validar</h2><div class="cards"><div class="card"><h3 style="margin-top:0">Antes de subir</h3><p><b>Sinal de alerta cardiovascular:</b> cardiopatia, doença de Chagas ou AVC prévio; dor torácica, síncope ou dispneia aos esforços sem investigação; restrição médica prévia; morte súbita familiar antes dos 50 anos; PAS ≥ 160 mmHg.</p><p style="margin-top:8px"><b>Atenção:</b> dois ou mais fatores entre idade ≥ 45 anos, HAS, DM, tabagismo, obesidade, história familiar de DCV precoce, sedentarismo, esteroide anabolizante ou drogas ilícitas.</p></div>
@@ -926,7 +942,7 @@ function linhaAdm(p){
     ck=(k,extra='')=>`<span class="ck ${c[k]?'s':'n'}"><i>${c[k]?'✓':'✕'}</i>${ITENS[k]}${extra?`<small>${extra}</small>`:''}</span>`;
   const hak=e.filter(k=>estado(p,k)==='pedido'||(!['ecg','laudo','ergo'].includes(k)&&estado(p,k)!=='ok')).map(k=>EXAMES[k].nome);
   return `<article class="adm ${okAdm(p)?'feito':''}">${rosto(p)}<div class="quem"><b>${esc(p.nome)}</b><small>${p.nasc?idade(p)+' anos · ':''}${p.tipo==='par'?`<label>Família <select data-fam="${p.id}" aria-label="Família de ${esc(p.nome)}">${p.fam?'':'<option value="0" selected>escolher</option>'}${[...Array(10)].map((_,i)=>`<option ${p.fam===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>`:AREAS[p.area]}</small>${naoComecou(p)?'<small class="d-restricao">Comprou e ainda não começou</small>':''}${p.cpf?'':'<small class="d-restricao">Ainda sem CPF</small>'}${p.tipo==='par'?'':p.primeira?'<small>Primeira vez servindo</small>':''}<small class="${p.parecer?'d-'+s:''}">Médico: ${p.parecer?SIT[s]:s==='analisar'?'em análise':'aguardando documentos'}</small>${hak.length?`<small class="d-restricao">Hakunas pediram: ${hak.join(', ')}</small>`:''}</div>
-  <div class="cks ${p.tipo==='par'?'':'oito'}">${p.tipo==='par'?ck('compra'):''}${ck('quest',c.quest?'respondeu':'não respondeu')}${ck('exames',`${n} de ${e.length}${venc?', vencido':''}`)}${ck('foto')}${ck('termo')}${p.tipo==='par'?'':docsDe(p).map(k=>ck(k).replace('<span','<button data-dleg="'+k+'" data-de="'+p.id+'" aria-pressed="'+c[k]+'"').replace(/<\/span>$/,'</button>')).join('')}</div>${p.certs?`<div class="certs">${Object.entries(DOCS_LEG).filter(([,d])=>p.certs[d]).map(([k,d])=>p.certs[d].map((a,i)=>`<button class="linkb" data-cert="${esc(a)}">Abrir ${ITENS[k]}${p.certs[d].length>1?' '+(i+1):''}</button>`).join('')).join('')}</div>`:''}
+  <div class="cks ${p.tipo==='par'?'':'oito'}">${ck('compra')}${ck('quest',c.quest?'respondeu':'não respondeu')}${ck('exames',`${n} de ${e.length}${venc?', vencido':''}`)}${ck('foto')}${ck('termo')}${p.tipo==='par'?'':docsDe(p).map(k=>ck(k).replace('<span','<button data-dleg="'+k+'" data-de="'+p.id+'" aria-pressed="'+c[k]+'"').replace(/<\/span>$/,'</button>')).join('')}</div>${p.certs?`<div class="certs">${Object.entries(DOCS_LEG).filter(([,d])=>p.certs[d]).map(([k,d])=>p.certs[d].map((a,i)=>`<button class="linkb" data-cert="${esc(a)}">Abrir ${ITENS[k]}${p.certs[d].length>1?' '+(i+1):''}</button>`).join('')).join('')}</div>`:''}
   <div class="acao">${okAdm(p)&&p.tipo!=='par'?`<span class="pill ok">✓ Tudo entregue</span>`:okAdm(p)?`<button class="mini on" data-ok="${p.id}" aria-pressed="true">✓ Conferido</button><small>${esc(p.ok.quem)}, ${p.ok.quando}</small>`:fa.length?`<button class="mini" data-cobrar="${p.id}">Copiar cobrança</button><small>Falta${fa.length>1?'m':''} ${fa.length} ${fa.length>1?'itens':'item'}</small>`:p.inapto?'<span class="pill bad">Inapto</span>':`<button class="btn btn-primary" data-ok="${p.id}">Dar ok</button>`}</div></article>`;
 }
 function listaAdm(){
@@ -936,7 +952,7 @@ function listaAdm(){
 }
 const abasAdm=()=>`<div class="tabs subs">${[['leg','Legendários selecionados'],['par','Participantes do TOP']].map(([k,t])=>`<button class="tab ${S.agr===k?'on':''}" data-agr="${k}">${t} <b>${S.ps.filter(p=>p.dados!==false&&(p.tipo==='par')===(k==='par')).length}</b></button>`).join('')}<button class="tab ${S.agr==='chk'?'on':''}" data-agr="chk">Check-in</button><button class="tab ${S.agr==='tkt'?'on':''}" data-agr="tkt">Planilhas da Ticket and Go</button></div>`;
 /* ---------- Check-in: quem pode entrar, quem entrou e quem precisa ser cobrado ---------- */
-/* Participante não sobe sem tudo entregue. Legendário entra com o termo assinado: exame ou triagem pendente vira aviso, para cobrar depois. Inapto trava os dois até um Hakuna decidir de novo. */
+/* Participante não sobe sem tudo entregue. Legendário entra com o pagamento e o termo: exame ou triagem pendente vira aviso, para cobrar depois. Inapto trava os dois até um Hakuna decidir de novo. */
 const pendTop=p=>{ const f=faltaAdm(p),par=p.tipo==='par',a=[],mais=(trava,t)=>a.push([trava?'bad':'warn',t]);
   if(p.inapto) mais(1,'Inapto para subir a montanha'+(p.parecer?'':', em reavaliação'));
   if(f.includes('compra')) mais(1,'Pagamento não confirmado'); if(f.includes('termo')) mais(1,'Termo não assinado');
@@ -944,7 +960,7 @@ const pendTop=p=>{ const f=faltaAdm(p),par=p.tipo==='par',a=[],mais=(trava,t)=>a
   if(f.includes('quest')) mais(par,'Não respondeu à triagem'); if(f.includes('foto')) mais(par,'Sem foto');
   if(!p.parecer&&!p.inapto&&!['exames','quest','foto'].some(k=>f.includes(k))) mais(0,'Triagem médica ainda não liberou'); return a; };
 const trava=p=>pendTop(p).some(x=>x[0]==='bad'), avisa=p=>pendTop(p).some(x=>x[0]==='warn');
-const gruposChk=()=>{const par=S.quemChk!=='leg';return [['irreg',par?'Fizeram check-in sem poder subir':'Entraram sem termo ou inaptos',p=>p.veio&&trava(p)],['saude',par?'Subiram sem a triagem liberar':'Subiram com exame ou triagem pendente',p=>p.veio&&avisa(p)],['veio','Fizeram check-in',p=>p.veio],['nao',par?'Pagaram e não fizeram check-in':'Selecionados que não fizeram check-in',p=>!p.veio&&(!par||p.comprou)],
+const gruposChk=()=>{const par=S.quemChk!=='leg';return [['irreg',par?'Fizeram check-in sem poder subir':'Entraram sem pagar, sem termo ou inaptos',p=>p.veio&&trava(p)],['saude',par?'Subiram sem a triagem liberar':'Subiram com exame ou triagem pendente',p=>p.veio&&avisa(p)],['veio','Fizeram check-in',p=>p.veio],['nao',par?'Pagaram e não fizeram check-in':'Selecionados que não fizeram check-in',p=>!p.veio&&(!par||p.comprou)],
   ['trava',par?'Não podem subir ainda':'Não podem entrar ainda',p=>!p.veio&&trava(p)],['aviso','Podem entrar, com aviso',p=>!p.veio&&!trava(p)&&avisa(p)],['livre','Podem entrar, tudo certo',p=>!p.veio&&!pendTop(p).length]]};
 const baseChk=()=>{const b=norm(S.busca);return S.ps.filter(p=>p.dados!==false&&(p.tipo==='par')===(S.quemChk!=='leg')&&(!b||norm(p.nome).includes(b)||(p.num&&String(p.num).includes(b))))};
 const doChk=()=>{const g=gruposChk().find(x=>x[0]===S.falta);return baseChk().filter(p=>!g||g[2](p)).sort((a,b)=>a.nome.localeCompare(b.nome))};
@@ -1208,7 +1224,7 @@ document.addEventListener('click',ev=>{
     },
     entraleg(){ const e=$('#n-erro'),n=$('#n-num').value,d=$('#n-nasc').value; if(!n||!d){e.textContent='Preencha os dois campos.';e.hidden=false;return}
       trabalha('',async()=>{ const r=ehPar()?await P.rpc('pessoa_participante',{p_dados:{cpf:n,nascimento:d}}):await P.rpc('pessoa_legendario',{p_numero:n,p_nascimento:d}); if(r.status!=='ok'){e.textContent=MOTIVO[r.status]||'Confira os seus dados.';e.hidden=false;return} S.volta=false; meu(r.estado,r.chave); desenha(); scrollTo(0,0); }); },
-    baixachk(){ const l=doChk(); if(!l.length) return aviso('A lista está vazia.'); montaPlan([['Nome','Tipo','Família ou área','Pagamento','Termo','Check-in','Pendências'],...l.map(p=>[p.nome,p.tipo==='par'?'Participante':'Legendário',p.tipo==='par'?(p.fam?'Família '+p.fam:''):AREAS[p.area],p.tipo==='par'?(p.comprou?'Confirmado':'Não confirmado'):'',p.termo?'Assinado':'Não assinado',p.veio?p.veio.quando:'',pendTop(p).map(x=>x[1]).join('; ')])]).then(x=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='check-in-top-2034.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}).catch(()=>aviso('Não consegui montar a planilha.')); },
+    relatorio(){baixaRelatorio()}, baixachk(){ const l=doChk(); if(!l.length) return aviso('A lista está vazia.'); montaPlan([['Nome','Tipo','Família ou área','Pagamento','Termo','Check-in','Pendências'],...l.map(p=>[p.nome,p.tipo==='par'?'Participante':'Legendário',p.tipo==='par'?(p.fam?'Família '+p.fam:''):AREAS[p.area],p.tipo==='par'?(p.comprou?'Confirmado':'Não confirmado'):'',p.termo?'Assinado':'Não assinado',p.veio?p.veio.quando:'',pendTop(p).map(x=>x[1]).join('; ')])]).then(x=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='check-in-top-2034.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}).catch(()=>aviso('Não consegui montar a planilha.')); },
     refazdec(){S.imp.dec={};desenha()},
     salvaplan(){salvaPlan()}, largaplan(){S.imp=null;desenha()},
     
