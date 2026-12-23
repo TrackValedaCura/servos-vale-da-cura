@@ -194,13 +194,14 @@ dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;he
 .dec{border:0;border-radius:11px;min-height:50px;padding:0 20px;font-weight:700;font-size:16px}
 .dec.a{background:var(--ok);color:#06240f}.dec.r{background:var(--gold);color:#2a1a00}.dec.i{background:var(--danger);color:#2b0300}.dec.g{background:#2a2a27}
 .dec:disabled{opacity:.35;cursor:not-allowed}
-.boas{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:28px;text-align:center;background:radial-gradient(circle at 50% 32%,rgba(255,77,10,.24),transparent 58%),#0a0908;animation:boasin .35s ease both}
+.boas{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:28px;overflow-y:auto;text-align:center;background:radial-gradient(circle at 50% 32%,rgba(255,77,10,.24),transparent 58%),#0a0908;animation:boasin .35s ease both}
 .boas img{width:132px;height:auto;margin:0 auto 26px;display:block;animation:boasup .6s .1s ease both}
 .boas small{display:block;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--orange-2);font-weight:700;animation:boasup .6s .25s ease both}
 .boas h2{font-size:clamp(34px,9vw,60px);line-height:1.05;margin:10px auto 14px;max-width:14em;text-wrap:balance;overflow-wrap:anywhere;animation:boasup .6s .35s ease both}
 .boas p{font-size:19px;color:#e9e4dc;margin:0 0 30px;animation:boasup .6s .5s ease both}
 .boas .btn{min-width:220px;animation:boasup .6s .65s ease both}
 @keyframes boasin{from{opacity:0}}@keyframes boasup{from{opacity:0;transform:translateY(14px)}}
+@media(max-height:560px){.boas{padding:14px 24px}.boas img{width:64px;margin-bottom:10px}.boas h2{font-size:32px;margin:4px auto 6px}.boas p{margin-bottom:14px}}
 @media(prefers-reduced-motion:reduce){.boas,.boas *{animation:none!important}}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 16px;display:flex;gap:14px;align-items:center;font-weight:600;z-index:200;width:max-content;max-width:calc(100vw - 28px);font-size:15px;border:0}
 dialog .toast{bottom:92px}
