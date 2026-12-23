@@ -1,0 +1,55 @@
+/* Conversa com o banco: entrada da equipe, triagem, controle do ADM e envio de exames.
+   As permissões são conferidas no servidor (supabase-plataforma.sql); aqui só pedimos. */
+(function () {
+  const CFG = window.APP_CONFIG || {};
+  const sb = window.supabase && CFG.SUPABASE_URL ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "top_sessao" } }) : null;
+  const semRede = () => Object.assign(new Error("Sem conexão com o sistema. Confira a internet e tente de novo."), { rede: true });
+  const limite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(semRede()), ms))]);
+  async function pede(p, ms = 25000) {
+    if (!sb) throw semRede();
+    let r;
+    try { r = await limite(p(), ms); } catch (e) { throw e.rede ? e : semRede(); }
+    if (r.error) {
+      if (/fetch|network|load failed/i.test(r.error.message || "")) throw semRede();
+      throw Object.assign(new Error(r.error.message), { code: r.error.code });
+    }
+    return r.data;
+  }
+  const rpc = (nome, dados) => pede(() => sb.rpc(nome, dados));
+  const EXT = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
+  const TIPO = Object.fromEntries(Object.entries(EXT).map(([t, e]) => [e, t]));
+  const tipoDe = (f) => (EXT[f.type] ? f.type : TIPO[(f.name || "").split(".").pop().toLowerCase()] || "");
+
+  window.P = {
+    sb, rpc, tipoDe,
+    /* Entrada da equipe */
+    /* Uma entrada só: número de legendário e data de nascimento. O aparelho só ganha acesso depois que o servidor confere. */
+    async entra(numero, doc) {
+      if (!(await P.sessao())) {
+        try { await pede(() => sb.auth.signInAnonymously()); }
+        catch (e) { if (/anonymous|signups? not allowed/i.test(e.message)) return { status: "desligada" }; throw e; }
+      }
+      return rpc("entrar", { p_numero: numero, p_doc: doc });
+    },
+    async sessao() { if (!sb) return null; const { data, error } = await sb.auth.getSession(); if (!data.session && error && error.name === "AuthRetryableFetchError") throw semRede(); return data.session; },
+    async sai() { try { await rpc("fechar_area"); } catch {} if (sb) await sb.auth.signOut({ scope: "local" }); },
+    /* Envio de foto e exames: abre uma pasta de uso único, sobe os arquivos e só então conclui */
+    async envia(chave, tipo, arquivos, data, avisa) {
+      const pasta = await rpc("pessoa_abre_envio", { p_chave: chave, p_tipo: tipo });
+      for (let i = 0; i < arquivos.length; i++) {
+        avisa && avisa(i + 1, arquivos.length);
+        const f = arquivos[i], t = tipoDe(f), nome = `${pasta}/${String(i + 1).padStart(2, "0")}.${EXT[t]}`;
+        for (let n = 0; ; n++) {
+          try { await pede(() => sb.storage.from("triagem").upload(nome, f, { contentType: t, cacheControl: "60" }), 300000); break; }
+          catch (e) { if (/exists|duplicate/i.test(e.message)) break; if (n >= 2) throw e; await new Promise((r) => setTimeout(r, 1500 * (n + 1))); }
+        }
+      }
+      return rpc("pessoa_conclui_envio", { p_chave: chave, p_pasta: pasta, p_feito_em: data || null });
+    },
+    async links(nomes) {
+      if (!nomes.length) return {};
+      const l = await pede(() => sb.storage.from("triagem").createSignedUrls(nomes, 3600));
+      return Object.fromEntries(l.filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+    }
+  };
+})();
