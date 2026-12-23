@@ -129,6 +129,9 @@
 
   @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .hide-md { display: none; } .call { grid-template-columns: 1fr; } .call .acts { justify-content: flex-start; } }
   @media (max-width: 640px) { .head .title span, .hide-sm { display: none; } .head .wrap { gap: 8px; } .live { font-size: 0; gap: 0; padding: 8px; } .area-sel { max-width: 112px; font-size: 12px; } td, th { padding: 9px 7px; } .cell { width: 32px; height: 32px; } .days { grid-template-columns: repeat(2, 1fr); } .day { padding: 11px; } .day .dd { font-size: 21px; } .day.add { min-height: 70px; } td .sub .wa { display: none; } }
+/* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
+select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
+select option{background:#141413;color:#fff}
 </style>
 </head>
 <body class="grain">

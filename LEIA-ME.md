@@ -1,13 +1,15 @@
-# Pré-inscrição de Servos · TOP 2034 · Track Vale da Cura
+# Plataforma do TOP · Track Vale da Cura
 
-Dois endereços:
+Um endereço só: a página inicial é pública (pré-inscrição para servir, envio de exames, consulta) e o cadeado abre a área da equipe, com número de legendário e data de nascimento.
 
-| Página | Para quem | Arquivo |
-|---|---|---|
-| **Pré-inscrição** | link enviado aos legendários | `index.html` |
-| **Painel de seleção** | só coordenadores (com login) | `painel.html` |
+- `index.html`: início, triagem médica, controle do ADM e pessoas autorizadas. `inscricao`, `painel`, `santificacao` e `cronograma` abrem dentro dela; `consulta.html` e `chamada.html` também abrem sozinhas.
+- `painel.html` e o endereço antigo `/novo/` levam para a entrada nova.
+- `/teste/` é uma demonstração com pessoas inventadas, sem ligação com o banco.
+- Banco: rode os arquivos `supabase*.sql` antigos, depois `supabase-plataforma.sql` e `supabase-plataforma-virada.sql`.
+- Em **Authentication → Sign In / Providers**, deixe **ligados** "Allow new users to sign up" e "Allow anonymous sign-ins". Sem os dois, a equipe não entra. O acesso continua fechado para quem não foi autorizado.
+- Ao mudar qualquer arquivo, suba o número da versão em `sw.js`.
 
-Enquanto o banco não estiver configurado, tudo funciona em **modo demonstração** (os dados ficam no navegador de quem testa). No painel, o botão "Gerar inscrições de exemplo" mostra como fica com gente inscrita.
+As instruções abaixo são da primeira versão, de senha única, e ficam como referência da criação do banco.
 
 ---
 
@@ -97,14 +99,3 @@ Para atualizar algo depois, é só arrastar a pasta de novo em **Deploys**.
 ## Consultar minha inscrição (20/12)
 - `consulta.html`: o legendário digita o número de legendário e a data de nascimento e vê se já foi selecionado (e para qual equipe) ou se ainda está aguardando. Usa a função `consultar_inscricao` do banco, que devolve só a situação, sem dados pessoais.
 - O painel também carrega áreas extras da tabela `areas_internas` (só coordenadores logados conseguem ler). Ver `supabase-areas-consulta.sql`.
-
-## Plataforma do TOP (triagem, controle do ADM e cronograma)
-
-`index.html` passa a ser a página inicial e o formulário fica em `inscricao.html`. A equipe entra pelo cadeado.
-
-1. `supabase-plataforma.sql`: cria tabelas, permissões e a pasta privada de exames. Só acrescenta, não muda o site atual.
-2. `supabase-plataforma-virada.sql`: rodar no dia da troca. Fecha a santificação para quem não foi autorizado.
-3. O primeiro acesso (coordenador do movimento) é cadastrado direto no banco. Os outros, na aba Autorizados.
-4. O ADM entra sem a senha da coordenação, com número e nascimento ou CPF. Para isso, ligar "Allow anonymous sign-ins" no Supabase (Authentication > Sign In / Providers). A sessão só ganha acesso depois da conferência no banco.
-
-Conteúdo do cronograma e dados de pessoas ficam só no banco, nunca neste repositório. A pasta `testes` usa pessoas inventadas.

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TOP 2034 · Track Vale da Cura</title>
+<meta name="description" content="Pré-inscrição para servir no TOP 2034 · Track Vale da Cura · Legendários Boa Vista/RR · 25 a 28 de março.">
+<meta property="og:title" content="Pré-inscrição para servir · TOP 2034 · Track Vale da Cura">
+<meta property="og:description" content="Chamado para servir. Faça sua pré-inscrição e escolha as áreas onde deseja servir.">
+<meta property="og:image" content="https://trackvaledacura.github.io/servos-vale-da-cura/assets/capa-top2034.jpg">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="assets/escudo-vale-da-cura.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -260,6 +264,9 @@ body.quadro{overflow:hidden}.moldura{display:block;width:100%;border:0;height:ca
 .chk{display:grid;grid-template-columns:54px minmax(190px,.9fr) 2fr 190px;gap:12px 14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}.chk.feito{border-color:rgba(62,194,122,.4)}.chk.grave,.sit.grave{border-color:rgba(255,90,79,.7);background:rgba(255,90,79,.09)}.chk .quem b,.chk .quem small{display:block}.chk .quem small{color:var(--muted);font-size:14px}.chk .quem small.d-apto{color:#8fe3b2}.chk .pills{display:flex;flex-wrap:wrap;gap:6px;margin:0}.chk .pill{white-space:normal}.chk .acao{display:grid;gap:6px}@media(max-width:900px){.chk{grid-template-columns:54px 1fr}.chk .pills,.chk .acao{grid-column:1/-1}.chk .acao{display:flex;flex-wrap:wrap}.chk .acao .mini{flex:1 1 140px}}
 #nav-eq{border-top:1px solid rgba(255,77,10,.22);background:#120e0b}#nav-eq>div{max-width:1180px;margin:0 auto;padding:0 14px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#nav-eq>div::-webkit-scrollbar{display:none}.pdf{display:grid;gap:6px;place-items:center;align-content:center;min-height:110px;padding:18px;text-align:center;text-decoration:none;background:#f3f1ec;color:#1c1c1c;border-radius:10px;overflow-wrap:anywhere}.pdf span{font-size:14px}.got .pdf{min-height:70px;padding:8px}.face.ini{display:inline-grid;place-items:center;background:#33312d;color:#f3f1ec;font-weight:700;font-size:18px}.espera{padding:80px 20px;text-align:center;color:var(--muted)}.cks.oito{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.cks.oito{grid-template-columns:repeat(2,minmax(0,1fr))}}button.ck{color:inherit;font-family:inherit;background:none;cursor:pointer}button.ck.n{background:rgba(255,90,79,.09)}button.ck:hover{border-color:var(--orange)}#nav-eq .cadn svg{width:15px;height:15px;margin-left:7px;vertical-align:-2px;opacity:.65}#nav-eq button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:#cfc4ba;min-height:46px;padding:0 13px;font-weight:600;font-size:16px}#nav-eq .on{color:#fff;border-color:var(--orange)}#nav-eq button:hover{color:#fff}
 .tresc{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}.autz{display:grid;grid-template-columns:minmax(200px,1fr) 2.4fr auto;gap:12px 16px;align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 16px;margin-bottom:8px}.autz small{display:block;color:var(--muted);font-size:14.5px}@media(max-width:860px){.tresc,.autz{grid-template-columns:1fr}.autz .mini{justify-self:start}}
+/* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
+select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
+select option{background:#141413;color:#fff}
 </style>
 </head>
 <body>
@@ -1282,7 +1289,8 @@ document.addEventListener('change',async ev=>{
     for(const f of fs){
       if(tem.length>=MAX_ARQ){ruins.push(`só cabem ${MAX_ARQ} arquivos por exame`);break}
       if(f.size>MAX_MB*1048576){ruins.push(`${f.name} passa de ${MAX_MB} MB`);continue}
-      const tp=P.tipoDe(f); if(!tp){ruins.push(`${f.name} não é PDF nem foto`);continue} let img=''; if(tp!=='application/pdf') try{img=await reduz(f,900)}catch{} tem.push({arq:f.name,pdf:tp==='application/pdf',img,file:f});
+      const tp=P.tipoDe(f); if(!tp){ruins.push(`${f.name} não é PDF nem foto`);continue} let img='', file=f; if(tp!=='application/pdf') try{ img=await reduz(f,900); if(/hei[cf]/.test(tp)||f.size>2*1048576) file=await (await fetch(await reduz(f,2800))).blob(); }catch{ ruins.push(`Não consegui abrir ${f.name}. Mande um print dela ou um PDF`); continue }
+      tem.push({arq:f.name,pdf:tp==='application/pdf',img,file});
     }
     if(tem.length){ novo.ex={...base,fs:tem}; desenha(); }
     if(ruins.length) aviso(ruins.join('. ')+'.');
