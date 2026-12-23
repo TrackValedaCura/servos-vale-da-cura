@@ -12,7 +12,7 @@ create table if not exists public.acessos (
   nome      text not null check (char_length(nome) between 2 and 120),
   email     text unique check (email = lower(email) and email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
   numero    text unique check (numero ~ '^\d{1,10}$'),
-  doc_hash  text,                              -- data de nascimento ou CPF, nunca em texto
+  doc_hash  text,                              -- data de nascimento, nunca em texto
   pode      text[] not null default '{}' check (pode <@ array['selecao','santificacao','triagem','decide','controle','cronograma','acessos']),
   ativo     boolean not null default true,
   criado_em timestamptz not null default now(),
@@ -62,8 +62,6 @@ $$;
 create or replace function privado.exige(p text) returns void language plpgsql stable set search_path = '' as $$
 begin if not privado.pode(p) then raise exception 'Sem permissão' using errcode = '42501'; end if; end $$;
 
--- A pessoa pode ter os dois cadastrados: data de nascimento e CPF. Qualquer um dos dois serve.
-alter table public.acessos add column if not exists doc2_hash text;
 -- Área que a pessoa coordena: a seleção já abre nela.
 alter table public.acessos add column if not exists area text check (area ~ '^[a-z_]{2,30}$');
 alter table public.acessos enable row level security;
@@ -76,7 +74,7 @@ language sql stable security definer set search_path = '' as $$
     'pode', coalesce((select json_agg(p) from public.acessos, unnest(pode) p where id = privado.acesso_id() and privado.pode(p)), '[]'::json))
 $$;
 
--- Uma entrada só para toda a equipe: número de legendário e data de nascimento (ou CPF). A sessão do aparelho não vale nada antes disso.
+-- Uma entrada só para toda a equipe: número de legendário e data de nascimento. A sessão do aparelho não vale nada antes disso.
 drop function if exists public.abrir_area(text, text, text);
 create or replace function public.entrar(p_numero text, p_doc text) returns json
 language plpgsql security definer set search_path = '' as $$
@@ -85,7 +83,7 @@ begin
   if s is null then return json_build_object('status', 'sem_login'); end if;
   if privado.bloqueado('num:' || n, 5) or privado.bloqueado('ses:' || s, 5) or privado.bloqueado(privado.origem() || ':equipe', 20) then return json_build_object('status', 'bloqueado'); end if;
   select * into a from public.acessos where numero = n and ativo;
-  if a.id is null or not (a.doc_hash = extensions.crypt(d, a.doc_hash) or coalesce(a.doc2_hash = extensions.crypt(d, a.doc2_hash), false)) then
+  if a.id is null or length(d) <> 8 or a.doc_hash <> extensions.crypt(d, a.doc_hash) then
     insert into privado.tentativas (chave) values ('num:' || n), ('ses:' || s), (privado.origem() || ':equipe');
     return json_build_object('status', 'nao_autorizado');
   end if;
@@ -117,7 +115,7 @@ begin
       where id = p_id and not ('acessos' = any (pode)) returning id into novo;
     return json_build_object('status', case when novo is null then 'nao_encontrado' else 'ok' end, 'id', novo);
   end if;
-  if p_email is null and not (length(d) = 8 or public.cpf_valido(d)) then return json_build_object('status', 'documento_invalido'); end if;
+  if p_email is null and length(d) <> 8 then return json_build_object('status', 'documento_invalido'); end if;
   insert into public.acessos (nome, area, email, numero, doc_hash, pode) values (trim(p_nome), nullif(p_area, ''), lower(trim(p_email)),
     case when p_email is null then public.so_digitos(p_numero) end,
     case when p_email is null then extensions.crypt(d, extensions.gen_salt('bf', 9)) end, p_pode) returning id into novo;
