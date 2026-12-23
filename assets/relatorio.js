@@ -63,7 +63,7 @@ async function relatorioSaude({previa=false,exemplo=false}={}){
       y+=passo; }); return usou(y+1.5); };
   /* cols: [título, largura, alinhado à direita]; linhas: valores, com {b:1} forte e {c:cor} */
   const tabela=(y,cols,ls,{x=M,alt=7}={})=>{ let X=x; const xs=cols.map(([t,w,dr])=>{const o=[X,w,dr];X+=w;return o}), T=X-x; xs.forEach(([a,w,dr],i)=>cap(cols[i][0],dr?a+w:a,y+3,RC.cinza,6,dr?{align:'right'}:undefined)); y+=5; risco(x,y,T,RC.tinta,.5);
-    ls.forEach(l=>{ const o=l.at(-1)&&typeof l.at(-1)==='object'&&!Array.isArray(l.at(-1))?l.at(-1):{}, cs=xs.map(([,w,dr],i)=>quebra(l[i]??'',w-(dr?0:3),i?8.8:9,o.b||(!i&&o.f)?'bold':'normal')), h=Math.max(alt,Math.max(...cs.map(z=>z.length))*3.9+3.2); if(o.b) risco(x,y,T,RC.tinta,.35);
+    ls.forEach(l=>{ const o=l[l.length-1]&&typeof l[l.length-1]==='object'&&!Array.isArray(l[l.length-1])?l[l.length-1]:{}, cs=xs.map(([,w,dr],i)=>quebra(l[i]??'',w-(dr?0:3),i?8.8:9,o.b||(!i&&o.f)?'bold':'normal')), h=Math.max(alt,Math.max(...cs.map(z=>z.length))*3.9+3.2); if(o.b) risco(x,y,T,RC.tinta,.35);
       cs.forEach((z,i)=>{const [a,w,dr]=xs[i];z.forEach((s,k)=>txt(s,dr?a+w:a,y+4.7+k*3.9,i?8.8:9,o.b||i===o.d?'bold':'normal',i===o.d?RC.lar2:undefined,dr?{align:'right'}:undefined))}); y+=h; risco(x,y,T); }); return usou(y+4); };
   const COL=(t,extra=[])=>dois?[[t,W-84-extra.reduce((a,e)=>a+e[1],0)],['Participantes',28,1],['Legendários',28,1],['Total',28,1],...extra]:[[t,W-40],['Total',40,1]];
   const lin=(t,c,o={})=>{const f=(a,b)=>q(a)+(pq(a,b)&&o.p!==false?`  (${pq(a,b)})`:''),b=o.base||{par:R.par.length,leg:R.leg.length,n:r.length};return dois?[t,f(c.par,b.par),f(c.leg,b.leg),f(c.n,b.n),{...o,d:3}]:[t,f(c.n,b.n),{...o,d:1}]};

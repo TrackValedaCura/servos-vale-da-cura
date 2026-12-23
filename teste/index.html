@@ -20,7 +20,7 @@
 <link rel="manifest" href="app.webmanifest">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="assets/escudo-vale-da-cura.png">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/fontes/fontes.css">
 <link rel="stylesheet" href="assets/theme.css">
 <style>
 :root{color-scheme:dark;--dim:#8d8a83}
@@ -592,7 +592,7 @@ let LOJA='';
 /* Ao sair, apaga o que ficou no aparelho, menos marcação que ainda não subiu. */
 function esquece(){ ['top_conta','top_pode','top_id','top_baixadas'].forEach(k=>guarda(k,null,localStorage)); if((pega('top_cronograma_fila',localStorage)||'[]')==='[]') guarda('top_cronograma',null,localStorage); }
 /* Traz do servidor quem é este aparelho e o que ele pode abrir. */
-async function quemSou(){ S.conta=null; S.painel=false; S.soAdm=false; S.quem=''; let a; try{ if(!await P.sessao()) return esquece(); a=await P.rpc('meu_acesso'); guarda('top_conta',JSON.stringify(a),localStorage); }catch(x){ /* sem sinal: vale a última entrada feita neste aparelho; só o cronograma guardado abre */ a=JSON.parse(pega('top_conta',localStorage)||'null'); if(!x.rede||!a) throw x; } S.painel=a.coordenacao||!!a.pode.length; S.soAdm=!a.coordenacao; S.conta=a.pode.length?a:null; S.quem=a.pode.length?a.nome:'';
+async function quemSou(){ S.conta=null; S.painel=false; S.soAdm=false; S.quem=''; let a; try{ const salva=pega('top_conta',localStorage), pede=async()=>await P.sessao()&&await P.rpc('meu_acesso'); a=await(salva?P.limite(pede(),navigator.onLine===false?1:7000):pede()); if(!a) return esquece(); guarda('top_conta',JSON.stringify(a),localStorage); }catch(x){ /* sem sinal ou sinal muito fraco: vale a última entrada feita neste aparelho; só o cronograma guardado abre */ a=JSON.parse(pega('top_conta',localStorage)||'null'); if(!x.rede||!a) throw x; } S.painel=a.coordenacao||!!a.pode.length; S.soAdm=!a.coordenacao; S.conta=a.pode.length?a:null; S.quem=a.pode.length?a.nome:'';
   if(!S.painel){ await P.sai(); return esquece(); } try{ if(localStorage.getItem('top_id')!==(a.id||'')||!localStorage.getItem('lgnd_minha_area_v1')) localStorage.setItem('lgnd_minha_area_v1',a.area||'geral'); localStorage.setItem('top_id',a.id||''); if(a.pode.length||!localStorage.getItem('lgnd_coord_nome')) localStorage.setItem('lgnd_coord_nome',a.nome);  localStorage.setItem('top_pode',a.pode.join()); localStorage.setItem('top_area',a.area||''); }catch(_){} }
 const dia=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}`};
 const titulos=x=>Object.entries(x||{}).forEach(([k,n])=>{EXAMES[k]={nome:n,curto:n,sub:'Obrigatório. A equipe médica pediu este documento.'}});
@@ -816,7 +816,7 @@ async function paraJpeg(src,w,h,fundo='#fff'){
   if(h){ const r=Math.max(w/i.naturalWidth,h/i.naturalHeight), a=i.naturalWidth*r, b=i.naturalHeight*r; x.drawImage(i,(w-a)/2,(h-b)/2,a,b); } else x.drawImage(i,0,0,c.width,c.height);
   return {d:c.toDataURL('image/jpeg',.85),r:c.height/c.width};
 }
-let libPdf; const pegaPdf=()=>libPdf||=new Promise((ok,er)=>{const e=document.createElement('script');e.src='assets/jspdf.umd.min.js';e.onload=()=>ok(window.jspdf.jsPDF);e.onerror=()=>{libPdf=null;er(new Error('biblioteca'))};document.head.append(e)});
+let libPdf; const pegaPdf=()=>libPdf=libPdf||new Promise((ok,er)=>{const e=document.createElement('script');e.src='assets/jspdf.umd.min.js';e.onload=()=>ok(window.jspdf.jsPDF);e.onerror=()=>{libPdf=null;er(new Error('biblioteca'))};document.head.append(e)});
 /* A fonte do PDF não tem todos os sinais */
 const lat=t=>String(t??'').replace(/≥\s*/g,'a partir de ').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\x20-\x7e\xa0-\xff\n]/g,'');
 const maiu=t=>t?t[0].toUpperCase()+t.slice(1):t;
@@ -884,11 +884,11 @@ async function desenhaFicha(d,p,logo){
 const rodape=(d,de,ate,t)=>{for(let i=de;i<=ate;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110,110,116);d.text(lat(t),11,290);d.text(`${i-de+1} de ${ate-de+1}`,199,290,{align:'right'})}};
 const SIGILO=()=>`Documento sigiloso, uso só de pessoas autorizadas. Dados referidos pelo paciente. Gerada em ${agora()}.`;
 const arqNome=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-let logoPdf; const pegaLogo=async()=>logoPdf||=await paraJpeg('assets/escudo-vale-da-cura.png',220).catch(()=>null);
+let logoPdf; const pegaLogo=async()=>logoPdf=logoPdf||await paraJpeg('assets/escudo-vale-da-cura.png',220).catch(()=>null);
 async function pdfUma(p){
   await assina(p); const J=await pegaPdf(),d=new J({unit:'mm',format:'a4',compress:true}); await desenhaFicha(d,p,await pegaLogo());
   for(const k of precisa(p)){ const e=p.ex[k]; if(!e) continue; for(const g of (e.fs||[e])){ d.addPage(); d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(24,24,27);d.text(lat(`${EXAMES[k].nome} · ${br(e.data)} · ${p.nome}`),11,16);
-    if(g.pdf){ d.setFont('helvetica','normal'); d.setFontSize(11); d.text(lat('Enviado em PDF. As páginas estão no fim deste arquivo.'),11,30); (d.anexos||=[]).push(g.url); continue; }
+    if(g.pdf){ d.setFont('helvetica','normal'); d.setFontSize(11); d.text(lat('Enviado em PDF. As páginas estão no fim deste arquivo.'),11,30); (d.anexos=anexos||[]).push(g.url); continue; }
     try{ const i=await paraJpeg(g.img,1100,0); const w=Math.min(188,258/i.r); d.addImage(i.d,'JPEG',(210-w)/2,22,w,w*i.r); }catch(_){ d.setFont('helvetica','normal'); d.text('O arquivo original não abriu neste aparelho.',11,30); } } }
   rodape(d,1,d.getNumberOfPages(),SIGILO()); return d;
 }
@@ -907,7 +907,7 @@ const marca=p=>resumo(JSON.stringify([p.nome,p.nasc,p.fam,p.contato,p.ficha,p.pa
 const baixada=p=>S.baix[p.uid]===marca(p);
 const grupoBaixar=()=>S.ps.filter(p=>p.ficha&&(S.quem_baixar==='todos'||['apto','restricao'].includes(sit(p))));
 /* Junta no fim da ficha as páginas dos exames que chegaram em PDF, para abrir tudo sem internet. */
-let libJunta; const pegaJunta=()=>libJunta||=new Promise((ok,er)=>{const e=document.createElement('script');e.src='assets/vendor/pdf-lib-1.17.1.js';e.onload=()=>ok(window.PDFLib.PDFDocument);e.onerror=()=>{libJunta=null;er(new Error('biblioteca'))};document.head.append(e)});
+let libJunta; const pegaJunta=()=>libJunta=libJunta||new Promise((ok,er)=>{const e=document.createElement('script');e.src='assets/vendor/pdf-lib-1.17.1.js';e.onload=()=>ok(window.PDFLib.PDFDocument);e.onerror=()=>{libJunta=null;er(new Error('biblioteca'))};document.head.append(e)});
 async function entrega(d,nome){
   if(!d.anexos) return entregaBlob(d.output('blob'),nome);
   const D=await pegaJunta(),fim=await D.load(d.output('arraybuffer')); let ruins=0;
@@ -919,7 +919,7 @@ async function entregaBlob(blob,nome){
 }
 /* ---------- Relatório de saúde do TOP ---------- */
 const script=src=>new Promise((ok,er)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();er(new Error('biblioteca'))};document.head.append(e)});
-let libRel; const pegaRel=()=>libRel||=Promise.all([script('assets/relatorio-fontes.js'),script('assets/relatorio.js')]).catch(e=>{libRel=null;throw e});
+let libRel; const pegaRel=()=>libRel=libRel||Promise.all([script('assets/relatorio-fontes.js'),script('assets/relatorio.js')]).catch(e=>{libRel=null;throw e});
 const montaRel=o=>relatorioSaude({S,pegaPdf,paraJpeg,remCor,remDia,textoRem,imc,idade,coracao,temC,temPressao,temDiab,usaF,afina,grave,pre,precisa,estado,naoBate,EXAMES,DESF,norm},o);
 async function baixaRelatorio(){
   if(S.baixando) return; S.baixando=true; const previa=!S.ps.some(p=>p.veio);
@@ -1203,7 +1203,7 @@ function pedeExtra(n){
 const textoLivre=()=>$('#f-livre').value.replace(/[<>&"'`]/g,'').trim();
 /* Exame em PDF: as páginas são desenhadas aqui e aparecem abertas na ficha, em qualquer navegador. Ficam só na memória, até trocar de pessoa. */
 const PDFS=new Map(), PJ='assets/vendor/pdfjs-4.10.38/'; let libPdfjs;
-const pegaPdfjs=()=>libPdfjs||=import(new URL(PJ+'pdf.min.mjs',document.baseURI)).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL(PJ+'pdf.worker.min.mjs',document.baseURI).href;return m}).catch(e=>{libPdfjs=null;throw e});
+const pegaPdfjs=()=>libPdfjs=libPdfjs||import(new URL(PJ+'pdf.min.mjs',document.baseURI)).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL(PJ+'pdf.worker.min.mjs',document.baseURI).href;return m}).catch(e=>{libPdfjs=null;throw e});
 const folhasPdf=e=>{ const g=PDFS.get(e.cam), n=g?g.pags.length:0, fora=`<a class="mini" href="${esc(e.url||'')}" target="_blank" rel="noopener">Abrir em outra aba</a>`;
   return `<div data-pdf="${esc(e.cam)}">${g?g.pags.map((u,i)=>`<img src="${u}" alt="Página ${i+1} do PDF">`).join(''):''}${g&&g.falha?`<p class="pdfm">${n?'O resto deste PDF não abriu aqui.':'Este PDF não abriu aqui.'} ${fora}</p>`:!g||n<g.total||!g.total?`<p class="pdfm" role="status">Abrindo o exame${n?`, página ${n+1} de ${g.total}`:''}…</p>`:''}</div>`; };
 function limpaPdf(){ PDFS.forEach(g=>{g.fora=true;g.pags.forEach(u=>URL.revokeObjectURL(u))}); PDFS.clear(); }

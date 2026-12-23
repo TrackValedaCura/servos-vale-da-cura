@@ -5,9 +5,8 @@
 <script src="assets/vendor/xlsx-js-style-1.2.0.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/fontes/fontes.css">
 <title>Cronograma do TOP</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0a0a;--panel:#151514;--panel2:#1c1c1a;--line:#2a2a27;--line2:#45453f;--text:#f3f1ec;--muted:#aba8a1;--orange:#ff4d0a;--orange2:#ff7a42;--ok:#4fd08a;--late:#ff8178;--early:#e9b45a;--display:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -139,7 +138,10 @@ const INICIO=Date.parse((CFG.TOP_INICIO||'2027-03-25')+'T00:00:00-04:00');
 const guardado=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 let S={plan:[],live:{},notes:{},passado:[],me:null,team:'1',tol:5,...guardado(KEY)},FILA=guardado(KEY+'_fila')||[],NOMES=guardado(KEY+'_nomes')||{},semRede=false,falhou='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'_fila',JSON.stringify(FILA))}catch(e){console.warn(e);falhou='Este aparelho está sem espaço para guardar. Mantenha a página aberta.'}};
-const uid=()=>crypto.randomUUID();
+/* iPhone antigo não tem randomUUID */
+/* Cria o item se ainda não existir (sem ??=, que celular antigo não entende) */
+const pos=(o,k,v)=>o[k]??(o[k]=v);
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const linhaPlan=(o,i)=>({id:o.id,dia:o.d,ordem:i,inicio:o.p0,fim:o.p1,atividade:o.t,local:o.l,responsavel:o.r,predicante:o.pr||'',equipe:o.eq||'',deslocamento:!!o.mv,cor:o.c||''});
 const linhas=s=>{
   const c=new Map(),m=new Map(),n=new Map();
@@ -191,8 +193,8 @@ async function sincroniza(){
     if(FILA.length)return; // marcou algo enquanto buscava: fica para a próxima volta
     if(!c.data.length&&S.plan.length&&!(await com(sb.auth.getSession())).data?.session)return;
     const novo={plan:c.data.map(o=>({id:o.id,d:o.dia,p0:o.inicio,p1:o.fim,t:o.atividade,l:o.local,r:o.responsavel,pr:o.predicante,eq:o.equipe,mv:o.deslocamento,c:o.cor})),live:{},notes:{},passado:p.data};
-    for(const x of m.data){const l=novo.live[x.atividade_id]??={m:{},s:{}};if(x.inicio!=null)l.m[x.equipe]=[x.inicio,x.fim];if(x.situacao)l.s[x.equipe]=x.situacao}
-    for(const x of n.data)(novo.notes[x.atividade_id]??=[]).push({id:x.id,who:x.quem,autor:x.autor,eq:x.equipe,q:Date.parse(x.quando),x:x.texto});
+    for(const x of m.data){const l=pos(novo.live,x.atividade_id,{m:{},s:{}});if(x.inicio!=null)l.m[x.equipe]=[x.inicio,x.fim];if(x.situacao)l.s[x.equipe]=x.situacao}
+    for(const x of n.data)pos(novo.notes,x.atividade_id,[]).push({id:x.id,who:x.quem,autor:x.autor,eq:x.equipe,q:Date.parse(x.quando),x:x.texto});
     mudou=JSON.stringify([novo.plan,novo.live,novo.notes,novo.passado.length])!==JSON.stringify([S.plan,S.live,S.notes,S.passado.length]);
     if(mudou)Object.assign(S,novo);
   }finally{enviando=null;rodando=false;save();mostraRede();if(mudou&&!dlg.open&&!document.activeElement?.dataset?.pr)render()}
@@ -353,11 +355,11 @@ function toast(t,u){
 const foto=()=>JSON.stringify({plan:S.plan,live:S.live,notes:S.notes});
 const grava=antes=>{enfileira(JSON.parse(antes));save();sincroniza()};
 const change=(t,f)=>{undo=foto();f();grava(undo);render();toast(t,true)};
-const rec=id=>{const r=S.live[id]??={m:{},s:{}};r.s??={};return r};
+const rec=id=>{const r=pos(S.live,id,{m:{},s:{}});pos(r,'s',{});return r};
 
 function openMark(id,v){
   const o=S.plan.find(x=>x.id===id),r=L(o),m=r.m[S.team]||[],n=names(o),tv=x=>x==null?'':hm(x);
-  v??={a:tv(m[0]),b:tv(m[1]),st:r.st};
+  v=v??{a:tv(m[0]),b:tv(m[1]),st:r.st};
   dlg.dataset.k='mark';dlg.dataset.id=id;
   const campo=(i,k,x)=>`<div class="cp"><label for="f-${k}">${x}</label><div><input type="time" id="f-${k}" name="${k}" value="${esc(v[k])}"><button type="button" class="b" data-agora="f-${k}">Agora</button></div></div>`;
   dlg.innerHTML=`<form id="fm"><p class="mut" style="margin:0">Horário real</p><h2>${esc(o.t)}</h2><p class="mut">Previsto ${hm(o.p0)}${o.p1==null?'':' às '+hm(o.p1)}. Marcando pela Equipe ${S.team}.</p>
@@ -366,7 +368,7 @@ function openMark(id,v){
   <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar horário</button><button type="button" class="b" data-close>Fechar</button></div></form>`;
   if(!dlg.open)dlg.showModal();
 }
-const addNote=(id,x)=>{x=x.trim();if(x)(S.notes[id]??=[]).push({id:uid(),who:S.me.name,autor:S.me.id,eq:S.team,q:Date.now(),x})};
+const addNote=(id,x)=>{x=x.trim();if(x)pos(S.notes,id,[]).push({id:uid(),who:S.me.name,autor:S.me.id,eq:S.team,q:Date.now(),x})};
 function openNote(id,v){
   const o=S.plan.find(x=>x.id===id),mine=n=>n.autor&&n.autor===S.me.id,ed=NT(id).find(n=>n.id===v?.nid&&mine(n));
   dlg.dataset.k='note';dlg.dataset.id=id;
@@ -378,7 +380,7 @@ function openNote(id,v){
 }
 function openEdit(id,v){
   const o=S.plan.find(x=>x.id===id)||{d:+ui.pd||0,c:'',pr:'',t:'',l:'',r:'',eq:''},tv=x=>x==null?'':hm(x);
-  v??={t:o.t,d:o.d,a:tv(o.p0),b:tv(o.p1),l:o.l,r:o.r,pr:o.pr||'',eq:o.eq||'',mv:o.mv?'1':'',c:o.c||''};
+  v=v??{t:o.t,d:o.d,a:tv(o.p0),b:tv(o.p1),l:o.l,r:o.r,pr:o.pr||'',eq:o.eq||'',mv:o.mv?'1':'',c:o.c||''};
   const opt=(l,c)=>l.map(([k,x])=>`<option value="${k}" ${String(c)===String(k)?'selected':''}>${x}</option>`).join('');
   dlg.dataset.k='edit';dlg.dataset.id=id;
   dlg.innerHTML=`<form id="fm"><h2>${id?'Editar atividade':'Nova atividade'}</h2><label>Atividade ou ministração<textarea id="f-t" name="t" rows="2">${esc(v.t)}</textarea></label>
@@ -448,7 +450,7 @@ document.addEventListener('click',async e=>{
   if(D.open)return openMark(D.open);
   if('edit'in D)return openEdit(D.edit);
   if(D.mark){const o=S.plan.find(x=>x.id===D.mark),i=+D.i,t=now()-o.d*1440;
-    return change(`${names(o)[i]} às ${hm(t)}, Equipe ${S.team}.`,()=>{const m=rec(o.id).m,own=real(o,L(o));(m[S.team]??=[i?own.a:null,null])[i]=t})}
+    return change(`${names(o)[i]} às ${hm(t)}, Equipe ${S.team}.`,()=>{const m=rec(o.id).m,own=real(o,L(o));pos(m,S.team,[i?own.a:null,null])[i]=t})}
   if(b.id==='copy'){try{await navigator.clipboard.writeText(table().map(r=>r.map(c=>String(c).replace(/\s+/g,' ')).join('\t')).join('\n'));toast('Tabela copiada. Cole no Excel.')}catch{toast('O navegador não deixou copiar.')}}
 });
 // Predicante direto na linha: grava a cada letra, para não perder nada.
