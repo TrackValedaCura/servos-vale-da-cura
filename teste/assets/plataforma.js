@@ -21,7 +21,7 @@
   const tipoDe = (f) => (EXT[f.type] ? f.type : TIPO[(f.name || "").split(".").pop().toLowerCase()] || "");
 
   window.P = {
-    sb, rpc, tipoDe,
+    sb, rpc, tipoDe, limite,
     /* Entrada da equipe */
     /* Uma entrada só: número de legendário e data de nascimento. O aparelho só ganha acesso depois que o servidor confere. */
     async entra(numero, doc) {
