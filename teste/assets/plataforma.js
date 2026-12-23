@@ -6,7 +6,7 @@
   const semRede = () => Object.assign(new Error("Sem conexão com o sistema. Confira a internet e tente de novo."), { rede: true });
   const limite = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(semRede()), ms))]);
   async function pede(p, ms = 25000) {
-    if (!sb) throw semRede();
+    if (!sb || navigator.onLine === false) throw semRede();
     let r;
     try { r = await limite(p(), ms); } catch (e) { throw e.rede ? e : semRede(); }
     if (r.error) {
