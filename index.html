@@ -187,7 +187,9 @@ dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;he
 .dl div{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .dl dt{color:var(--muted)}.dl dd{margin:0;font-weight:600}.dl .hot dd{color:#f1cb87}
 .docs{border-left:1px solid var(--line);min-height:100%;background:#0e0e0d}
-.paper{background:#fff;border-radius:8px;overflow:hidden;max-width:620px;margin:14px auto}
+.paper{background:#fff;border-radius:8px;overflow:hidden;max-width:900px;margin:14px auto}.docs .paper img{cursor:zoom-in}.paper img+img{border-top:8px solid #0e0e0d}
+.pdfm{color:#3a3835;padding:34px 18px;text-align:center;font-size:16px}.pdfm .mini{color:#fff;background:#242422;display:inline-block;margin-top:10px;text-decoration:none}
+.so-cel{display:none}.lupa{position:fixed;inset:0;z-index:20;background:#0a0908;display:grid;grid-template-rows:auto minmax(0,1fr)}.lp-b{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.lp-b [data-lp=fecha]{margin-left:auto}.lp-b .tab{min-width:48px}.lp-a{overflow:auto;-webkit-overflow-scrolling:touch}.lp-f{position:relative;margin:0 auto}.lp-f img{position:absolute;left:50%;top:50%;max-width:none;display:block}
 .paper img,.paper svg{width:100%;height:auto;display:block}
 .docmeta{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .rv-f{border-top:1px solid var(--line);background:var(--bg-2);padding:12px clamp(14px,2vw,26px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -216,7 +218,7 @@ dialog .toast{bottom:92px}
  .areas{grid-template-columns:repeat(3,1fr)}
  .sits{grid-template-columns:repeat(6,1fr)}.sit{grid-column:span 2}.sit:nth-child(-n+2){grid-column:span 3}
  .row,.crow{grid-template-columns:54px 1fr;gap:8px 12px}.row>:nth-child(n+3){grid-column:1/-1}.st{justify-self:start}
- .rv-b{grid-template-columns:1fr}.docs{border-left:0;border-top:1px solid var(--line)}
+ .so-cel{display:flex}.rv-b{grid-template-columns:1fr}.docs{border-left:0;border-top:1px solid var(--line)}
  .rv-f .why{flex-basis:100%}.dec{flex:1;padding:0 8px;font-size:15px}
 }
 @media(max-width:560px){.areas{grid-template-columns:1fr 1fr}.sit{padding:10px 11px;font-size:13.5px}.sit b{font-size:30px}.subs{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding-inline:14px}.subs .tab{flex:none}}
@@ -353,7 +355,7 @@ const PERG = [
   { id:'conf_dia', se:f=>remDia(f)&&!temC(f,'Diabetes'), t:f=>`Você disse que toma ${remDia(f)}. Você tem diabetes?`, tipo:SN, r:'Confirmou diabetes' },
   { id:'escada', t:'Depois de subir três lances de escada, como você fica?', ops:['Normal','Um pouco ofegante','Preciso parar','Com dor no peito ou tontura'], r:'Depois de três lances de escada' },
   { id:'socorro', t:'Já precisou de médico ou pronto-socorro por algum destes motivos?', multi:['Dor no peito','Pressão alta','Falta de ar','Desmaio ou convulsão','Crise de alergia','Açúcar no sangue','Nenhum destes'], r:'Já precisou de socorro por' },
-  { id:'verdade', t:'Tudo o que você respondeu é verdade?', sub:'No meio do mato, o médico vai confiar nestas respostas para cuidar de você. Esconder um problema coloca a sua vida em risco.', tipo:'fim', r:'Declarou que é tudo verdade' }
+  { id:'verdade', t:'Tudo o que você respondeu é verdade?', sub:'Na montanha, o médico vai confiar nestas respostas para cuidar de você. Esconder um problema coloca a sua vida em risco.', tipo:'fim', r:'Declarou que é tudo verdade' }
 ];
 const FIXAS = PERG.filter(q=>!q.se).length, titulo=(q,f)=>typeof q.t==='function'?q.t(f):q.t;
 const caminho = f => PERG.filter(q=>!q.se||q.se(f));
@@ -493,6 +495,7 @@ const MAX_ARQ=10, MAX_MB=50;
 const folhas=(p,k)=>{const e=p.ex[k];return (e.fs?e.fs.map(f=>papel({...p,ex:{[k]:{...e,...f,fs:null}}},k)):[papel(p,k)]).map(x=>`<div class="paper">${x}</div>`).join('')};
 function papel(p,k){
   const e=p.ex[k]; if(!e) return '';
+  if(e.pdf&&e.cam) return folhasPdf(e);
   if(e.pdf) return e.url?`<a class="pdf" href="${esc(e.url)}" target="_blank" rel="noopener"><b>Abrir o PDF</b><span>${esc(e.arq||'')}</span></a>`:`<span class="pdf"><b>PDF</b><span>${esc(e.arq||'')}</span></span>`;
   if(e.img) return `<img src="${esc(e.img)}" alt="${esc(EXAMES[k].nome)} anexado">`;
   return `<span class="pdf"><b>${e.arq?'Arquivo':'Carregando'}</b><span>${esc(e.arq||'')}</span></span>`;
@@ -849,7 +852,7 @@ async function desenhaFicha(d,p,logo){
   sec('RESPOSTAS DO QUESTIONÁRIO');
   { const q=caminho(f).filter(z=>z.tipo!=='fim'); for(let i=0;i<q.length;i+=3){ const g=q.slice(i,i+3).map(z=>[z.r,String(resposta(z,f)??'')]); while(g.length<3) g.push([' ',' ']); linha(g,8.5); } } y+=3;
   const ev=eventosDe(p); if(ev.length){ sec('ATENDIMENTOS JÁ REGISTRADOS'); ev.forEach(e=>linha([[e.quando,`${e.tipo.join(', ')}. ${e.desc} Conduta: ${e.feito||'não registrada'}. ${e.fim}.`,4],['Gravidade',e.grav]],9)); y+=3; }
-  { const cs=[['Data e hora',22],['PA',18],['FC',14],['SpO2',14],['Glicemia',16],['Queixa e conduta',82],['Responsável',22]]; const n=Math.max(4,Math.min(12,Math.floor((281-y-12)/9))); cabe(12+n*9); sec('EVOLUÇÃO NA MATA (preencher à mão)'); let X=M; d.setLineWidth(.2); d.setDrawColor(...COR.linha); cs.forEach(([t,w])=>{d.setFillColor(...COR.fundo);d.rect(X,y,w,5,'FD');txt(t,X+1.5,y+3.5,7,'bold',COR.cinza);for(let i=0;i<n;i++)d.rect(X,y+5+i*9,w,9);X+=w}); y+=5+n*9; }
+  { const cs=[['Data e hora',22],['PA',18],['FC',14],['SpO2',14],['Glicemia',16],['Queixa e conduta',82],['Responsável',22]]; const n=Math.max(4,Math.min(12,Math.floor((281-y-12)/9))); cabe(12+n*9); sec('EVOLUÇÃO NO TOP (preencher à mão)'); let X=M; d.setLineWidth(.2); d.setDrawColor(...COR.linha); cs.forEach(([t,w])=>{d.setFillColor(...COR.fundo);d.rect(X,y,w,5,'FD');txt(t,X+1.5,y+3.5,7,'bold',COR.cinza);for(let i=0;i<n;i++)d.rect(X,y+5+i*9,w,9);X+=w}); y+=5+n*9; }
 }
 const rodape=(d,de,ate,t)=>{for(let i=de;i<=ate;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110,110,116);d.text(lat(t),11,290);d.text(`${i-de+1} de ${ate-de+1}`,199,290,{align:'right'})}};
 const SIGILO=()=>`Documento sigiloso, uso só de pessoas autorizadas. Dados referidos pelo paciente. Gerada em ${agora()}.`;
@@ -904,7 +907,7 @@ async function baixar(l,nome){
     const m=l.map(p=>[p.uid,marca(p)]); await entrega(d,(nome||'ficha-medica-'+arqNome(l[0].nome))+'.pdf'); m.forEach(([i,x])=>S.baix[i]=x); try{localStorage.setItem('top_baixadas',JSON.stringify(S.baix))}catch(_){} registra(l.length>1?'baixou':'baixou a ficha de',l.length>1?`${l.length} fichas`:l[0].nome,l.length>1?null:l[0].uid); S.baixando=false; if(S.role==='medico') desenha(); if(rv.open) desenhaRv(); aviso(l.length>1?`${l.length} fichas baixadas. Abra o arquivo uma vez antes de subir.`:'Ficha baixada.'); }
   catch(e){ console.error(e); aviso('O download não terminou. Tente de novo.'); } finally{ S.baixando=false; t(''); }
 }
-function painelBaixar(){ const g=grupoBaixar(),f=g.filter(p=>!baixada(p)),mud=f.filter(p=>S.baix[p.uid]).length; return `<section class="baixa"><h2 class="h2">Levar as fichas para a mata</h2><p class="note">As fichas viram um arquivo PDF que abre sem internet. Toque no nome, na primeira página, para ir direto à ficha.</p>
+function painelBaixar(){ const g=grupoBaixar(),f=g.filter(p=>!baixada(p)),mud=f.filter(p=>S.baix[p.uid]).length; return `<section class="baixa"><h2 class="h2">Levar as fichas para o TOP</h2><p class="note">As fichas viram um arquivo PDF que abre sem internet. Toque no nome, na primeira página, para ir direto à ficha.</p>
   <div class="chips" style="margin:12px 0">${[['aptos','Quem vai subir'],['todos','Todos com ficha']].map(([k,t])=>`<button class="chip ${S.quem_baixar===k?'on':''}" aria-pressed="${S.quem_baixar===k}" data-qb="${k}">${t}</button>`).join('')}</div>
   <div class="pills"><button class="btn btn-primary" data-a="baixafalta" ${f.length?'':'disabled'}>${f.length?`Baixar as que faltam (${f.length})`:'Tudo já baixado'}</button><button class="btn btn-ghost" data-a="baixatodas">Baixar todas (${g.length})</button></div><p class="note" style="margin-top:10px">${g.length-f.length} de ${g.length} já baixadas neste aparelho.${mud?` <b>${mud} ${mud===1?'mudou':'mudaram'} depois e ${mud===1?'precisa':'precisam'} ser ${mud===1?'baixada':'baixadas'} de novo.</b>`:''}</p><p class="msg ok" id="prog" role="status" hidden></p></section>`; }
 /* ---------- Números do TOP ---------- */
@@ -942,7 +945,7 @@ function vResumo(){
   ${S.acessos.length?`<h2 class="h2">Quem abriu as fichas</h2><div class="acess">${S.acessos.slice(0,8).map(a=>`<p>${esc(a.quem)} ${a.oque} <b>${esc(a.nome)}</b> <small>${a.quando}</small></p>`).join('')}</div>`:''}
   <h2 class="h2">Para preparar a tenda</h2><div class="prep">${prep.map(([t,n,k])=>`<div><b>${n}</b><span>${t}<small>${k}</small></span></div>`).join('')}</div>
   <h2 class="h2">Critérios para o médico validar</h2><div class="cards"><div class="card"><h3 style="margin-top:0">Antes de subir</h3><p><b>Sinal de alerta cardiovascular:</b> cardiopatia, doença de Chagas ou AVC prévio; dor torácica, síncope ou dispneia aos esforços sem investigação; restrição médica prévia; morte súbita familiar antes dos 50 anos; PAS ≥ 160 mmHg.</p><p style="margin-top:8px"><b>Atenção:</b> dois ou mais fatores entre idade ≥ 45 anos, HAS, DM, tabagismo, obesidade, história familiar de DCV precoce, sedentarismo, esteroide anabolizante ou drogas ilícitas.</p></div>
-  <div class="card"><h3 style="margin-top:0">No meio da mata</h3><p>A ficha abre com tipagem ABO/Rh, alergias, medicação, antecedentes, peso e contato. No atendimento, o médico anota o que aconteceu, os sinais medidos e o que foi feito.</p><p style="margin-top:8px">O sistema alerta para contraindicação ou interação com o que foi referido.</p></div>
+  <div class="card"><h3 style="margin-top:0">Durante o TOP</h3><p>A ficha abre com tipagem ABO/Rh, alergias, medicação, antecedentes, peso e contato. No atendimento, o médico anota o que aconteceu, os sinais medidos e o que foi feito.</p><p style="margin-top:8px">O sistema alerta para contraindicação ou interação com o que foi referido.</p></div>
   <div class="card"><h3 style="margin-top:0">De onde vieram</h3>${FO.map(([t,u])=>`<p style="margin-bottom:7px"><a href="${u}" target="_blank" rel="noopener">${t}</a></p>`).join('')}<p class="note">A soma de pontos e os cortes são uma proposta baseada no aplicativo antigo e nestas fontes. Um médico da equipe precisa aprovar.</p></div></div></div>`;
 }
 /* ---------- Equipe ADM ---------- */
@@ -1125,10 +1128,32 @@ function pedeExtra(n){
   aviso(`${n} pedido. Aparece para ${x.nome.split(' ')[0]} e para o ADM.`,()=>{x.extras=x.extras.filter(y=>y!==k);x.parecer=ant;grava(['triagem_tira_extra',{p_id:x.uid,p_tipo:k}],...(ant?[voltaParecer(x,ant)]:[]));if(aberto===x){if(doc===k)doc='ecg';if(rv.open)desenhaRv()}desenha()});
 }
 const textoLivre=()=>$('#f-livre').value.replace(/[<>&"'`]/g,'').trim();
+/* Exame em PDF: as páginas são desenhadas aqui e aparecem abertas na ficha, em qualquer navegador. Ficam só na memória, até trocar de pessoa. */
+const PDFS=new Map(), PJ='assets/vendor/pdfjs-4.10.38/'; let libPdfjs;
+const pegaPdfjs=()=>libPdfjs||=import(new URL(PJ+'pdf.min.mjs',document.baseURI)).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL(PJ+'pdf.worker.min.mjs',document.baseURI).href;return m}).catch(e=>{libPdfjs=null;throw e});
+const folhasPdf=e=>{ const g=PDFS.get(e.cam), n=g?g.pags.length:0, fora=`<a class="mini" href="${esc(e.url||'')}" target="_blank" rel="noopener">Abrir em outra aba</a>`;
+  return `<div data-pdf="${esc(e.cam)}">${g?g.pags.map((u,i)=>`<img src="${u}" alt="Página ${i+1} do PDF">`).join(''):''}${g&&g.falha?`<p class="pdfm">${n?'O resto deste PDF não abriu aqui.':'Este PDF não abriu aqui.'} ${fora}</p>`:!g||n<g.total||!g.total?`<p class="pdfm" role="status">Abrindo o exame${n?`, página ${n+1} de ${g.total}`:''}…</p>`:''}</div>`; };
+function limpaPdf(){ PDFS.forEach(g=>{g.fora=true;g.pags.forEach(u=>URL.revokeObjectURL(u))}); PDFS.clear(); }
+async function abrePdf(f){
+  if(PDFS.has(f.cam)&&!PDFS.get(f.cam).falha) return; const g={pags:[],total:0}; PDFS.set(f.cam,g);
+  const mostra=()=>{ if(!g.fora) document.querySelectorAll('#rvc [data-pdf]').forEach(x=>{if(x.dataset.pdf===f.cam) x.outerHTML=folhasPdf(f)}); }; let d;
+  try{ const J=await pegaPdfjs(), r=await fetch(f.url); if(!r.ok) throw new Error('arquivo'); d=await J.getDocument({data:await r.arrayBuffer(),isEvalSupported:false,standardFontDataUrl:new URL(PJ+'fontes/',document.baseURI).href}).promise; g.total=d.numPages;
+    for(let i=1;i<=d.numPages&&!g.fora;i++){ const q=await d.getPage(i), v=q.getViewport({scale:1}), w=q.getViewport({scale:Math.min(1600/v.width,2600/v.height)}), c=document.createElement('canvas'); c.width=w.width; c.height=w.height;
+      await q.render({canvasContext:c.getContext('2d'),viewport:w}).promise; const b=await new Promise(k=>c.toBlob(k,'image/jpeg',.88)); c.width=c.height=0; q.cleanup(); if(!b) throw new Error('página'); if(g.fora) break; g.pags.push(URL.createObjectURL(b)); mostra(); }
+  }catch(x){ console.warn(x); g.falha=true; mostra(); } finally{ if(d) d.destroy(); }
+}
+async function preparaExames(p){ const l=precisa(p).filter(k=>p.ex[k]).sort((a,b)=>(b===doc)-(a===doc)).flatMap(k=>p.ex[k].fs||[]); l.filter(f=>f.img).forEach(f=>{new Image().src=f.img}); for(const f of l.filter(f=>f.pdf&&f.url)){ if(aberto!==p) return; await abrePdf(f); } }
+/* Lupa: a folha na tela inteira, para aproximar e girar */
+let lupa=null; const fechaLupa=()=>{ if(lupa){lupa.el.remove();lupa=null} };
+function abreLupa(img){ fechaLupa(); const el=document.createElement('div'); el.className='lupa'; el.innerHTML='<div class="lp-b"><button class="tab" data-lp="menos" aria-label="Afastar">−</button><button class="tab" data-lp="mais" aria-label="Aproximar">+</button><button class="tab" data-lp="gira">Girar</button><button class="tab" data-lp="fecha">Fechar</button></div><div class="lp-a"><div class="lp-f"><img alt="Exame ampliado"></div></div>'; lupa={el,z:1,g:0}; el.querySelector('img').src=img.src; $('#rvc').after(el); ajustaLupa(); el.querySelector('[data-lp=fecha]').focus(); }
+function ajustaLupa(){ const {el,z,g}=lupa,i=el.querySelector('img'),a=el.querySelector('.lp-a'),f=el.querySelector('.lp-f'),r=i.naturalHeight/i.naturalWidth||1.4,deita=g%180!==0,cx=(a.scrollLeft+a.clientWidth/2)/(a.scrollWidth||1),cy=(a.scrollTop+a.clientHeight/2)/(a.scrollHeight||1),L=Math.min(a.clientWidth,1000)*z,A=deita?L/r:L*r; f.style.cssText=`width:${L}px;height:${A}px`; i.style.cssText=`width:${deita?A:L}px;height:${deita?L:A}px;transform:translate(-50%,-50%) rotate(${g}deg)`; a.scrollLeft=cx*a.scrollWidth-a.clientWidth/2; a.scrollTop=z===1?0:cy*a.scrollHeight-a.clientHeight/2; }
+rv.addEventListener('click',ev=>{ const i=ev.target.closest('.docs .paper img'); if(i) return abreLupa(i); if(ev.target.closest('[data-a=vaiex]')) return rv.querySelector('.docs').scrollIntoView({behavior:'smooth'}); const b=ev.target.closest('[data-lp]'); if(!b) return; const o=b.dataset.lp; if(o==='fecha') return fechaLupa(); if(o==='gira'){lupa.g=(lupa.g+90)%360} else lupa.z=Math.max(1,Math.min(5,lupa.z*(o==='mais'?1.5:1/1.5))); ajustaLupa(); });
+rv.addEventListener('cancel',ev=>{ if(lupa){ev.preventDefault();fechaLupa()} });
+rv.addEventListener('error',ev=>{ const i=ev.target; if(i.tagName==='IMG'&&i.closest('.docs .paper')&&!i.closest('[data-pdf]')) i.outerHTML=`<p class="pdfm">Esta foto não abriu aqui. <a class="mini" href="${esc(i.src)}" target="_blank" rel="noopener">Abrir em outra aba</a></p>`; },true);
 /* Links dos exames: valem 1 hora e só para quem tem acesso à triagem. */
-async function assina(p){ const l=Object.values(p.ex).flatMap(e=>e.arqs||[]); if(!l.length||p.ass&&Date.now()-p.ass<3e6) return; try{ const u=await P.links(l); p.ass=Date.now(); Object.values(p.ex).forEach(e=>{e.fs=(e.arqs||[]).map(a=>{const pdf=/\.pdf$/.test(a);return {arq:'Página '+(+a.split('/')[1].split('.')[0]),pdf,url:u[a],img:pdf?'':u[a]}})}); if(aberto===p&&rv.open&&!decidindo) desenhaRv(); }catch(x){ console.warn(x); aviso('Os arquivos não abriram. Confira a internet.'); } }
+async function assina(p){ const l=Object.values(p.ex).flatMap(e=>e.arqs||[]); if(!l.length||p.ass&&Date.now()-p.ass<3e6) return; try{ const u=await P.links(l); p.ass=Date.now(); Object.values(p.ex).forEach(e=>{e.fs=(e.arqs||[]).map(a=>{const pdf=/\.pdf$/.test(a);return {arq:'Página '+(+a.split('/')[1].split('.')[0]),pdf,cam:a,url:u[a],img:pdf?'':u[a]}})}); if(aberto===p&&rv.open&&!decidindo) desenhaRv(); if(aberto===p) preparaExames(p); }catch(x){ console.warn(x); aviso('Os arquivos não abriram. Confira a internet.'); } }
 const registra=(oque,p,uid)=>{P.rpc('triagem_registra',{p_id:uid||null,p_oque:uid?oque:`${oque} ${p}`}).catch(console.warn);S.acessos.unshift({quem:S.quem||'Hakuna',oque,nome:p,quando:agora()});S.acessos.length>200&&S.acessos.pop()};
-function abrir(id){ aberto=S.ps[id]; registra('abriu a ficha de',aberto.nome,aberto.uid); assina(aberto); decidindo=null;cuid=[];pedindo=false;maisEx=false; const k=precisa(aberto); doc=k.find(x=>aberto.ex[x])||k[0]; desenhaRv(); if(!rv.open) rv.showModal(); rv.querySelector('.rv-b').scrollTop=0; }
+function abrir(id){ const an=aberto; aberto=S.ps[id]; if(an&&an!==aberto) limpaPdf(); fechaLupa(); if(aberto.ass&&Date.now()-aberto.ass<3e6) preparaExames(aberto); registra('abriu a ficha de',aberto.nome,aberto.uid); assina(aberto); decidindo=null;cuid=[];pedindo=false;maisEx=false; const k=precisa(aberto); doc=k.find(x=>aberto.ex[x])||k[0]; desenhaRv(); if(!rv.open) rv.showModal(); rv.querySelector('.rv-b').scrollTop=0; }
 const fila=()=>S.ps.filter(p=>doGrupo(p)&&sit(p)==='analisar'&&(S.sub==='par'||!S.area||p.area===S.area)&&(S.nivel===''||pre(p).nivel===+S.nivel)).sort((x,y)=>pontos(y)-pontos(x));
 /* Histórico: só o que a pessoa informou, em uma linha */
 const historico=f=>[condTxt(f),f.cirurgia?`internação ou cirurgia ${String(f.cirurgia_qd).toLowerCase()} (${f.cirurgia_qual})`:'',f.esforco?`${tec(f.esforco_que)} aos esforços`:'',tec(f.socorro)?`atendimento de urgência por ${tec(f.socorro)}`:'',f.remedio?`uso contínuo de ${f.remedio_qual}`:''].filter(Boolean);
@@ -1138,7 +1163,8 @@ function desenhaRv(){
   const cam=f?caminho(f):[], pos=cam.filter(q=>q.tipo!==SN||(f[q.id]&&!['alergia','remedio','cond','esforco','cirurgia'].includes(q.id))||q.se).filter(q=>q.tipo!=='fim'), neg=cam.filter(q=>q.tipo===SN&&!q.se&&!f[q.id]);
   $('#rvc').innerHTML=`<div class="rv"><div class="rv-h"><button class="tab" data-a="fechar">Fechar</button><p>${fila().length} para analisar${S.sub!=='par'&&S.area?' em '+AREAS[S.area]:''}</p><button class="tab" data-a="prox" ${fila().some(x=>x!==p)?'':'disabled'}>Próximo</button></div>
   <div class="rv-b"><div class="rv-p"><div class="who">${rosto(p)}<div><h2>${esc(p.nome)}</h2><p>${idade(p)} anos no TOP${p.num?` · Nº ${p.num}`:''}<br>${TIPO(p)}</p></div></div>
-    ${f?`<button class="btn ${baixada(p)?'btn-ghost':'btn-primary'} full" style="margin:14px 0" data-baixa="${p.id}">${baixada(p)?'Baixar a ficha de novo':'Baixar ficha médica (PDF)'}</button>`:''}
+    ${Object.keys(p.ex).length?`<button class="btn btn-primary full so-cel" style="margin:14px 0 0" data-a="vaiex">Ver os exames</button>`:''}
+    ${f?`<button class="btn btn-ghost full" style="margin:14px 0" data-baixa="${p.id}">${baixada(p)?'Baixar a ficha de novo':'Baixar ficha médica (PDF)'}</button>`:''}
     ${p.parecer?`<p class="msg ${s==='apto'?'ok':s==='inapto'?'bad':'warn'}"><b>${SIT[s]}</b> em ${esc(p.parecer.quando)}. ${esc(p.parecer.obs)}</p>`:''}
     ${x?`<section class="pre ${NIVEL[x.nivel][1]}"><div class="pre-h"><b>Pré-análise do sistema</b>${selo(p)}</div>
       <div class="imc"><div><b>${n1(x.imc)}</b><span>IMC, ${faixaImc(x.imc)}</span></div><div class="regua" role="img" aria-label="IMC ${n1(x.imc)}"><i style="left:${Math.max(0,Math.min(100,(x.imc-15)/30*100))}%"></i></div></div>
