@@ -141,10 +141,6 @@
   .dpill.on { border-color: rgba(62,194,122,.55); color: #7fe0a8; background: rgba(62,194,122,.1); }
   .dpill.on::before { content: "✓ "; }
   .status.bad { color: #ff9d8f; background: rgba(255,77,60,.12); border: 1px solid rgba(255,77,60,.45); }
-  .macro { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; margin: 0 0 26px; padding: 18px 22px; border-radius: 16px; border: 1px solid rgba(255,77,10,.55); background: rgba(255,77,10,.1); color: var(--text); cursor: pointer; font: inherit; }
-  .macro:hover, .macro.on { border-color: var(--orange); background: rgba(255,77,10,.18); }
-  .macro b { display: block; font-size: 18px; } .macro small { color: var(--muted); font-size: 14.5px; }
-  .macro i { font-style: normal; font-size: 32px; font-weight: 800; color: var(--orange); }
   .fs-w { margin-top: 8px; }
   .toolbar { scroll-margin-top: 76px; }
   .so-sm { display: none; margin-top: 8px; }
@@ -311,9 +307,8 @@
       <div class="kpi"><span>Participantes trazidos</span><b id="k-part">0</b><small id="k-part-sub">&nbsp;</small></div>
     </div>
 
-    <button class="macro" id="macro"><span><b>Ver o que falta dos selecionados</b><small id="macro-sub"></small></span><i id="n-falta">0</i></button>
 
-    <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque para filtrar</small></div>
+    <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque na sua área para ver a equipe</small></div>
     <div class="area-board" id="board"></div>
 
     <div class="toolbar">
@@ -322,7 +317,7 @@
         <input class="input" id="q" placeholder="Buscar por nome, nº de legendário, igreja ou WhatsApp">
       </div>
       <div class="seg" id="seg">
-        <button data-v="equipe" id="seg-equipe">Minha equipe<span class="n" id="n-equipe">0</span></button>
+        <button data-v="equipe" id="seg-equipe"><span id="seg-nome">Minha equipe</span><span class="n" id="n-equipe">0</span></button>
         <button data-v="pendente">Aguardando<span class="n" id="n-pend">0</span></button>
         <button data-v="selecionado">Selecionados<span class="n" id="n-sel">0</span></button>
         <button data-v="todos">Todos<span class="n" id="n-todos">0</span></button>
@@ -405,6 +400,10 @@
     await Store.loadInternalAreas();
     if (savedArea && AREA_BY_ID[savedArea] && AREA_BY_ID[savedArea].interna && (!myArea || myArea === "geral")) setMyArea(savedArea);
   }
+  /* As pendências só aparecem dentro da área, para quem coordena essa área. A lista geral é do controle do ADM. */
+  const lido = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+  const areaDoAcesso = () => lido("top_area"), ehGeral = () => lido("top_pode").split(",").includes("acessos");
+  const veArea = (id) => !!id && (ehGeral() || !areaDoAcesso() || areaDoAcesso() === id);
   const isInterna = (id) => !!(AREA_BY_ID[id] && AREA_BY_ID[id].interna);
   const hasTeam = () => !!myArea && myArea !== "geral";
   const setMyArea = (v) => { myArea = v; try { localStorage.setItem(AREA_KEY, v); } catch {} };
@@ -510,14 +509,15 @@
     if (started) return; started = true;
     $("app").hidden = false;
     $("who").textContent = me;
+    if (!ehGeral() && areaDoAcesso()) { setMyArea(areaDoAcesso()); $("my-area").hidden = true; }
     $("my-area").innerHTML = areaOpts(myArea);
     $("my-area").addEventListener("change", (e) => {
       setMyArea(e.target.value);
       Store.log({ acao: "trocou de área", detalhe: areaName(myArea) });
-      state.view = hasTeam() ? "equipe" : "todos";
+      state.area = null; state.view = "todos";
       render();
     });
-    state.view = hasTeam() ? "equipe" : "todos";
+    state.view = "todos";
     if (Store.mode === "demo") {
       $("demo-bar").hidden = false;
       $("seed").addEventListener("click", () => { Store.seedDemo(); reload(); });
@@ -584,7 +584,7 @@
     const q = state.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return rows.filter((r) => {
       if (state.status !== "todos" && (r.status || "pendente") !== state.status) return false;
-      if (state.view === "falta" && (!missingDocs(r) || (state.area && r.area_selecionada !== state.area))) return false;
+      
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
       if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
@@ -630,29 +630,20 @@
     $("n-todos").textContent = total;
     $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
     $("n-sel").textContent = sel;
-    const meus = rows.filter((r) => isSelected(r) && (!hasTeam() || r.area_selecionada === myArea)), comFalta = meus.filter(missingDocs).length;
-    $("n-falta").textContent = comFalta;
-    $("macro-sub").textContent = `${comFalta} de ${meus.length} selecionados${hasTeam() ? " de " + areaName(myArea) : ""} têm alguma pendência para servir`;
-    $("macro").classList.toggle("on", state.view === "falta");
-    $("seg-equipe").hidden = !hasTeam();
-    if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
+    const aberta = veArea(state.area) ? state.area : null;
+    $("seg-equipe").hidden = !aberta;
+    if (aberta) { $("seg-nome").textContent = "Equipe de " + areaName(aberta); $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === aberta).length; }
     const nSel = (id) => rows.filter((r) => isSelected(r) && r.area_selecionada === id).length;
     const ordered = hasTeam() ? [AREA_BY_ID[myArea], ...AREAS.filter((a) => a.id !== myArea)] : AREAS;
     $("exp-areas").innerHTML = ordered.map((a) => { const n = nSel(a.id);
       return `<button class="ea ${a.id === myArea ? "mine" : ""}" data-exp="area:${a.id}" ${n ? "" : "disabled"}>${esc(a.nome)}${a.id === myArea ? " (minha área)" : ""}<b>${n} ${n === 1 ? "selecionado" : "selecionados"}</b></button>`; }).join("");
-    const dlArea = state.view === "equipe" ? myArea : state.area;
+    const dlArea = state.area;
     $("export-label").textContent = dlArea && AREA_BY_ID[dlArea] ? `Baixar equipe de ${areaName(dlArea)}` : "Baixar planilha";
-    if (state.view === "equipe" && !hasTeam()) state.view = "todos";
+    if (state.view === "equipe" && !aberta) state.view = "todos";
     $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
-    state.status = state.view === "pendente" ? "pendente" : ["selecionado", "falta"].includes(state.view) ? "selecionado" : "todos";
-    if (state.view === "equipe") { $("chip-area").classList.remove("show"); renderTeam(); flashIds.clear(); if (state.openId) renderDrawer(); return; }
-    $("team-bar").classList.toggle("show", state.view === "falta");
-    if (state.view === "falta") {
-      const conta = {}, pend = rows.filter((r) => isSelected(r) && missingDocs(r) && (!state.area || r.area_selecionada === state.area));
-      pend.forEach((r) => new Set(faltaServir(r).map((x) => x.replace(/ vencido$|, enviar de novo$| \(.*\)$/, ""))).forEach((x) => { conta[x] = (conta[x] || 0) + 1; }));
-      $("team-bar").innerHTML = `<div><div class="eyebrow">Legendários selecionados${state.area ? " · " + esc(areaName(state.area)) : ""}</div><div class="tb-title">O que falta</div></div>
-        <div class="tb-stats">${Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span><b>${n}</b>${esc(k)}</span>`).join("")}</div>`;
-    }
+    state.status = state.view === "pendente" ? "pendente" : state.view === "selecionado" ? "selecionado" : "todos";
+    if (state.view === "equipe") { $("chip-area").classList.add("show"); $("chip-text").textContent = "Área: " + areaName(aberta); renderTeam(aberta); flashIds.clear(); if (state.openId) renderDrawer(); return; }
+    $("team-bar").classList.remove("show");
     $("thead-row").innerHTML = THEAD_MAIN;
     const tgt = targetArea();
 
@@ -687,7 +678,7 @@
         <td class="hide-md"><span class="tag${hl(r.area_2)}"><span class="r r2">2ª</span>${esc(areaName(r.area_2))}${specTag(r, r.area_2)}</span></td>
         <td class="hide-md" style="color:var(--muted);white-space:nowrap" title="${esc(histText(r.historico_areas))}">${esc(r.tops_servidos === "nunca" ? "1ª vez" : (TOPS_LABEL[r.tops_servidos] || "—"))}${Object.keys(r.historico_areas || {}).length ? `<div class="p-sub">${esc(histText(r.historico_areas))}</div>` : ""}</td>
         <td class="hide-sm"><span class="cert"><span class="${r.train_day ? "y" : ""}" title="Training Day">TD</span><span class="${r.top_service_global ? "y" : ""}" title="Top Service Global">TSG</span></span></td>
-        <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}${isSel ? `<div class="fs-w">${blocoFalta(r)}</div>` : ""}</td>
+        <td>${isSel ? `<span class="status sel"><i></i>${esc(areaName(r.area_selecionada))}${specOf(r, r.area_selecionada) ? " · " + esc(specOf(r, r.area_selecionada)) : ""}</span>` : `<span class="status pend">Aguardando</span>`}</td>
         ${tgt ? `<td class="quick">${quick}</td>` : ""}
       </tr>`;
     }).join("");
@@ -697,10 +688,10 @@
 
   /* ---------- Minha equipe ---------- */
   const THEAD_MAIN = $("thead-row").innerHTML;
-  function renderTeam() {
+  function renderTeam(myArea) {
     const team = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea);
     const done = team.filter(docsComplete).length;
-    $("team-bar").innerHTML = `<div><div class="eyebrow">Minha equipe</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
+    $("team-bar").innerHTML = `<div><div class="eyebrow">Equipe selecionada</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
       <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com tudo entregue</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
       <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar equipe de ${esc(areaName(myArea))} (Excel)</button>`;
     $("team-bar").classList.add("show");
@@ -711,7 +702,7 @@
     const list = filtered().filter((r) => r.area_selecionada === myArea).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
     state.status = saved; state.area = savedArea;
     if (!list.length) {
-      $("tbody").innerHTML = `<tr><td colspan="5" class="empty"><b>${team.length ? "Ninguém neste filtro" : "Sua equipe ainda está vazia"}</b>${team.length ? "Ajuste a busca." : "Abra a aba Aguardando e toque em Selecionar para montar a equipe de " + esc(areaName(myArea)) + "."}</td></tr>`;
+      $("tbody").innerHTML = `<tr><td colspan="5" class="empty"><b>${team.length ? "Ninguém neste filtro" : "Ninguém foi selecionado para esta área ainda"}</b>${team.length ? "Ajuste a busca." : "Abra a aba Aguardando e toque em Selecionar para montar a equipe de " + esc(areaName(myArea)) + "."}</td></tr>`;
       return;
     }
     $("tbody").innerHTML = list.map((r) => {
@@ -760,19 +751,17 @@
   $("board").addEventListener("click", (e) => {
     const b = e.target.closest(".abox"); if (!b) return;
     state.area = state.area === b.dataset.area ? null : b.dataset.area;
-    if (state.view === "equipe") state.view = "todos";
+    // Na área que a pessoa coordena, abre a equipe com o que cada um já tem e o que falta.
+    state.view = state.area && veArea(state.area) ? "equipe" : "todos";
     render();
+    if (state.area) document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  $("chip-x").addEventListener("click", () => { state.area = null; render(); });
+  $("chip-x").addEventListener("click", () => { state.area = null; state.view = "todos"; render(); });
   $("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   $("seg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     state.view = b.dataset.v;
     render();
-  });
-  $("macro").addEventListener("click", () => {
-    state.view = state.view === "falta" ? (hasTeam() ? "equipe" : "selecionado") : "falta"; state.area = hasTeam() && state.view === "falta" ? myArea : null; render();
-    document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("tbody").addEventListener("click", (e) => {
     if (e.target.closest("a")) return;
@@ -825,7 +814,7 @@
           return `<label class="sel-info" style="margin-top:10px"><span>${sp.label}${cur ? "" : ' <b style="color:var(--orange)">(definir)</b>'}</span>
           <select class="input" id="d-spec" style="width:auto;padding:8px 10px;font-size:14px"><option value="">Escolher…</option>${list.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; })() : ""}
       </div>
-      ${isSelected(r) ? `<div class="d-sec"><h4>O que já entregou e o que falta</h4>${blocoFalta(r)}</div>` : ""}
+      ${isSelected(r) && veArea(r.area_selecionada) ? `<div class="d-sec"><h4>O que já entregou e o que falta</h4>${blocoFalta(r)}</div>` : ""}
       <div class="d-sec">
         <h4>Contato</h4>
         <a class="btn btn-primary" style="padding:12px 18px;font-size:14px" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon.replace("<svg", '<svg style="width:18px;height:18px"')} Chamar no WhatsApp · ${esc(r.whatsapp)}</a>
@@ -850,7 +839,7 @@
           <dt>Esposa / mãe</dt><dd>${esc(r.esposa_ou_mae)}${r.telefone_esposa_ou_mae ? `<br><a class="wa" href="${waLink(r.telefone_esposa_ou_mae)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_esposa_ou_mae)}</a>` : ""}</dd>
         </dl>
       </div>
-      <div class="d-sec">
+      <div class="d-sec" ${isSelected(r) && !veArea(r.area_selecionada) ? "hidden" : ""}>
         <h4>Documentos recebidos</h4>
         <div class="checks">${docsDe(r).map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
       </div>
@@ -1034,9 +1023,9 @@
     });
     return xlsxP;
   }
-  const docMark = (k) => (r) => (!docsDe(r).some((d) => d[0] === k) ? "Dispensado" : (r.docs || {})[k] ? "Recebido" : "Falta");
+  const docMark = (k) => (r) => (!veArea(r.area_selecionada) ? "" : !docsDe(r).some((d) => d[0] === k) ? "Dispensado" : (r.docs || {})[k] ? "Recebido" : "Falta");
   const spec = (r) => specOf(r, r.area_selecionada) || r.titulo_ministerial || r.area_saude || "";
-  const docStatus = (r) => (docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
+  const docStatus = (r) => (!veArea(r.area_selecionada) ? "" : docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
   const yesNo = (b) => (b ? "Sim" : "Não");
   // [título, valor, largura, "wa" = vira link do WhatsApp]
   const C = {
@@ -1056,9 +1045,9 @@
     dTSG: ["Cert. Global Service", docMark("tsg"), 11],
     dAP: ["Áudio pastor", docMark("audio_pastor"), 12],
     dAE: ["Áudio esposa", docMark("audio_esposa"), 12],
-    dEx: ["Exames (até 1 ano)", (r) => (triagem(r).ex ? "Recebido" : "Falta"), 16],
+    dEx: ["Exames (até 1 ano)", (r) => (!veArea(r.area_selecionada) ? "" : triagem(r).ex ? "Recebido" : "Falta"), 16],
     docs: ["Documentação", docStatus, 14],
-    falta: ["O que falta para servir", (r) => (isSelected(r) ? faltaServir(r).join(", ") || situServir(r)[1] : ""), 46],
+    falta: ["O que falta para servir", (r) => (isSelected(r) && veArea(r.area_selecionada) ? faltaServir(r).join(", ") || situServir(r)[1] : ""), 46],
     selPor: ["Selecionado por", (r) => r.selecionado_por || "", 18],
     selEm: ["Selecionado em", (r) => (r.selecionado_em ? fmtDT(r.selecionado_em) : ""), 15],
     obs: ["Observações", (r) => r.observacoes || "", 40],
@@ -1141,7 +1130,7 @@
     } else {
       const resumo = [["Área", "Selecionados", "Documentação completa", "Com pendências", "Escolheram como 1ª opção", "Escolheram como 2ª opção"],
         ...AREAS.map((a) => { const t = teamOf(a.id); const ok = t.filter(docsComplete).length;
-          return [a.nome, t.length, ok, t.length - ok, rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
+          const v = veArea(a.id); return [a.nome, t.length, v ? ok : "", v ? t.length - ok : "", rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
         [], ["Aguardando seleção", pend.length], ["Total de pré-inscritos", rows.length], ["Gerado em", new Date().toLocaleString("pt-BR")]];
       const wsR = X.utils.aoa_to_sheet(resumo);
       for (let c = 0; c < 6; c++) { const h = wsR[X.utils.encode_cell({ r: 0, c })]; if (h) h.s = XS.head; }
