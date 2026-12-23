@@ -331,6 +331,19 @@ begin perform privado.exige('controle'); update public.pessoas set familia = p_f
 
 -- Planilha da Ticket and Go já conferida na tela: [{id?, nome, cpf, nascimento, email, whatsapp, termo?, pago?, checkin?, checkin_em?}]
 -- pago vazio: na planilha de inscritos vale como pago; na de check-in não muda o que já se sabia.
+create or replace function privado.chave_nome(p text) returns text language sql immutable set search_path = '' as $$
+  select trim(regexp_replace(translate(lower(coalesce(p, '')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn'), '[^a-z0-9]+', ' ', 'g'))
+$$;
+-- Quais linhas da planilha são de pré-inscritos que nenhuma área selecionou ainda. Devolve só o número da linha.
+create or replace function public.controle_confere(p_linhas jsonb) returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.exige('controle');
+  if jsonb_typeof(p_linhas) <> 'array' or jsonb_array_length(p_linhas) > 3000 then return '[]'; end if;
+  return (with l as (select (x ->> 'i')::int i, public.so_digitos(x ->> 'cpf') cpf, privado.chave_nome(x ->> 'nome') nome from jsonb_array_elements(p_linhas) x),
+    s as (select public.so_digitos(cpf) cpf, privado.chave_nome(nome) nome from public.inscricoes where status <> 'selecionado' or area_selecionada is null)
+    select coalesce(json_agg(distinct l.i), '[]') from l join s on l.cpf <> '' and l.cpf = s.cpf or l.nome <> '' and l.nome = s.nome and (coalesce(l.cpf, '') = '' or coalesce(s.cpf, '') = ''));
+end $$;
 create or replace function public.controle_planilha(p_linhas jsonb) returns json
 language plpgsql security definer set search_path = '' as $$
 declare l jsonb; v_id uuid; v_cpf text; novos int := 0; tem int := 0; veio boolean;
@@ -631,7 +644,7 @@ create policy "coordenador do movimento lista arquivos" on storage.objects for s
 
 do $$ declare f text; begin
   foreach f in array array['meu_acesso()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text,text)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
-    'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_familia(uuid,int)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','relatorio_saude_em()','triagem_decide(uuid,text,text,text)',
+    'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_familia(uuid,int)','controle_confere(jsonb)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','relatorio_saude_em()','triagem_decide(uuid,text,text,text)',
     'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
@@ -639,7 +652,7 @@ do $$ declare f text; begin
     execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
   end loop;
   -- funções internas: só chamadas por dentro das outras
-  foreach f in array array['dono(text)','nova_chave(uuid)','estado(uuid)','pode_enviar(text)','junta_selecionados()','exames_situacao(uuid,date,text[])','precisa(date,text[])','bloqueado(text,int)'] loop
+  foreach f in array array['dono(text)','nova_chave(uuid)','estado(uuid)','pode_enviar(text)','junta_selecionados()','exames_situacao(uuid,date,text[])','precisa(date,text[])','bloqueado(text,int)','chave_nome(text)'] loop
     execute 'revoke execute on function privado.' || f || ' from public';
   end loop;
 end $$;
