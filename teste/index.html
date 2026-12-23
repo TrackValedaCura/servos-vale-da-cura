@@ -93,6 +93,7 @@ button.step:hover{border-color:var(--muted)}
 .abox em{font-style:normal;font-family:var(--display);font-weight:800;font-size:22px}
 .abox small{grid-column:1/-1;font-size:13.5px;color:var(--muted)}.abox .bar{grid-column:1/-1;height:4px}
 .abox .bar i{background:var(--ok)}.por{margin-bottom:26px}.abox:disabled{opacity:.5;cursor:default}
+.un{position:relative;display:block}.un .input{padding-right:52px;font-size:22px;font-weight:600}.un i{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;font-size:18px;color:#bdb6ac;pointer-events:none}
 .tools{display:flex;gap:10px;margin:20px 0 12px;flex-wrap:wrap}.tools .input{flex:1 1 240px;width:auto}
 .list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);margin-bottom:50px}
 .row{display:grid;grid-template-columns:54px minmax(170px,1.1fr) minmax(170px,.9fr) minmax(230px,1.7fr) 158px;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px}
@@ -386,6 +387,9 @@ const naoComecou = p => !!p.pre&&!p.ficha&&!p.foto&&!(p.sx?Object.values(p.sx).s
 /* O ok do ADM é só para participantes. O legendário fica pronto quando entrega tudo. */
 const okAdm = p => !faltaAdm(p).length&&!p.inapto&&(p.tipo!=='par'||!!p.ok);
 const sit = p => p.parecer ? p.parecer.st : pend(p).length ? 'falta' : 'analisar';
+// Peso e altura do jeito que a pessoa escreve: 100 ou 82,5 e 184, 1,84 ou 1.84. Devolve 0 quando não faz sentido.
+const vg=n=>String(n).replace('.',','), numero=t=>{const x=String(t).trim().replace(',','.');return /^\d+(\.\d*)?$/.test(x)?+x:0};
+const lePeso=t=>{const n=Math.round(numero(t)*10)/10;return n>=30&&n<=300?n:0}, leAlt=t=>{let n=numero(t);if(n>=1&&n<2.5)n*=100;n=Math.round(n);return n>=100&&n<=230?n:0};
 const imc = f => { const m=f&&f.medidas; return m ? m.peso/((m.altura/100)**2) : 0; };
 const lista = a => (a||[]).join(', ').toLowerCase();
 /* Resumo para emergência */
@@ -478,7 +482,7 @@ function pre(p){
   if(f.remedio) sug.push('Conferir a medicação de uso contínuo na bagagem.');
   p._f=f;p._n=p.nasc; return p._pre={nivel:pts>=8?3:pts>=5?2:pts>=2?1:0,pts,imc:v,c,nb,a,sug,topo:c.alto[0]?'Cardiovascular: '+c.alto[0]:nb[0]||(a.find(x=>x[0]==='bad')||a[0]||[])[1]||''};
 }
-const resposta = (q,f) => { const v=f[q.id]; return q.tipo==='medidas'?`${v.peso} kg, ${v.altura} cm`:q.tipo===SN||q.tipo==='fim'?(v?'Sim':'Não'):q.multi?(v||[]).join(', '):v; };
+const resposta = (q,f) => { const v=f[q.id]; return q.tipo==='medidas'?`${vg(v.peso)} kg, ${v.altura} cm`:q.tipo===SN||q.tipo==='fim'?(v?'Sim':'Não'):q.multi?(v||[]).join(', '):v; };
 
 /* ---------- Imagens de exemplo ---------- */
 function rosto(p,cls=''){
@@ -687,7 +691,7 @@ const topo=f=>`<div class="q-top"><button class="linkb" data-a="${S.tela==='perg
 function vPergunta(){
   const cam=caminho(rasc), q=cam[S.q], v=rasc[q.id]; let c='';
   if(q.tipo==='fim') c=`<button class="btn btn-primary full" data-a="declara">Sim, é tudo verdade</button><p style="text-align:center"><button class="linkb" data-a="rever">Quero rever minhas respostas</button></p>`; else
-  if(q.tipo==='medidas') c=`<div class="two"><label>Peso em kg<input class="input" id="f-peso" inputmode="numeric" maxlength="3" value="${v?v.peso:''}" placeholder="82"></label><label>Altura em cm<input class="input" id="f-alt" inputmode="numeric" maxlength="3" value="${v?v.altura:''}" placeholder="175"></label></div><p id="e-med" class="msg bad" hidden></p><button class="btn btn-primary full" data-a="medidas">Continuar</button>`;
+  if(q.tipo==='medidas') c=`<div class="two"><label>Peso<span class="un"><input class="input" id="f-peso" inputmode="decimal" autocomplete="off" maxlength="6" value="${v?vg(v.peso):''}" placeholder="100"><i>kg</i></span></label><label>Altura<span class="un"><input class="input" id="f-alt" inputmode="decimal" autocomplete="off" maxlength="6" value="${v?v.altura:''}" placeholder="184"><i>cm</i></span></label></div><p id="e-med" class="msg bad" hidden></p><button class="btn btn-primary full" data-a="medidas">Continuar</button>`;
   else if(q.tipo===SN) c=`<div class="opts"><button class="opt ${v===false?'on':''}" data-sn="0">Não</button><button class="opt ${v===true?'on':''}" data-sn="1">Sim</button></div>`;
   else if(q.ops) c=`<div class="opts ${q.id==='sangue'?'tipos':''}">${q.ops.map(o=>`<button class="opt ${v===o?'on':''}" data-op="${o}">${o}</button>`).join('')}</div>`;
   else if(q.multi) c=`<div class="chips">${q.multi.map(x=>{const on=(v||[]).includes(x);return `<button class="chip ${on?'on':''}" aria-pressed="${on}" data-chip="${x}">${x}</button>`}).join('')}</div><button class="btn btn-primary full" data-a="qsegue" ${(v||[]).length?'':'disabled'}>Continuar</button>`;
@@ -718,7 +722,7 @@ const sangue=f=>`<span class="blood ${f.sangue==='Não sei'?'no':''}"><b>${f.san
 function cartoes(){
   const b=norm(S.busca), risco=pontos;
   const l=S.ps.filter(p=>p.ficha&&['apto','restricao'].includes(sit(p))&&(!S.area||(S.area==='par'?p.tipo==='par':p.area===S.area))&&(!b||norm(p.nome+' '+(p.num||'')).includes(b))).sort((x,y)=>risco(y)-risco(x)||x.nome.localeCompare(y.nome,'pt-BR'));
-  return l.length?l.map(p=>`<article class="card"><div class="c-top">${rosto(p)}<div><b>${esc(p.nome)}</b><small>${TIPO(p)} · ${idade(p)} anos · ${p.ficha.medidas.peso} kg</small></div>${sangue(p.ficha)}</div>${vital(p)}${S.evs.some(e=>e.pid===p.id)?`<p class="msg warn">Já atendido: ${S.evs.filter(e=>e.pid===p.id).map(e=>esc(e.tipo.join(', ')+' em '+e.quando)).join('; ')}</p>`:''}${p.parecer.st==='restricao'?`<p class="msg warn">${esc(p.parecer.obs)}</p>`:''}<button class="mini" style="width:100%;margin-top:12px" data-atender="${p.id}">Registrar atendimento</button><button class="mini ${baixada(p)?'on':''}" style="width:100%;margin-top:8px" data-baixa="${p.id}">${baixada(p)?'✓ Ficha baixada':'Baixar ficha médica'}</button></article>`).join(''):'<p class="empty">Ninguém liberado com essa busca.</p>';
+  return l.length?l.map(p=>`<article class="card"><div class="c-top">${rosto(p)}<div><b>${esc(p.nome)}</b><small>${TIPO(p)} · ${idade(p)} anos · ${vg(p.ficha.medidas.peso)} kg</small></div>${sangue(p.ficha)}</div>${vital(p)}${S.evs.some(e=>e.pid===p.id)?`<p class="msg warn">Já atendido: ${S.evs.filter(e=>e.pid===p.id).map(e=>esc(e.tipo.join(', ')+' em '+e.quando)).join('; ')}</p>`:''}${p.parecer.st==='restricao'?`<p class="msg warn">${esc(p.parecer.obs)}</p>`:''}<button class="mini" style="width:100%;margin-top:12px" data-atender="${p.id}">Registrar atendimento</button><button class="mini ${baixada(p)?'on':''}" style="width:100%;margin-top:8px" data-baixa="${p.id}">${baixada(p)?'✓ Ficha baixada':'Baixar ficha médica'}</button></article>`).join(''):'<p class="empty">Ninguém liberado com essa busca.</p>';
 }
 function vCampo(){
   return cab('Equipe médica · quem vai subir')+`<div class="wrap">${troca()}${painelBaixar()}<div class="tools"><input class="input" id="f-busca" aria-label="Buscar" placeholder="Nome ou número de legendário" value="${esc(S.busca)}"><select class="input" id="c-campo" aria-label="Área" style="flex:0 1 220px"><option value="">Todos</option><option value="par" ${S.area==='par'?'selected':''}>Participantes</option>${Object.entries(AREAS).map(([k,n])=>`<option value="${k}" ${k===S.area?'selected':''}>${n}</option>`).join('')}</select></div>
@@ -832,7 +836,7 @@ async function desenhaFicha(d,p,logo){
   linha([['Alergias',maiu(alergiaTxt(f))||'Nenhuma referida',1,f.alergia],['Medicação contínua',f.remedio?`${f.remedio_qual}${afina(f)?` (${classeSangue(f)})`:''}`:'Nenhuma referida',1,afina(f)]]);
   linha([['Antecedentes',maiu(historico(f).join('; '))||'Nada digno de nota referido']]);
   linha([['Transfusão prévia',f.transfusao?(f.transf_reacao?'Sim, com reação':'Sim, sem reação'):'Não',1,f.transf_reacao],['Tétano em 10 anos',f.tetano],['Última PA sistólica',f.pa],['Hábitos',(f.usa||[]).join(', ')]]);
-  linha([['Peso',f.medidas.peso+' kg'],['Altura',f.medidas.altura+' cm'],['IMC',`${n1(x.imc)} · ${faixaImc(x.imc)}`,1.6],['Exercício',f.treino],['Caminha sem parar',f.caminha]]); y+=3;
+  linha([['Peso',vg(f.medidas.peso)+' kg'],['Altura',f.medidas.altura+' cm'],['IMC',`${n1(x.imc)} · ${faixaImc(x.imc)}`,1.6],['Exercício',f.treino],['Caminha sem parar',f.caminha]]); y+=3;
   sec('PARECER DA EQUIPE MÉDICA');
   { const c={apto:COR.verde,restricao:COR.amb,inapto:COR.ver}[dec&&dec.st]||COR.cinza, l=quebra(dec&&dec.obs?dec.obs:dec?'Sem restrições registradas.':'Ainda sem decisão médica.',W-64,9.5), h=Math.max(23,l.length*4.2+14); cabe(h); d.setDrawColor(...COR.linha); d.setLineWidth(.2); d.rect(M,y,W,h); txt((dec?SIT[s]:'Aguardando análise').toUpperCase(),M+3,y+6,12,'bold',c); txt(l,M+3,y+11.5,9.5); if(dec) txt(`Responsável: ${dec.quem||'Equipe Hakunas'} · ${dec.quando}`,M+3,y+h-2.5,8,'normal',COR.cinza); d.line(210-M-56,y+h-8,210-M-4,y+h-8); txt('Assinatura e CRM',210-M-30,y+h-4,7,'normal',COR.cinza,{align:'center'}); y+=h+3; }
   const cd=conduta(p);
@@ -1017,7 +1021,17 @@ function dataPlan(v){
   const t=new Date(Date.UTC(a,m-1,d)); return a>1900&&t.getUTCMonth()===m-1&&t.getUTCDate()===d&&t<Date.now()?t.toISOString().slice(0,10):'';
 }
 const acha=(cab,...rs)=>{for(const r of rs){const i=cab.findIndex(c=>r.test(c));if(i>=0)return i}return -1};
-const assinou=v=>{const t=norm(v).trim(); if(!t||/\bnao\b|pend|falta|aguard|recus|expir/.test(t)) return false; return /assin|sim|ok|conclu|aceit|^x$|\d/.test(t)||t==='true'};
+// Termo: verde só com assinatura de verdade. "Enviado" é o link mandado, "aceitou os termos" é da compra; nenhum dos dois é assinatura.
+const ASSINADO=/^(ja )?(assinad[oa]|assinou|signed)\b/, SIT_TERMO=/^(nao |ja )?(assinad[oa]|assinou|signed|enviad[oa]|visualizad[oa]|pendente|aguardando.*|expirad[oa]|recusad[oa])\b/, valTermo=v=>norm(v).trim();
+const dataAss=v=>typeof v==='number'?v>40000&&v<60000:/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|^\d{4}-\d{2}-\d{2}/.test(String(v).trim());
+function colTermo(c,L){
+  const col=i=>L.map(l=>l[i]).filter(v=>valTermo(v)), serve=i=>!/check|pag|compra|pedido|entrada|link|url|e-?mail|nome/.test(c[i]), ix=c.map((_,i)=>i).filter(serve);
+  let i=ix.find(i=>{const v=col(i).map(valTermo);return v.some(x=>ASSINADO.test(x)||/^nao assinad/.test(x))&&v.every(x=>SIT_TERMO.test(x)||/^[-–—]+$/.test(x))});
+  if(i===undefined) i=ix.find(i=>{const v=col(i).map(valTermo);return /status|situacao|termo|assin/.test(c[i])&&v.length&&v.every(x=>SIT_TERMO.test(x))&&v.some(x=>/^(enviad|visualiz|aguardando.*assin)/.test(x)||/termo|assin/.test(c[i]))});
+  if(i!==undefined) return {i,le:v=>ASSINADO.test(valTermo(v))};
+  i=ix.find(i=>/data.*assin|assin.*(data|em$)/.test(c[i])); if(i===undefined) i=ix.find(i=>/assin/.test(c[i])&&col(i).some(v=>dataAss(v)||/^(sim|nao|s|n)$/.test(valTermo(v))));
+  return i===undefined?null:{i,le:v=>dataAss(v)||/^(sim|s)$/.test(valTermo(v))};
+}
 const chegouPlan=v=>{const t=norm(v).trim();return !!t&&!/\bnao\b|pend|falta|aguard|ausent|^(-|0|n|false|falso)$/.test(t)};
 // Situação do pagamento: true, false ou null quando a planilha não diz (por exemplo, só "Pix").
 const pagoPlan=v=>{const t=norm(v).trim(); return !t?null:/\bnao\b|pend|aguard|abert|recus|negad|expir|vencid|cancel|estorn|reembols/.test(t)?false:/\bpag[oa]\b|aprovad|confirmad|concluid|^(sim|ok)$/.test(t)?true:null};
@@ -1028,14 +1042,18 @@ function horaPlan(v){ let q=''; if(typeof v==='number'&&v>40000&&v<60000) q=new 
 async function lePlanilha(buf,nome){
   const X=await pegaXlsx(); let wb;
   if(/\.(csv|txt)$/i.test(nome)){ let t; try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{t=new TextDecoder('windows-1252').decode(buf)} wb=X.read(t,{type:'string',raw:true}); } else wb=X.read(buf,{type:'array'});
-  const linhas=[]; let temTermo=false,temChk=false,abas=0;
+  const linhas=[],colT=[],diz={}; let temTermo=false,temChk=false,abas=0;
   for(const n of wb.SheetNames){
-    const L=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}), h=L.findIndex((l,i)=>i<20&&l.some(c=>/\bcpf\b|^nome\b|\bnome$|^(participante|inscrito|signatario|assinante)$/.test(norm(c).trim())&&String(c).length<50)); if(h<0) continue; abas++;
-    const c=L[h].map(x=>norm(x).trim()), k={cpf:acha(c,/cpf.*(particip|inscrit|titular)/,/\bcpf\b/),nome:acha(c,/nome.*(particip|inscrit|titular|complet)/,/^(nome|participante|inscrito|signatario|assinante)$/,/\bnome\b(?!.*(evento|mae|comprador|social))/,/nome/),nasc:acha(c,/nasc/),email:acha(c,/e-?mail.*(particip|inscrit)/,/e-?mail/),tel:acha(c,/whats|celular|telefone|fone/),termo:acha(c,/termo/,/assin/),sit:acha(c,/^(status|situacao)(?!.*(check|entrada|termo|assin))/,/(status|situacao)(?!.*(check|entrada|termo|assin))/),pag:acha(c,/(status|situacao).*(pag|pedido|compra)/,/^(pago|pagamento)\??$/),chk:acha(c,/check.?in/,/comparec|presenca/,/^(entrada|utilizado|validado)$/,/(data|hora).*(entrada|validacao)/)};
-    if(k.sit===k.termo) k.sit=-1; if(k.termo>=0) temTermo=true; if(k.chk>=0) temChk=true;
-    L.slice(h+1).forEach((l,i)=>{ if(!l.some(x=>String(x).trim())) return; const g=q=>k[q]<0?'':l[k[q]]; linhas.push({i:linhas.length,n:h+2+i,cpf:cpfPlan(g('cpf')),temCpf:!!String(g('cpf')).trim(),nome:String(g('nome')).trim().replace(/\s+/g,' '),nasc:dataPlan(g('nasc')),email:String(g('email')).trim(),tel:String(g('tel')).trim(),termo:k.termo>=0?assinou(g('termo')):null,chk:k.chk>=0&&chegouPlan(g('chk')),chkEm:k.chk>=0?horaPlan(g('chk')):null,pago:pagoPlan(g('pag'))??pagoPlan(g('sit')),cancel:/cancel|estorn|reembols/.test(norm(g('sit'))+' '+norm(g('pag')))}); });
+    const L=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}), // o cabeçalho é a linha com mais títulos de coluna: o arquivo pode começar com o nome do relatório e a data em que foi gerado
+      tit=l=>{const c=l.map(x=>String(x).length<50?norm(x).trim():'');return c.some(x=>/\bcpf\b|^nome\b|\bnome$|^(participante|inscrito|signatario|assinante)$/.test(x))?c.filter(x=>/\bcpf\b|nome|nasc|e-?mail|telefone|celular|whats|^status|situacao|^data|^tipo$|familia|termo|assin|check.?in|^(participante|inscrito|pagamento|anexo)$/.test(x)).length:0};
+    let h=-1,mt=0; L.slice(0,30).forEach((l,i)=>{const n=tit(l);if(n>mt){mt=n;h=i}}); if(h<0) continue; abas++;
+    const c=L[h].map(x=>norm(x).trim()), k={cpf:acha(c,/cpf.*(particip|inscrit|titular)/,/\bcpf\b/),nome:acha(c,/nome.*(particip|inscrit|titular|complet)/,/^(nome|participante|inscrito|signatario|assinante)$/,/\bnome\b(?!.*(evento|mae|comprador|social))/,/nome/),nasc:acha(c,/nasc/),email:acha(c,/e-?mail.*(particip|inscrit)/,/e-?mail/),tel:acha(c,/whats|celular|telefone|fone/),sit:acha(c,/^(status|situacao)(?!.*(check|entrada|termo|assin))/,/(status|situacao)(?!.*(check|entrada|termo|assin))/),pag:acha(c,/(status|situacao).*(pag|pedido|compra)/,/^(pago|pagamento)\??$/),chk:acha(c,/check.?in/,/comparec|presenca/,/^(entrada|utilizado|validado)$/,/(data|hora).*(entrada|validacao)/)};
+    const T=colTermo(c,L.slice(h+1)); if(T){ if(k.sit===T.i) k.sit=-1; temTermo=true; colT.push(String(L[h][T.i]).trim()); } if(k.chk>=0) temChk=true;
+    L.slice(h+1).forEach((l,i)=>{ if(!l.some(x=>String(x).trim())) return; const g=q=>k[q]<0?'':l[k[q]]; let nm=String(g('nome')),em=nm.match(/\S+@\S+/); if(em) nm=nm.replace(em[0],' ');
+      if(!cpfPlan(g('cpf'))&&(/\d/.test(nm)||/^\s*(total|gerado|emitido|p[áa]gina|relat[óo]rio)\b/i.test(nm))) return; // rodapé, data do relatório
+      if(T){ const v=l[T.i], x=String(v).trim(), y=!x||/^[-–—]+$/.test(x)?'em branco':dataAss(v)?'com data':x; diz[y]=(diz[y]||0)+1; } linhas.push({i:linhas.length,n:h+2+i,cpf:cpfPlan(g('cpf')),temCpf:!!String(g('cpf')).trim(),nome:nm.trim().replace(/\s+/g,' '),nasc:dataPlan(g('nasc')),email:String(g('email')).trim()||(em?em[0]:''),tel:String(g('tel')).trim(),termo:T?T.le(l[T.i]):null,chk:k.chk>=0&&chegouPlan(g('chk')),chkEm:k.chk>=0?horaPlan(g('chk')):null,pago:pagoPlan(g('pag'))??pagoPlan(g('sit')),cancel:/cancel|estorn|reembols/.test(norm(g('sit'))+' '+norm(g('pag')))}); });
   }
-  if(!abas) throw new Error('coluna'); return {nome,linhas,tipo:temTermo?'coluna':'compra',temTermo,temChk,modo:temChk||/check.?in/i.test(nome)?'checkin':'inscritos',quem:temChk?'coluna':'todos',grupo:'par',dec:{}};
+  if(!abas) throw new Error('coluna'); return {nome,linhas,tipo:temTermo?'coluna':'compra',temTermo,colT:[...new Set(colT)],diz,temChk,modo:temChk||/check.?in/i.test(nome)?'checkin':'inscritos',quem:temChk?'coluna':'todos',grupo:'par',dec:{}};
 }
 // Compara com quem já está no sistema. Não muda nada antes do Confirmar.
 function confere(I){
@@ -1059,7 +1077,7 @@ function confere(I){
     }
     if(!p&&dec!=='novo'&&l.naoSel&&!veio){ o.espera.push(l); continue }
     if(p&&vistos.has('p'+p.id)){rever('outra linha já é desta pessoa');continue} if(p) vistos.add('p'+p.id);
-    const t=I.tipo==='sim'?true:I.tipo==='nao'?false:I.tipo==='coluna'?l.termo:null;
+    const t=I.tipo==='coluna'?l.termo:null;
     if(!p){ if(l.naoSel&&dec!=='novo'){rever('fez check-in, mas é pré-inscrito para servir e ninguém selecionou');continue} if(I.grupo==='leg'){rever(veio?'fez check-in, mas não está entre os legendários selecionados':'não está entre os legendários selecionados');continue} if(pedacos(l.nome).length<2){rever('falta o nome completo');continue} o.novos.push(l); }
     else o.tem.push([l,p]);
     if(t!==null) o[t?'sim':'nao'].push([l,p]); if(veio) o.veio.push([l,p]);
@@ -1077,7 +1095,7 @@ function vTicket(){
   return `<h2 class="h2" style="margin-top:22px">Confira antes de salvar</h2><p class="note" style="margin:-8px 0 14px">${esc(I.nome)}</p>
   <p class="sm" style="margin-bottom:8px"><b>O que é esta planilha?</b></p><div class="chips" style="margin:0 0 14px">${[['inscritos','Inscritos e termo'],['checkin','Check-in do TOP']].map(([k,t])=>`<button class="chip ${I.modo===k?'on':''}" aria-pressed="${I.modo===k}" data-pm="${k}">${t}</button>`).join('')}</div>
   <p class="sm" style="margin-bottom:8px"><b>Quem está nesta planilha?</b></p><div class="chips" style="margin:0 0 14px">${[['par','Participantes'],['leg','Legendários']].map(([k,t])=>`<button class="chip ${I.grupo===k?'on':''}" aria-pressed="${I.grupo===k}" data-pg="${k}">${t}</button>`).join('')}</div>
-  ${chk?`<p class="sm" style="margin-bottom:8px"><b>Quem fez check-in?</b></p><div class="chips" style="margin:0 0 18px">${[...(I.temChk?[['coluna','Só quem está marcado na coluna']]:[]),['todos','Todos desta planilha']].map(([k,t])=>`<button class="chip ${I.quem===k?'on':''}" aria-pressed="${I.quem===k}" data-pk="${k}">${t}</button>`).join('')}</div>`:`<p class="sm" style="margin-bottom:8px"><b>O que ela diz sobre o termo?</b></p><div class="chips" style="margin:0 0 18px">${[...(I.temTermo?[['coluna','Tem uma coluna do termo']]:[]),['compra','Nada, só a inscrição'],['sim','Todos assinaram'],['nao','Todos faltam assinar']].map(([k,t])=>`<button class="chip ${I.tipo===k?'on':''}" aria-pressed="${I.tipo===k}" data-pt="${k}">${t}</button>`).join('')}</div>`}
+  ${chk?`<p class="sm" style="margin-bottom:8px"><b>Quem fez check-in?</b></p><div class="chips" style="margin:0 0 18px">${[...(I.temChk?[['coluna','Só quem está marcado na coluna']]:[]),['todos','Todos desta planilha']].map(([k,t])=>`<button class="chip ${I.quem===k?'on':''}" aria-pressed="${I.quem===k}" data-pk="${k}">${t}</button>`).join('')}</div>`:`<p class="msg ${I.temTermo?'ok':''}" style="margin-bottom:18px"><b>Termo:</b> ${I.temTermo?`li a coluna ${I.colT.map(x=>`"${esc(x)}"`).join(' e ')}, que diz ${Object.entries(I.diz).slice(0,6).map(([v,n])=>`${esc(v.slice(0,30))} (${n})`).join(', ')}. Só fica verde quem assinou de verdade. "Enviado" ainda falta assinar.`:'esta planilha não diz quem assinou, então o termo de ninguém muda.'}</p>`}
   <div class="fatos"><div><b>${o.novos.length}</b><span>novos, serão pré-cadastrados</span></div><div><b>${o.tem.length}</b><span>já estão no sistema</span></div>${chk?`<div><b>${o.veio.length}</b><span>fizeram check-in</span></div>`:''}${I.tipo==='compra'||chk?'':`<div><b>${o.sim.length}</b><span>assinaram o termo</span></div><div><b>${o.nao.length}</b><span>faltam assinar</span></div>`}<div><b>${o.rever.length}</b><span>para você conferir</span></div></div>
   ${o.nome?`<p class="msg ok" style="margin-bottom:14px">${o.nome} ${o.nome===1?'pessoa foi reconhecida':'pessoas foram reconhecidas'} pelo nome, porque a planilha ou o cadastro está sem CPF.</p>`:''}${ls('Conferir, não serão salvos assim',o.rever,x=>`${esc(x.t)}${x.c.length?`<span class="pills" style="display:flex;margin-top:8px">${x.c.map(p=>`<button class="mini" data-dl="${x.l.i}" data-dp="${p.id}">É ${esc(p.nome)}, ${p.tipo==='par'?'participante':'legendário'}${p.nasc?`, ${br(p.nasc)}`:''}</button>`).join('')}${x.novo&&I.grupo==='par'?`<button class="mini" data-dl="${x.l.i}" data-dp="novo">É outra pessoa, cadastrar</button>`:''}</span>`:''}`,1)}${Object.keys(I.dec).length?'<p style="margin:-4px 0 14px"><button class="linkb" data-a="refazdec">Refazer minhas escolhas</button></p>':''}${ls('Pré-inscritos para servir, ainda não selecionados',o.espera,l=>`<b>${esc(l.nome)}</b> <button class="mini" data-dl="${l.i}" data-dp="novo">É outra pessoa, é participante</button>`)}${o.espera.length?'<p class="note" style="margin:-4px 0 14px">Eles não entram como participantes. Quando uma área selecionar, envie a planilha de novo e o termo entra sozinho.</p>':''}${ls('Novos',o.novos,l=>`<b>${esc(l.nome)}</b> <small class="note">${l.nasc?br(l.nasc):'sem data de nascimento'}</small>`)}${ls('Faltam assinar o termo',o.nao,x=>esc(x[0].nome))}${ls('Inscrição cancelada, não conta como paga',o.cancel,x=>esc(x[1]))}
   <div class="pills" style="margin-top:18px"><button class="btn btn-primary" data-a="salvaplan" ${o.novos.length+o.tem.length+o.desp.length?'':'disabled'}>Confirmar e salvar</button><button class="btn btn-ghost" data-a="largaplan">Cancelar</button></div>`;
@@ -1160,7 +1178,6 @@ document.addEventListener('click',ev=>{
   if(d.vai!==undefined){ if(d.vai) location.hash=d.vai; else if(location.hash) location.hash=''; else papelDe(); return; }
   if(d.dl){ S.imp.dec[d.dl]=d.dp==='novo'?'novo':+d.dp; const y=scrollY; desenha(); return scrollTo(0,y); }
   if(d.pg){ S.imp.grupo=d.pg; return desenha(); }
-  if(d.pt){ S.imp.tipo=d.pt; return desenha(); }
   if(d.est){ S.est=d.est; const y=scrollY; desenha(); return scrollTo(0,y); }
   if(d.ir){ if(!eu().aceite) return aviso('Marque a autorização para começar.'); if(ehPar()&&!chave&&d.ir!=='dados') return ir('dados'); if(!chave) return ir(d.ir); return trabalha('',async()=>{ await P.rpc('pessoa_aceita',{p_chave:chave}); ir(d.ir); }); }
   if(d.sit!==undefined){ S.sit=S.sit===d.sit?'':d.sit; return desenha(); }
@@ -1211,7 +1228,9 @@ document.addEventListener('click',ev=>{
     salvaex(){ const n=novo.ex; if(!n) return seguinte(); const k=S.tela; trabalha(CERTS[k]?'Enviando o certificado…':'Enviando o exame…',async()=>{ meu(await P.envia(chave,k,n.fs.map(f=>f.file),n.data,(i,t)=>aviso(t>1?`Enviando arquivo ${i} de ${t}…`:CERTS[k]?'Enviando o certificado…':'Enviando o exame…',null,1))); novo={}; seguinte(); aviso(CERTS[k]?'Certificado recebido.':'Exame recebido.'); }); }, pulacert(){pulou.add(S.tela);seguinte()},
     qvolta(){ if(S.q){S.q--;desenha()} else ir('inicio') },
     qsegue:proxQ,
-    medidas(){ const a=+$('#f-peso').value,h=+$('#f-alt').value,e=$('#e-med'); if(!(a>=30&&a<=300)||!(h>=100&&h<=230)){e.textContent=h>0&&h<3?'Escreva a altura em centímetros, por exemplo 175.':'Confira os números. Exemplo: 82 kg e 175 cm.';e.hidden=false;return} rasc.medidas={peso:a,altura:h};proxQ(); },
+    medidas(){ const a=lePeso($('#f-peso').value),h=leAlt($('#f-alt').value),e=$('#e-med'),m=a&&h?a/(h/100)**2:20,
+      t=!$('#f-peso').value||!$('#f-alt').value?'Escreva o seu peso e a sua altura.':!a?'Confira o peso. Exemplo: 100.':!h?'Confira a altura. Exemplo: 184.':m>80||m<10?`Confira os números: ${vg(a)} kg e ${h} cm. Um dos dois parece errado.`:'';
+      if(t){e.textContent=t;e.hidden=false;return} rasc.medidas={peso:a,altura:h};proxQ(); },
     declara(){rasc.verdade=true;proxQ()}, rever(){S.q=0;desenha();scrollTo(0,0)},
     
     salvadados(){
@@ -1275,7 +1294,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='h-doc'||t.id==='a-doc') t.value=docTxt(t.value);
   if(['a-nome','a-num','a-doc','a-area','a-cargo'].includes(t.id)) S.novoA[t.id.slice(2)]=t.value;
   if(t.id==='f-txt'){rasc[caminho(rasc)[S.q].id]=t.value;app.querySelector('[data-a=qsegue]').disabled=!t.value.trim()}
-  if(t.id==='f-peso'||t.id==='f-alt') t.value=t.value.replace(/\D/g,'');
+  if(t.id==='f-peso'||t.id==='f-alt'){ t.value=t.value.replace(/[^\d.,]/g,''); const e=$('#e-med'); if(e) e.hidden=true; }
 });
 document.addEventListener('change',async ev=>{
   const t=ev.target;
