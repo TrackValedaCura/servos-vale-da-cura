@@ -1,13 +1,15 @@
-# Pré-inscrição de Servos · TOP 2034 · Track Vale da Cura
+# Plataforma do TOP · Track Vale da Cura
 
-Dois endereços:
+Um endereço só: a página inicial é pública (pré-inscrição para servir, envio de exames, consulta) e o cadeado abre a área da equipe, com número de legendário e data de nascimento.
 
-| Página | Para quem | Arquivo |
-|---|---|---|
-| **Pré-inscrição** | link enviado aos legendários | `index.html` |
-| **Painel de seleção** | só coordenadores (com login) | `painel.html` |
+- `index.html`: início, triagem médica, controle do ADM e pessoas autorizadas. `inscricao`, `painel`, `santificacao` e `cronograma` abrem dentro dela; `consulta.html` e `chamada.html` também abrem sozinhas.
+- `painel.html` e o endereço antigo `/novo/` levam para a entrada nova.
+- `/teste/` é uma demonstração com pessoas inventadas, sem ligação com o banco.
+- Banco: rode os arquivos `supabase*.sql` antigos, depois `supabase-plataforma.sql` e `supabase-plataforma-virada.sql`.
+- Em **Authentication → Sign In / Providers**, deixe **ligados** "Allow new users to sign up" e "Allow anonymous sign-ins". Sem os dois, a equipe não entra. O acesso continua fechado para quem não foi autorizado.
+- Ao mudar qualquer arquivo, suba o número da versão em `sw.js`.
 
-Enquanto o banco não estiver configurado, tudo funciona em **modo demonstração** (os dados ficam no navegador de quem testa). No painel, o botão "Gerar inscrições de exemplo" mostra como fica com gente inscrita.
+As instruções abaixo são da primeira versão, de senha única, e ficam como referência da criação do banco.
 
 ---
 

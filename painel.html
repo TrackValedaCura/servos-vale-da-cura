@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>if(window.top===window)location.replace('./#selecao')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Painel de Seleção · TOP 2034 · Track Vale da Cura</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Painel em tempo real para coordenadores acompanharem pré-inscritos de um TOP. Mostra totais, equipes por área, primeira e segunda opção de cada inscrito e permite selecionar cada pessoa para uma área. Visual escuro com laranja, parecido com um painel administrativo.">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="assets/escudo-vale-da-cura.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,6 +140,16 @@
   .dpill:hover { border-color: var(--muted); color: var(--text); }
   .dpill.on { border-color: rgba(62,194,122,.55); color: #7fe0a8; background: rgba(62,194,122,.1); }
   .dpill.on::before { content: "✓ "; }
+  .status.bad { color: #ff9d8f; background: rgba(255,77,60,.12); border: 1px solid rgba(255,77,60,.45); }
+  .fs-w { margin-top: 8px; }
+  .toolbar { scroll-margin-top: 76px; }
+  .so-sm { display: none; margin-top: 8px; }
+  @media (max-width: 760px) { .so-sm { display: block; } }
+  .fs { display: grid; gap: 7px; justify-items: start; }
+  .fs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; max-width: 420px; }
+  .fs li { font-size: 12.5px; line-height: 1.3; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 2px 7px; }
+  .fs .abre { background: none; border: 0; padding: 4px 2px; margin-left: 4px; color: var(--orange-2); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .fs li i { font-style: normal; font-weight: 800; margin-right: 5px; } .fs li.ok { color: #8fe3b2; border-color: rgba(62,194,122,.4); } .fs li.no { color: #ffaaa3; border-color: rgba(255,90,79,.5); }
   .status.ok { color: #7fe0a8; background: rgba(62,194,122,.1); border: 1px solid rgba(62,194,122,.4); }
   .status.warn { color: var(--orange-2); background: var(--orange-soft); }
   .exp-wrap { position: relative; }
@@ -228,7 +238,7 @@
     .hide-md { display: none; }
   }
   @media (max-width: 640px) {
-    .head .wrap { gap: 8px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
+    .head .wrap { gap: 5px; padding-left: 10px; padding-right: 10px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
     .hide-sm { display: none; }
     .head .title span { display: none; }
     .kpi b { font-size: 34px; }
@@ -236,7 +246,11 @@
     .dl { grid-template-columns: 120px 1fr; }
     td, th { padding: 11px 10px; }
   }
+/* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
+select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
+select option{background:#141413;color:#fff}
 </style>
+<style>.demo-bar,header a[href="santificacao.html"],.back-link{display:none!important}</style>
 </head>
 <body class="grain">
 
@@ -265,7 +279,7 @@
       <span><b>Modo demonstração.</b> Os dados ficam só neste navegador até o banco ser configurado no arquivo config.js.</span>
       <button class="small-btn" id="seed">Gerar inscrições de exemplo</button>
       <button class="small-btn" id="clear">Limpar</button>
-      <a class="small-btn" href="index.html" style="text-decoration:none">Abrir formulário</a>
+      <a class="small-btn" href="./#inscricao" target="_blank" rel="noopener" style="text-decoration:none">Abrir formulário</a>
     </div>
   </div>
 
@@ -296,7 +310,8 @@
       <div class="kpi"><span>Participantes trazidos</span><b id="k-part">0</b><small id="k-part-sub">&nbsp;</small></div>
     </div>
 
-    <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque para filtrar</small></div>
+
+    <div class="sec-title"><h2>Equipes por área</h2><small>Número grande = selecionados · toque na sua área para ver a equipe</small></div>
     <div class="area-board" id="board"></div>
 
     <div class="toolbar">
@@ -305,7 +320,7 @@
         <input class="input" id="q" placeholder="Buscar por nome, nº de legendário, igreja ou WhatsApp">
       </div>
       <div class="seg" id="seg">
-        <button data-v="equipe" id="seg-equipe">Minha equipe<span class="n" id="n-equipe">0</span></button>
+        <button data-v="equipe" id="seg-equipe"><span id="seg-nome">Minha equipe</span><span class="n" id="n-equipe">0</span></button>
         <button data-v="pendente">Aguardando<span class="n" id="n-pend">0</span></button>
         <button data-v="selecionado">Selecionados<span class="n" id="n-sel">0</span></button>
         <button data-v="todos">Todos<span class="n" id="n-todos">0</span></button>
@@ -357,8 +372,8 @@
 
 <div class="toast-box" id="toasts"></div>
 
-<script src="assets/vendor/supabase-2.120.1.js"></script>
 <script src="config.js"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
 <script src="assets/common.js"></script>
 <script>
 (function () {
@@ -388,6 +403,10 @@
     await Store.loadInternalAreas();
     if (savedArea && AREA_BY_ID[savedArea] && AREA_BY_ID[savedArea].interna && (!myArea || myArea === "geral")) setMyArea(savedArea);
   }
+  /* As pendências só aparecem dentro da área, para quem coordena essa área. A lista geral é do controle do ADM. */
+  const lido = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+  const areaDoAcesso = () => lido("top_area"), ehGeral = () => lido("top_pode").split(",").includes("acessos");
+  const veArea = (id) => !!id && (ehGeral() || !areaDoAcesso() || areaDoAcesso() === id);
   const isInterna = (id) => !!(AREA_BY_ID[id] && AREA_BY_ID[id].interna);
   const hasTeam = () => !!myArea && myArea !== "geral";
   const setMyArea = (v) => { myArea = v; try { localStorage.setItem(AREA_KEY, v); } catch {} };
@@ -395,8 +414,45 @@
     `<option value="geral" ${sel === "geral" ? "selected" : ""}>Coordenação geral (todas as áreas)</option>`;
   // Área usada no botão Selecionar: a área filtrada no quadro ou, se nenhuma, a área do coordenador
   const targetArea = () => state.area || (hasTeam() ? myArea : null);
-  const DOC_SHORT = { train_day: "Cert. TD", tsg: "Cert. TSG", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
-  const missingDocs = (r) => DOCS.filter(([k]) => !(r.docs || {})[k]).length;
+  const DOC_SHORT = { train_day: "Cert. Training Day", tsg: "Cert. Global Service", audio_pastor: "Áudio pastor", audio_esposa: "Áudio esposa", exames: "Exames" };
+  /* O que vem da triagem: só o nome do que falta e se está apto, nunca o motivo. */
+  let FALTA = {};
+  const EX_NOME = { ecg: "Eletro", laudo: "Laudo", ergo: "Ergométrico" };
+  const triagem = (r) => {
+    const x = FALTA[r.id];
+    if (!x) return { f: ["Foto", "Perguntas de saúde", "Eletro", "Laudo", "Termo"], ex: false, dec: "" };
+    const ex = Object.entries(x.exames || {}).filter(([, s]) => s !== "ok").map(([k, s]) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""));
+    if (x.extra) ex.push("Outro exame");
+    return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
+  };
+  const carregaFalta = async () => { try { FALTA = await Store.falta(); } catch (e) { console.warn(e); } };
+  /* Santificação em resumo, só para ver: a lista de presença é do coordenador do movimento. */
+  const sant = (r) => { const s = (FALTA[r.id] || {}).sant; return s && s.dias ? { ...s, inapto: s.faltas >= s.limite } : null; };
+  const nf = (n) => (n === 1 ? "1 falta" : `${n} faltas`), dm = (d) => d.slice(8) + "/" + d.slice(5, 7);
+  const santTexto = (s) => (!s.faltas && !s.presencas ? `Santificação: de ${dm(s.inicio)} a ${dm(s.fim)}` : `Santificação: ${s.presencas === 1 ? "1 presença" : s.presencas + " presenças"} e ${nf(s.faltas)}`);
+  /* Os dois certificados são só de quem vai servir pela primeira vez. */
+  const docsDe = (r) => DOCS.filter(([k]) => k !== "exames" && (r.tops_servidos === "nunca" || k !== "train_day" && k !== "tsg"));
+  const faltaServir = (r) => [...(sant(r) && sant(r).inapto ? [`Santificação (${nf(sant(r).faltas)})`] : []), ...triagem(r).f, ...docsDe(r).filter(([k]) => !(r.docs || {})[k]).map(([k]) => DOC_SHORT[k])];
+  /* Item por item: primeiro o que falta, depois o que já está certo. */
+  const itens = (r) => {
+    const x = FALTA[r.id] || {}, ex = x.exames || { ecg: "falta", laudo: "falta" }, nome = (k, s) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : "");
+    const d = x.parecer, s = sant(r), l = [["Termo assinado", x.termo, "Termo"], ["Foto", x.foto], ["Perguntas de saúde", x.perguntas], ...Object.entries(ex).map(([k, v]) => [EX_NOME[k], v === "ok", nome(k, v)]), ...(x.extra ? [["Outro exame", false]] : []),
+      ...docsDe(r).map(([k]) => [DOC_SHORT[k], (r.docs || {})[k], null, null, (x.certs || {})[k]]),
+      [d === "restricao" ? "Triagem médica: liberado com restrição" : "Triagem médica: liberado", d === "apto" || d === "restricao", d === "inapto" ? "Triagem médica: não liberado" : "Triagem médica: aguardando", d === "inapto" ? "no" : "esp"],
+      ...(s ? [[santTexto(s), s.acabou && !s.inapto, santTexto(s), s.inapto ? "no" : "esp"]] : [])];
+    return l.map(([certo, ok, falta, c, arqs]) => ({ arqs, t: ok ? certo : falta || certo, c: ok ? "ok" : c || "no" })).sort((a, b) => ["no", "esp", "ok"].indexOf(a.c) - ["no", "esp", "ok"].indexOf(b.c));
+  };
+  const situServir = (r) => { const d = triagem(r).dec, n = faltaServir(r).length, s = sant(r);
+    return d === "inapto" || s && s.inapto ? ["bad", "Inapto para servir"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : !d ? ["warn", "Tudo entregue, aguardando a triagem médica"] : s && !s.acabou ? ["ok", "Liberado, falta a santificação"] : d === "restricao" ? ["ok", "Apto com restrição"] : ["ok", "Apto para servir"]; };
+  const blocoFalta = (r) => { const [c, t] = situServir(r);
+    return `<div class="fs"><span class="status ${c}">${t}</span><ul>${itens(r).map((x) => `<li class="${x.c}"><i aria-label="${{ ok: "certo", no: "falta", esp: "aguardando" }[x.c]}">${{ ok: "✓", no: "✕", esp: "…" }[x.c]}</i>${esc(x.t)}${(x.arqs || []).map((a, i) => ` <button class="abre" data-cert="${esc(a)}">abrir${x.arqs.length > 1 ? " " + (i + 1) : ""}</button>`).join("")}</li>`).join("")}</ul></div>`; };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cert]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const w = window.open("", "_blank"); // aberta já no toque, senão o iPhone bloqueia
+    Store.arquivo(b.dataset.cert).then((u) => { if (w) w.location = u; else location.href = u; }).catch(() => { if (w) w.close(); toast("Não consegui abrir o certificado. Tente de novo.", true); });
+  }, true);
+  const missingDocs = (r) => faltaServir(r).length;
   const docsComplete = (r) => missingDocs(r) === 0;
   $("login-area").insertAdjacentHTML("beforeend", areaOpts(myArea));
 
@@ -425,7 +481,7 @@
     me = Store.auth.name();
     if (sess && me) await loadExtraAreas();
     if (sess && me && myArea) startApp(); else { $("login").hidden = false; $("login-nome").value = me; }
-    if (Store.mode === "demo") $("login-lead").textContent = "Modo demonstração: digite seu nome e qualquer código para entrar.";
+    if (Store.mode === "demo") $("login-lead").textContent = "";
     if (Store.mode === "offline") $("login-err").textContent = "Sem conexão com o sistema. Verifique a internet e recarregue a página.";
   }
   $("login-form").addEventListener("submit", async (e) => {
@@ -449,21 +505,22 @@
       $("login-err").textContent = rede ? "Sem conexão com o sistema. Verifique a internet e tente de novo." : "Código de acesso incorreto.";
     } finally { $("login-btn").disabled = false; }
   });
-  $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); location.reload(); });
+  $("logout").addEventListener("click", async () => { await Store.log({ acao: "saiu do painel" }); await Store.auth.signOut(); parent.location.hash = ""; });
 
   let started = false;
   async function startApp() {
     if (started) return; started = true;
     $("app").hidden = false;
     $("who").textContent = me;
+    if (!ehGeral() && areaDoAcesso()) { setMyArea(areaDoAcesso()); $("my-area").hidden = true; }
     $("my-area").innerHTML = areaOpts(myArea);
     $("my-area").addEventListener("change", (e) => {
       setMyArea(e.target.value);
       Store.log({ acao: "trocou de área", detalhe: areaName(myArea) });
-      state.view = hasTeam() ? "equipe" : "todos";
+      state.area = null; state.view = "todos";
       render();
     });
-    state.view = hasTeam() ? "equipe" : "todos";
+    state.view = "todos";
     if (Store.mode === "demo") {
       $("demo-bar").hidden = false;
       $("seed").addEventListener("click", () => { Store.seedDemo(); reload(); });
@@ -475,15 +532,18 @@
     Store.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
   }
   async function reload() {
-    try { rows = await Store.list(); render(); }
+    try { [rows] = await Promise.all([Store.list(), carregaFalta()]); render(); }
     catch (err) {
       console.error(err);
-      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Seu e-mail pode não estar na lista de coordenadores. Fale com a coordenação geral.</td></tr>';
+      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Sua entrada pode ter vencido. Saia e entre de novo.</td></tr>';
     }
   }
   const flashIds = new Set();
+  let tFalta;
+  setInterval(() => { if (!document.hidden) carregaFalta().then(render); }, 120000);
   function onChange(type, row) {
     if (type === "RELOAD") return reload();
+    clearTimeout(tFalta); tFalta = setTimeout(() => carregaFalta().then(render), 1500);
     if (type === "INSERT") {
       if (!rows.some((r) => r.id === row.id)) { rows.unshift(row); flashIds.add(row.id); toast("Nova pré-inscrição: " + row.nome); }
     } else if (type === "UPDATE") {
@@ -527,6 +587,7 @@
     const q = state.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return rows.filter((r) => {
       if (state.status !== "todos" && (r.status || "pendente") !== state.status) return false;
+      
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
       if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
@@ -572,18 +633,19 @@
     $("n-todos").textContent = total;
     $("n-pend").textContent = rows.filter((r) => !isSelected(r)).length;
     $("n-sel").textContent = sel;
-    $("seg-equipe").hidden = !hasTeam();
-    if (hasTeam()) $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea).length;
+    const aberta = veArea(state.area) ? state.area : null;
+    $("seg-equipe").hidden = !aberta;
+    if (aberta) { $("seg-nome").textContent = "Equipe de " + areaName(aberta); $("n-equipe").textContent = rows.filter((r) => isSelected(r) && r.area_selecionada === aberta).length; }
     const nSel = (id) => rows.filter((r) => isSelected(r) && r.area_selecionada === id).length;
     const ordered = hasTeam() ? [AREA_BY_ID[myArea], ...AREAS.filter((a) => a.id !== myArea)] : AREAS;
     $("exp-areas").innerHTML = ordered.map((a) => { const n = nSel(a.id);
       return `<button class="ea ${a.id === myArea ? "mine" : ""}" data-exp="area:${a.id}" ${n ? "" : "disabled"}>${esc(a.nome)}${a.id === myArea ? " (minha área)" : ""}<b>${n} ${n === 1 ? "selecionado" : "selecionados"}</b></button>`; }).join("");
-    const dlArea = state.view === "equipe" ? myArea : state.area;
+    const dlArea = state.area;
     $("export-label").textContent = dlArea && AREA_BY_ID[dlArea] ? `Baixar equipe de ${areaName(dlArea)}` : "Baixar planilha";
-    if (state.view === "equipe" && !hasTeam()) state.view = "todos";
+    if (state.view === "equipe" && !aberta) state.view = "todos";
     $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
     state.status = state.view === "pendente" ? "pendente" : state.view === "selecionado" ? "selecionado" : "todos";
-    if (state.view === "equipe") { $("chip-area").classList.remove("show"); renderTeam(); flashIds.clear(); if (state.openId) renderDrawer(); return; }
+    if (state.view === "equipe") { $("chip-area").classList.add("show"); $("chip-text").textContent = "Área: " + areaName(aberta); renderTeam(aberta); flashIds.clear(); if (state.openId) renderDrawer(); return; }
     $("team-bar").classList.remove("show");
     $("thead-row").innerHTML = THEAD_MAIN;
     const tgt = targetArea();
@@ -629,31 +691,31 @@
 
   /* ---------- Minha equipe ---------- */
   const THEAD_MAIN = $("thead-row").innerHTML;
-  function renderTeam() {
+  function renderTeam(myArea) {
     const team = rows.filter((r) => isSelected(r) && r.area_selecionada === myArea);
     const done = team.filter(docsComplete).length;
-    $("team-bar").innerHTML = `<div><div class="eyebrow">Minha equipe</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
-      <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com documentos completos</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
+    $("team-bar").innerHTML = `<div><div class="eyebrow">Equipe selecionada</div><div class="tb-title">${esc(areaName(myArea))}</div></div>
+      <div class="tb-stats"><span><b>${team.length}</b>selecionados</span><span class="ok"><b>${done}</b>com tudo entregue</span><span class="warn"><b>${team.length - done}</b>com pendências</span><span><b>${rows.filter((r) => !isSelected(r)).length}</b>aguardando seleção</span></div>
       <div class="sp"></div><button class="btn btn-primary" id="tb-dl" style="padding:11px 16px;font-size:14px">Baixar equipe de ${esc(areaName(myArea))} (Excel)</button>`;
     $("team-bar").classList.add("show");
     $("tb-dl").onclick = () => doExport("area:" + myArea);
-    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Documentos recebidos · toque para marcar</th><th class="hide-sm">Situação</th>`;
+    $("thead-row").innerHTML = `<th>Legendário</th><th class="hide-sm">WhatsApp</th><th class="hide-md">Igreja e pastor</th><th>Você marca o que recebeu</th><th class="hide-sm">Situação item por item</th>`;
     const saved = state.status; state.status = "selecionado";
     const savedArea = state.area; state.area = null;
     const list = filtered().filter((r) => r.area_selecionada === myArea).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
     state.status = saved; state.area = savedArea;
     if (!list.length) {
-      $("tbody").innerHTML = `<tr><td colspan="5" class="empty"><b>${team.length ? "Ninguém neste filtro" : "Sua equipe ainda está vazia"}</b>${team.length ? "Ajuste a busca." : "Abra a aba Aguardando e toque em Selecionar para montar a equipe de " + esc(areaName(myArea)) + "."}</td></tr>`;
+      $("tbody").innerHTML = `<tr><td colspan="5" class="empty"><b>${team.length ? "Ninguém neste filtro" : "Ninguém foi selecionado para esta área ainda"}</b>${team.length ? "Ajuste a busca." : "Abra a aba Aguardando e toque em Selecionar para montar a equipe de " + esc(areaName(myArea)) + "."}</td></tr>`;
       return;
     }
     $("tbody").innerHTML = list.map((r) => {
-      const docs = r.docs || {}, miss = missingDocs(r), sp = specOf(r, myArea);
+      const docs = r.docs || {}, sp = specOf(r, myArea);
       return `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}">
         <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
-        <td><div class="dpills">${DOCS.map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div></td>
-        <td class="hide-sm">${miss ? `<span class="status warn">Faltam ${miss}</span>` : `<span class="status ok">Completo</span>`}</td>
+        <td><div class="dpills">${docsDe(r).map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div><div class="so-sm">${blocoFalta(r)}</div></td>
+        <td class="hide-sm">${blocoFalta(r)}</td>
       </tr>`;
     }).join("");
   }
@@ -692,10 +754,12 @@
   $("board").addEventListener("click", (e) => {
     const b = e.target.closest(".abox"); if (!b) return;
     state.area = state.area === b.dataset.area ? null : b.dataset.area;
-    if (state.view === "equipe") state.view = "todos";
+    // Na área que a pessoa coordena, abre a equipe com o que cada um já tem e o que falta.
+    state.view = state.area && veArea(state.area) ? "equipe" : "todos";
     render();
+    if (state.area) document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  $("chip-x").addEventListener("click", () => { state.area = null; render(); });
+  $("chip-x").addEventListener("click", () => { state.area = null; state.view = "todos"; render(); });
   $("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   $("seg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -724,8 +788,8 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
   const DOCS = [
-    ["train_day", "Certificado do Training Day"],
-    ["tsg", "Certificado do Top Service Global"],
+    ["train_day", "Certificado do Top Service Training Day"],
+    ["tsg", "Certificado do Top Global Service"],
     ["audio_pastor", "Áudio do pastor"],
     ["audio_esposa", "Áudio da esposa"],
     ["exames", "Exames médicos válidos (até 1 ano)"]
@@ -753,6 +817,7 @@
           return `<label class="sel-info" style="margin-top:10px"><span>${sp.label}${cur ? "" : ' <b style="color:var(--orange)">(definir)</b>'}</span>
           <select class="input" id="d-spec" style="width:auto;padding:8px 10px;font-size:14px"><option value="">Escolher…</option>${list.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; })() : ""}
       </div>
+      ${isSelected(r) && veArea(r.area_selecionada) ? `<div class="d-sec"><h4>O que já entregou e o que falta</h4>${blocoFalta(r)}</div>` : ""}
       <div class="d-sec">
         <h4>Contato</h4>
         <a class="btn btn-primary" style="padding:12px 18px;font-size:14px" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon.replace("<svg", '<svg style="width:18px;height:18px"')} Chamar no WhatsApp · ${esc(r.whatsapp)}</a>
@@ -777,9 +842,9 @@
           <dt>Esposa / mãe</dt><dd>${esc(r.esposa_ou_mae)}${r.telefone_esposa_ou_mae ? `<br><a class="wa" href="${waLink(r.telefone_esposa_ou_mae)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_esposa_ou_mae)}</a>` : ""}</dd>
         </dl>
       </div>
-      <div class="d-sec">
+      <div class="d-sec" ${isSelected(r) && !veArea(r.area_selecionada) ? "hidden" : ""}>
         <h4>Documentos recebidos</h4>
-        <div class="checks">${DOCS.map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
+        <div class="checks">${docsDe(r).map(([k, l]) => `<label class="${docs[k] ? "ok" : ""}"><input type="checkbox" data-doc="${k}" ${docs[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
       </div>
       <div class="d-sec">
         <h4>Observações da coordenação</h4>
@@ -890,7 +955,7 @@
       <div class="d-sec danger-zone">
         <h4>Preparar o próximo TOP</h4>
         <p class="cfg-note">Depois do evento: baixa a planilha completa, guarda uma cópia de tudo no arquivo do banco e esvazia o painel (inscrições e histórico). Depois é só trocar o nome, a data e o prazo acima e reabrir.</p>
-        <div id="cfg-reset-box"><button class="danger-btn" id="cfg-reset">Zerar para o próximo TOP…</button></div>
+        <div id="cfg-reset-box" ${podeZerar ? "" : "hidden"}><button class="danger-btn" id="cfg-reset">Zerar para o próximo TOP…</button></div>
       </div>`;
     const noP = $("cfg-noprazo"), pz = $("cfg-prazo");
     pz.disabled = noP.checked;
@@ -920,6 +985,8 @@
       Store.log({ acao: logText, detalhe: detail || (Store.isOpen(evCfg) ? (evCfg.prazo ? "abertas até " + fmtPrazo(evCfg.prazo) : "abertas sem prazo") : "encerradas") });
     } catch (e) { console.error(e); toast("Não foi possível salvar. Confira a internet e tente de novo.", true); }
   }
+  let podeZerar = false; // só o coordenador do movimento
+  Store.pode().then((l) => { podeZerar = l.includes("acessos"); }).catch(() => {});
   async function resetFlow() {
     const box = $("cfg-reset-box");
     box.innerHTML = '<div class="p-sub">Gerando a planilha completa…</div>';
@@ -928,8 +995,12 @@
       $("cfg-reset").addEventListener("click", resetFlow);
       return;
     }
-    box.innerHTML = `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
-      Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco).
+    // Zerar apaga as respostas de saúde: o relatório precisa sair antes.
+    const rel = await Store.relatorioEm().catch(() => undefined);
+    const lembra = rel ? `<p class="cfg-note">Relatório de saúde gerado em ${new Date(rel).toLocaleString("pt-BR", { timeZone: "America/Boa_Vista", dateStyle: "short", timeStyle: "short" })}. Confira se o PDF está guardado.</p>`
+      : `<p class="cfg-note" style="color:var(--danger,#ff5a4f)"><b>${rel === null ? "O relatório de saúde deste TOP ainda não foi gerado." : "Não consegui conferir se o relatório de saúde foi gerado."}</b> Depois de zerar não dá mais para fazer. Gere em Triagem médica, na aba Resumo.</p>`;
+    box.innerHTML = lembra + `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
+      Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco). Fotos, exames e respostas de saúde são apagados de vez, sem cópia.
       Para confirmar, digite <b>ZERAR</b>:</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" id="cfg-zerar" autocomplete="off" style="max-width:160px;font-size:15px;padding:9px 12px" placeholder="ZERAR">
       <button class="danger-btn confirm" id="cfg-zerar-ok">Zerar agora</button><button class="small-btn" id="cfg-zerar-no">Cancelar</button></div>`;
@@ -959,9 +1030,9 @@
     });
     return xlsxP;
   }
-  const docMark = (k) => (r) => ((r.docs || {})[k] ? "Recebido" : "Falta");
+  const docMark = (k) => (r) => (!veArea(r.area_selecionada) ? "" : !docsDe(r).some((d) => d[0] === k) ? "Dispensado" : (r.docs || {})[k] ? "Recebido" : "Falta");
   const spec = (r) => specOf(r, r.area_selecionada) || r.titulo_ministerial || r.area_saude || "";
-  const docStatus = (r) => (docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
+  const docStatus = (r) => (!veArea(r.area_selecionada) ? "" : docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
   const yesNo = (b) => (b ? "Sim" : "Não");
   // [título, valor, largura, "wa" = vira link do WhatsApp]
   const C = {
@@ -978,11 +1049,12 @@
     esposa: ["Esposa / mãe", (r) => r.esposa_ou_mae, 24],
     waEsposa: ["WhatsApp esposa / mãe", (r) => r.telefone_esposa_ou_mae, 21, "wa"],
     dTD: ["Cert. Training Day", docMark("train_day"), 15],
-    dTSG: ["Cert. TSG", docMark("tsg"), 11],
+    dTSG: ["Cert. Global Service", docMark("tsg"), 11],
     dAP: ["Áudio pastor", docMark("audio_pastor"), 12],
     dAE: ["Áudio esposa", docMark("audio_esposa"), 12],
-    dEx: ["Exames (até 1 ano)", docMark("exames"), 16],
+    dEx: ["Exames (até 1 ano)", (r) => (!veArea(r.area_selecionada) ? "" : triagem(r).ex ? "Recebido" : "Falta"), 16],
     docs: ["Documentação", docStatus, 14],
+    falta: ["O que falta para servir", (r) => (isSelected(r) && veArea(r.area_selecionada) ? faltaServir(r).join(", ") || situServir(r)[1] : ""), 46],
     selPor: ["Selecionado por", (r) => r.selecionado_por || "", 18],
     selEm: ["Selecionado em", (r) => (r.selecionado_em ? fmtDT(r.selecionado_em) : ""), 15],
     obs: ["Observações", (r) => r.observacoes || "", 40],
@@ -997,9 +1069,9 @@
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
   const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
-  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "selPor", "obs", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
 
   // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
   const XS = {
@@ -1065,7 +1137,7 @@
     } else {
       const resumo = [["Área", "Selecionados", "Documentação completa", "Com pendências", "Escolheram como 1ª opção", "Escolheram como 2ª opção"],
         ...AREAS.map((a) => { const t = teamOf(a.id); const ok = t.filter(docsComplete).length;
-          return [a.nome, t.length, ok, t.length - ok, rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
+          const v = veArea(a.id); return [a.nome, t.length, v ? ok : "", v ? t.length - ok : "", rows.filter((r) => r.area_1 === a.id).length, rows.filter((r) => r.area_2 === a.id).length]; }),
         [], ["Aguardando seleção", pend.length], ["Total de pré-inscritos", rows.length], ["Gerado em", new Date().toLocaleString("pt-BR")]];
       const wsR = X.utils.aoa_to_sheet(resumo);
       for (let c = 0; c < 6; c++) { const h = wsR[X.utils.encode_cell({ r: 0, c })]; if (h) h.s = XS.head; }
