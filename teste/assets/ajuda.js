@@ -215,8 +215,9 @@
   /* ---------- Tela ---------- */
   const st = document.createElement("style");
   st.textContent = `
-  #aj-bt{min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--orange);color:#150500;font-weight:700;font-size:14.5px;flex:none;display:inline-flex;align-items:center;gap:7px}#aj-bt[hidden]{display:none}#aj-bt:hover{background:var(--orange-2)}#aj-bt i{font-style:normal;background:#150500;color:#fff;border-radius:999px;min-width:21px;padding:0 6px;font-size:13px;line-height:21px;text-align:center}#aj-bt i[hidden]{display:none}
-  .testbar.com-aj p{flex-basis:90px}@media(max-width:560px){.testbar.com-aj p{font-size:0}.testbar.com-aj p b{font-size:14px}}
+  #aj-bt{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(16px + var(--aj-pe,0px) + env(safe-area-inset-bottom));z-index:150;min-height:46px;padding:0 16px 0 13px;border-radius:999px;border:1px solid rgba(255,77,10,.65);background:#1a1410;color:#f3f1ec;font-weight:600;font-size:15.5px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.55)}#aj-bt svg{color:var(--orange-2);width:21px;height:21px}#aj-bt[hidden]{display:none}#aj-bt:hover{border-color:var(--orange);background:#2a1a12}
+  #aj-bt i{position:absolute;top:-8px;right:-4px;font-style:normal;background:var(--orange);color:#150500;font-weight:700;border-radius:999px;min-width:25px;padding:0 6px;font-size:14px;line-height:25px;text-align:center}#aj-bt i[hidden]{display:none}
+  body.com-aj:not(.quadro){padding-bottom:calc(92px + var(--aj-pe,0px))}body.com-aj>.toast{bottom:calc(84px + var(--aj-pe,0px))}
   #aj{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100vh;height:100dvh;margin:0;border-left:1px solid var(--line-2);background:var(--bg-2);color:var(--text)}#aj[open]{display:flex;flex-direction:column}#aj::backdrop{background:rgba(0,0,0,.55)}
   .aj-h{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line);background:#1a1410}.aj-h h2{flex:1;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.1}.aj-h button{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line-2);background:none;font-weight:600}
   .aj-t{display:flex;border-bottom:1px solid var(--line)}.aj-t button{flex:1;min-height:46px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-weight:600}.aj-t [aria-pressed=true]{color:var(--text);border-color:var(--orange)}
@@ -230,13 +231,13 @@
   .aj-r{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:grid;gap:8px;overflow-wrap:anywhere}.aj-r header{display:flex;gap:10px;justify-content:space-between;align-items:center}.aj-r header span{font-size:13.5px;font-weight:700;border-radius:7px;padding:3px 9px;background:#2a2a27;flex:none}.aj-r header .sugestao{background:#3b1a0c;color:#ffb38f}.aj-r .aj-s{color:#8fe3b2;font-weight:600}.aj-rr{border-left:2px solid var(--line-2);padding-left:10px}.aj-c{width:100%;font-size:15px}
   @media(max-width:520px){#aj{width:100vw;border:0}}
   #aj button:focus-visible,#aj textarea:focus-visible,#aj summary:focus-visible,#aj-bt:focus-visible{outline:2px solid #fff;outline-offset:2px}`;
-  const bt = document.createElement("button"); bt.id = "aj-bt"; bt.type = "button"; bt.hidden = true; bt.innerHTML = "Ajuda<i hidden></i>"; bt.setAttribute("aria-label", "Ajuda, dúvidas e sugestões");
+  const bt = document.createElement("button"); bt.id = "aj-bt"; bt.type = "button"; bt.hidden = true; bt.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8c-1.3 0-2.600-.3-3.700-.8L4 20l1.300-4.200a8 8 0 1 1 15.200-4.300Z"/><path d="M8.800 11.500h.01M12.500 11.500h.01M16.200 11.500h.01"/></svg>Ajuda<i hidden></i>'; bt.setAttribute("aria-label", "Ajuda, dúvidas e sugestões");
   const cx = document.createElement("dialog"); cx.id = "aj"; cx.setAttribute("aria-labelledby", "aj-ti");
   const $ = (s) => cx.querySelector(s);
   function desenha(parado) {
     const tx = $("#aj-t") && $("#aj-t").value, foco = document.activeElement && document.activeElement.id === "aj-t", lista = $(".aj-l"), y = lista ? lista.scrollTop : 0;
     const resp = Object.fromEntries([...cx.querySelectorAll("[data-r]")].map((t) => [t.dataset.r, t.value]));
-    cx.innerHTML = `<div class="aj-h"><h2 id="aj-ti">Ajuda</h2><button type="button" data-f="fecha">Fechar</button></div>${geral() ? `<div class="aj-t" role="group" aria-label="Ajuda">${[["chat", "Conversa"], ["receb", `Recebidos${E.receb ? ` (${E.receb.filter((m) => m.situacao === "aberta").length})` : ""}`]].map(([k, t]) => `<button type="button" data-f="aba" data-k="${k}" aria-pressed="${E.aba === k}">${t}</button>`).join("")}</div>` : ""}${E.aba === "receb" && geral() ? vReceb() : vChat()}`;
+    cx.innerHTML = `<div class="aj-h"><h2 id="aj-ti">Dúvidas e melhorias</h2><button type="button" data-f="fecha">Fechar</button></div>${geral() ? `<div class="aj-t" role="group" aria-label="Ajuda">${[["chat", "Conversa"], ["receb", `Recebidos${E.receb ? ` (${E.receb.filter((m) => m.situacao === "aberta").length})` : ""}`]].map(([k, t]) => `<button type="button" data-f="aba" data-k="${k}" aria-pressed="${E.aba === k}">${t}</button>`).join("")}</div>` : ""}${E.aba === "receb" && geral() ? vReceb() : vChat()}`;
     cx.querySelectorAll("[data-r]").forEach((t) => { t.value = resp[t.dataset.r] || ""; });
     if ($("#aj-t")) { if (tx) { $("#aj-t").value = tx; cresce($("#aj-t")); } if (foco) $("#aj-t").focus({ preventScroll: true }); }
     const l = $(".aj-l"); if (parado) l.scrollTop = y; else if (E.aba === "chat") { const eu = [...cx.querySelectorAll(".aj-eu")].pop(); l.scrollTop = eu && E.lista[E.lista.length - 1].agora ? eu.offsetTop - l.offsetTop - 10 : l.scrollHeight; }
@@ -291,16 +292,21 @@
     if (E.lista.some((m) => m.vista === false)) P.rpc("ajuda_vi").then(() => { E.lista.forEach((m) => { m.vista = true; }); conta1(); }, () => {});
   });
 
-  /* O botão aparece com o menu da equipe, em qualquer tela dela. */
-  const nav = document.getElementById("nav-eq"), barra = document.getElementById("tb"); if (!nav || !barra) return;
-  document.head.append(st); document.body.append(cx); barra.append(bt);
+  /* O botão fica no canto de baixo, à direita, em todas as telas da equipe e no início para quem já entrou. */
+  const nav = document.getElementById("nav-eq"), app = document.getElementById("app"); if (!nav || !app) return;
+  document.head.append(st); document.body.append(bt, cx);
   let visto = "";
-  function mostra() {
-    const v = !nav.hidden && !!conta().id; bt.hidden = !v; document.querySelector(".testbar").classList.toggle("com-aj", v); if (!v && cx.open) cx.close();
-    if (document.body.classList.contains("quadro")) document.body.style.setProperty("--barra", document.querySelector(".testbar").offsetHeight + "px");
-    if (!v) { visto = ""; return; } if (visto !== conta().id) { visto = conta().id; carrega(); }
+  /* Sobra no fim de cada tela, para o botão nunca tampar a última linha nem os avisos. */
+  function folga() {
+    const q = app.querySelector("iframe.moldura"); if (!q || bt.hidden) return;
+    const poe = () => { try { const d = q.contentDocument; if (!d || !d.head || d.getElementById("aj-folga")) return; const e = d.createElement("style"); e.id = "aj-folga"; e.textContent = "body{padding-bottom:calc(92px + var(--aj-pe,0px))!important}.d-body{padding-bottom:96px!important}.toast-box,#toast{bottom:84px!important}"; d.head.append(e); } catch (e) { /* página ainda abrindo */ } };
+    poe(); if (!q.dataset.aj) { q.dataset.aj = "1"; q.addEventListener("load", poe); }
   }
-  new MutationObserver(mostra).observe(nav, { attributes: true, childList: true }); mostra();
+  function mostra() {
+    const v = !!conta().id && (!nav.hidden || !location.hash.slice(1)); bt.hidden = !v; document.body.classList.toggle("com-aj", v); if (!v && cx.open) cx.close();
+    if (!v) { visto = ""; return; } folga(); if (visto !== conta().id) { visto = conta().id; carrega(); }
+  }
+  new MutationObserver(mostra).observe(nav, { attributes: true, childList: true }); new MutationObserver(mostra).observe(app, { childList: true }); mostra();
   addEventListener("online", () => { if (visto) sobe(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && visto && !cx.open) carrega(); });
   window.AJUDA = { procura, GUIA }; /* para os testes */
