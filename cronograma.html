@@ -105,6 +105,7 @@ nav{margin:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr
 .sheet td.re{padding-inline:4px}
 .now{grid-template-columns:minmax(0,1fr)}
 }
+.mini{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0 2px}@media(max-width:560px){.cp>div{flex-wrap:wrap}.cp input{flex:1 0 100%!important}.cp>div .b{flex:1}}
 .b.tem{border-color:rgba(62,194,122,.6);color:#8fe3b2}.sheet .b.tem{border:2px solid #0b7a3d;color:#075c2d;font-weight:700}.cp{margin:14px 0}.cp>label{display:block;font-weight:700;margin-bottom:6px}.cp>div{display:flex;gap:10px}.cp input{flex:1;min-width:0;font-size:24px;min-height:56px;font-weight:700}.cp .b{min-height:56px;padding:0 20px}.rap{margin:12px 0;flex-wrap:wrap}
 /* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
 select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
@@ -219,12 +220,16 @@ const names=o=>o.mv?['Saiu','Chegou']:['Começou','Terminou'];
 const NT=id=>S.notes[id]||[];
 const when=(t,q)=>t==null?'':t<0||t>=4*1440+240?new Date(q).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):`Dia ${Math.floor(t/1440)+1-(t%1440<240?1:0)}, ${hm(t)}`;
 const by=n=>[n.who,n.eq&&'Equipe '+n.eq,when(n.q==null?null:Math.floor((n.q-INICIO)/60000),n.q)].filter(Boolean).join(' · ');
-const noteRows=o=>NT(o.id).map(n=>`<p class="nt">${esc(n.x)}<small>${esc(by(n))}</small></p>`).join('');
+const minha=n=>!!S.me&&!!n.autor&&n.autor===S.me.id,tira=n=>minha(n)||EDITA;
+/* Corrigir ou excluir fica junto do que foi marcado. Sempre um item de cada vez: nenhum botão apaga várias marcações juntas. */
+const noteRows=o=>NT(o.id).map(n=>`<div class="nt">${esc(n.x)}<small>${esc(by(n))}</small><span class="mini">${minha(n)?`<button class="b" data-ned="${n.id}" data-oid="${o.id}">Editar</button>`:''}${tira(n)?`<button class="b" data-ndel="${n.id}" data-oid="${o.id}">Excluir</button>`:''}</span></div>`).join('');
 /* Duas partes separadas em cada atividade: o horário real e as intercorrências. */
 const noteBtn=o=>`<button class="b ${NT(o.id).length?'tem':''}" data-note="${o.id}">Intercorrências${NT(o.id).length?` (${NT(o.id).length})`:''}</button>`;
 const horaBtn=o=>{const r=real(o,L(o)),st=L(o).st;return`<button class="b ${r.a!=null||st?'tem':''}" data-open="${o.id}">${st?ST[st].split(',')[0]:r.a==null?'Marcar horário':r.b==null?`Início ${hm(r.a)}, falta o fim`:`Horário ${hm(r.a)} às ${hm(r.b)}`}</button>`};
 const duas=o=>horaBtn(o)+noteBtn(o);
-const horaRow=o=>{const r=real(o,L(o));return r.a==null?'':`<p class="nt"><b>Horário real:</b> ${hm(r.a)}${r.b==null?'':' às '+hm(r.b)} <span class="tag ${cls(dif(r.a,o.p0))}">${txt(dif(r.a,o.p0))}</span></p>`};
+/* Um horário por equipe, cada um com o seu Editar e Excluir. */
+const horaRow=o=>{const l=L(o),ts=[...new Set([...Object.keys(l.m),...Object.keys(l.s||{}).filter(t=>l.s[t])])].sort();
+  return ts.map(t=>{const[a,b]=l.m[t]||[null,null];return`<div class="nt"><b>Horário real${ts.length>1?`, Equipe ${t}`:''}:</b> ${a==null?ST[l.s[t]]||'':`${hm(a)}${b==null?'':' às '+hm(b)} <span class="tag ${cls(dif(a,o.p0))}">${txt(dif(a,o.p0))}</span>`}<span class="mini"><button class="b" data-open="${o.id}" data-eq="${t}">Editar</button><button class="b" data-hdel="${o.id}" data-eq="${t}">Excluir</button></span></div>`}).join('')};
 const ST={cancel:'Cancelada',moved:'Adiada, sem horário',nohour:'Aconteceu, sem horário anotado',nohour0:'Sem horário anotado',unk:'Sem horário anotado',absent:'Não aparece no relatório'};
 const tolSel=()=>`<label>No horário até <select id="tol">${[0,5,10,15].map(n=>`<option value="${n}" ${n===S.tol?'selected':''}>${n} min</option>`).join('')}</select></label>`;
 const seg=(name,val,opts)=>`<div class="row" role="group">${opts.map(([v,l])=>`<button class="b" data-seg="${name}" data-v="${v}" aria-pressed="${String(val)===String(v)}">${l}</button>`).join('')}</div>`;
@@ -306,7 +311,7 @@ function vLive(){
   <div class="now"><div>${x.run.map(o=>card(o,1)).join('')}${nx?card(nx,0):'<div class="box"><h2>Cronograma concluído</h2></div>'}</div>
   <div class="box"><h2>Depois</h2><ul class="up">${x.next.slice(1,7).map(o=>{const late=d>S.tol&&o.d===x.day&&o.p0!=null;return`<li><div><b class="${late?'late':''}">${hm(o.p0==null?null:o.p0+(late?d:0))}</b>${late?`<br><small class="mut">era ${hm(o.p0)}</small>`:''}</div><div>${esc(o.t)}<br><small class="mut">${o.d!==x.day?`Dia ${o.d+1}. `:''}${esc(o.pr||o.r)}</small></div></li>`}).join('')||'<li>Nada mais.</li>'}</ul></div></div>
   ${x.miss.length?`<div class="box"><b class="early">Faltou marcar</b><ul class="up">${x.miss.map(o=>`<li><b>${hm(o.p0)}</b><div>${esc(o.t)} ${adm?`<button class="b" data-open="${o.id}">Marcar horário</button>`:''}</div></li>`).join('')}</ul></div>`:''}
-  <div class="tools"><h3 class="day" style="margin:0;flex:1">Planilha de hoje</h3><button class="b" id="copyn">Copiar intercorrências para o Excel</button></div>${sheet(x.l.filter(o=>o.d===x.day),{re:1,run:o=>o.a!=null&&o.b==null&&!o.st,extra:noteRows,bt:adm?o=>duas(o):null})}</div>`;
+  <div class="tools"><h3 class="day" style="margin:0;flex:1">Planilha de hoje</h3><button class="b" id="copyn">Copiar intercorrências para o Excel</button></div>${sheet(x.l.filter(o=>o.d===x.day),{re:1,run:o=>o.a!=null&&o.b==null&&!o.st,extra:o=>horaRow(o)+noteRows(o),bt:adm?o=>duas(o):null})}</div>`;
 }
 
 /* Cronograma */
@@ -332,7 +337,7 @@ function vPlan(){
   return`<div class="w"><div class="tools">${seg('pd',ui.pd,[['t','Todos'],...[0,1,2,3].map(d=>[d,'Dia '+(d+1)])])}<button class="b" id="planilha">Baixar planilha</button>${EDITA?'<button class="b p" data-edit="">Adicionar atividade</button>':''}</div>
   <div class="tools"><input type="search" id="pq" placeholder="Buscar predicante, atividade ou local em todos os dias" aria-label="Buscar no cronograma" value="${esc(ui.pq)}"></div>
   ${who()}${EDITA?`<p class="mut" style="margin:14px 0 12px">Para trocar o predicante, toque no nome e escreva. Para mudar horário, atividade, local ou responsável, toque em Editar.</p>
-  <details class="box"><summary>Conferir no cronograma: ${c.length} pontos</summary><ul>${c.map(([id,t])=>`<li>${t} <button class="b" data-edit="${id}">Editar</button></li>`).join('')}</ul></details>`:ANOTA?'<p class="mut" style="margin:14px 0 12px">Em cada atividade, <b>Marcar horário</b> guarda o início e o fim. <b>Intercorrências</b> guarda o que aconteceu: faltou algo, atrasou, o predicante não estava. Durante o TOP, a aba Ao vivo mostra a atividade da hora.</p>':''}
+  <details class="box"><summary>Conferir no cronograma: ${c.length} pontos</summary><ul>${c.map(([id,t])=>`<li>${t} <button class="b" data-edit="${id}">Editar</button></li>`).join('')}</ul></details>`:ANOTA?'<p class="mut" style="margin:14px 0 12px">Em cada atividade, <b>Marcar horário</b> guarda o início e o fim. <b>Intercorrências</b> guarda o que aconteceu: faltou algo, atrasou, o predicante não estava. Errou? Use <b>Editar</b> ou <b>Excluir</b> junto do que foi marcado. Cada item é excluído sozinho. Durante o TOP, a aba Ao vivo mostra a atividade da hora.</p>':''}
   <div id="plist" style="margin-top:14px">${planHtml()}</div></div>`;
 }
 
@@ -357,22 +362,22 @@ const grava=antes=>{enfileira(JSON.parse(antes));save();sincroniza()};
 const change=(t,f)=>{undo=foto();f();grava(undo);render();toast(t,true)};
 const rec=id=>{const r=pos(S.live,id,{m:{},s:{}});pos(r,'s',{});return r};
 
-function openMark(id,v){
-  const o=S.plan.find(x=>x.id===id),r=L(o),m=r.m[S.team]||[],n=names(o),tv=x=>x==null?'':hm(x);
-  v=v??{a:tv(m[0]),b:tv(m[1]),st:r.st};
-  dlg.dataset.k='mark';dlg.dataset.id=id;
-  const campo=(i,k,x)=>`<div class="cp"><label for="f-${k}">${x}</label><div><input type="time" id="f-${k}" name="${k}" value="${esc(v[k])}"><button type="button" class="b" data-agora="f-${k}">Agora</button></div></div>`;
-  dlg.innerHTML=`<form id="fm"><p class="mut" style="margin:0">Horário real</p><h2>${esc(o.t)}</h2><p class="mut">Previsto ${hm(o.p0)}${o.p1==null?'':' às '+hm(o.p1)}. Marcando pela Equipe ${S.team}.</p>
+function openMark(id,v,qual){
+  const o=S.plan.find(x=>x.id===id),r=L(o),eq=qual||(r.m[S.team]?S.team:Object.keys(r.m)[0]||S.team),tem=!!r.m[eq]||!!(r.s||{})[eq],m=r.m[eq]||[],tv=x=>x==null?'':hm(x);
+  v=v??{a:tv(m[0]),b:tv(m[1]),st:(r.s||{})[eq]||''};
+  dlg.dataset.k='mark';dlg.dataset.id=id;dlg.dataset.eq=eq;
+  const campo=(i,k,x)=>`<div class="cp"><label for="f-${k}">${x}</label><div><input type="time" id="f-${k}" name="${k}" value="${esc(v[k])}"><button type="button" class="b" data-agora="f-${k}">Agora</button><button type="button" class="b" data-limpa="f-${k}">Limpar</button></div></div>`;
+  dlg.innerHTML=`<form id="fm"><p class="mut" style="margin:0">Horário real</p><h2>${esc(o.t)}</h2><p class="mut">Previsto ${hm(o.p0)}${o.p1==null?'':' às '+hm(o.p1)}. ${tem?'Marcado':'Marcando'} pela Equipe ${eq}.</p>
   ${campo(0,'a',o.mv?'Saiu às':'Início')}${campo(1,'b',o.mv?'Chegou às':'Fim')}
   <label>A atividade aconteceu?<select id="f-st" name="st">${[['','Sim'],['cancel','Foi cancelada'],['moved','Foi adiada, sem novo horário']].map(([k,l])=>`<option value="${k}" ${v.st===k?'selected':''}>${l}</option>`).join('')}</select></label>
-  <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar horário</button><button type="button" class="b" data-close>Fechar</button></div></form>`;
+  <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar horário</button>${tem?`<button type="button" class="b" data-hdel="${id}" data-eq="${eq}">Excluir horário</button>`:''}<button type="button" class="b" data-close>Fechar</button></div></form>`;
   if(!dlg.open)dlg.showModal();
 }
 const addNote=(id,x)=>{x=x.trim();if(x)pos(S.notes,id,[]).push({id:uid(),who:S.me.name,autor:S.me.id,eq:S.team,q:Date.now(),x})};
 function openNote(id,v){
-  const o=S.plan.find(x=>x.id===id),mine=n=>n.autor&&n.autor===S.me.id,ed=NT(id).find(n=>n.id===v?.nid&&mine(n));
+  const o=S.plan.find(x=>x.id===id),ed=NT(id).find(n=>n.id===v?.nid&&minha(n));
   dlg.dataset.k='note';dlg.dataset.id=id;
-  dlg.innerHTML=`<form id="fm"><p class="mut" style="margin:0">Intercorrências</p><h2>${esc(o.t)}</h2><ul class="notes">${NT(id).map(n=>`<li>${esc(n.x)}<small>${esc(by(n))}</small>${mine(n)?`<div class="row" style="margin-top:8px"><button type="button" class="b" data-ned="${n.id}">Editar</button><button type="button" class="b" data-ndel="${n.id}">Apagar</button></div>`:''}</li>`).join('')||'<li class="mut">Nenhuma intercorrência anotada.</li>'}</ul>
+  dlg.innerHTML=`<form id="fm"><p class="mut" style="margin:0">Intercorrências</p><h2>${esc(o.t)}</h2><ul class="notes">${NT(id).map(n=>`<li>${esc(n.x)}<small>${esc(by(n))}</small><div class="row" style="margin-top:8px">${minha(n)?`<button type="button" class="b" data-ned="${n.id}" data-oid="${id}">Editar</button>`:''}${tira(n)?`<button type="button" class="b" data-ndel="${n.id}" data-oid="${id}">Excluir</button>`:''}</div></li>`).join('')||'<li class="mut">Nenhuma intercorrência anotada.</li>'}</ul>
   <input type="hidden" name="nid" value="${esc(ed?.id||'')}"><div class="row rap">${['O predicante não estava','Faltou material','Atrasou','Mudou de local','Choveu'].map(t=>`<button type="button" class="b" data-rap="${t}">${t}</button>`).join('')}</div><label>${ed?'Editar':'O que aconteceu?'} <span class="mut">Sem nome nem saúde de participantes.</span><textarea id="f-x" name="x" rows="4" placeholder="Ex.: o predicante não estava, começamos com outro.">${esc(v?.x??ed?.x??'')}</textarea></label>
   <p class="mut" style="font-size:14px;margin:6px 0 0">Vai como ${esc(S.me.name)}, Equipe ${S.team}, com a hora de agora.</p>
   <p class="err" id="err" role="alert"></p><div class="row"><button class="b p">Salvar intercorrência</button><button type="button" class="b" data-close>Fechar</button></div></form>`;
@@ -420,7 +425,7 @@ dlg.addEventListener('submit',e=>{
     const o=S.plan.find(x=>x.id===id),a=near(parse(v.a),o.p0??720);let b=parse(v.b);
     if(b!=null&&a==null)return err('Preencha primeiro o início.');
     if(b!=null){b=near(b,o.p1??a);if(b<a)b=near(parse(v.b),a);if(b<a)return err('O fim está antes do início.')}
-    dlg.close();change('Horário salvo.',()=>{const r=rec(id);if(a==null)delete r.m[S.team];else r.m[S.team]=[a,b];if(v.st)r.s[S.team]=v.st;else r.s={}});
+    dlg.close();change('Horário salvo.',()=>{const r=rec(id),eq=dlg.dataset.eq;if(a==null)delete r.m[eq];else r.m[eq]=[a,b];if(v.st)r.s[eq]=v.st;else delete r.s[eq]});
   }else{
     const a=plan(v.a),b=plan(v.b);
     if(!v.t.trim())return err('Escreva o nome da atividade.');
@@ -437,8 +442,12 @@ document.addEventListener('click',async e=>{
   if('del'in D){if(D.ok){const id=dlg.dataset.id;dlg.close();change('Atividade excluída.',()=>{S.plan=S.plan.filter(o=>o.id!==id);delete S.live[id];delete S.notes[id]})}else{D.ok=1;b.textContent='Toque de novo para excluir'}return}
   if(D.note&&!ANOTA)return;
   if(D.note)return openNote(D.note);
-  if(D.ned)return openNote(dlg.dataset.id,{nid:D.ned});
-  if(D.ndel){const id=dlg.dataset.id;dlg.close();return change('Intercorrência apagada.',()=>{S.notes[id]=NT(id).filter(n=>n.id!==D.ndel)})}
+  if((D.ned||D.ndel||D.hdel)&&!ANOTA)return;
+  if(D.limpa){$('#'+D.limpa).value='';return}
+  if((D.hdel||D.ndel)&&!D.ok){D.ok=1;const t=b.textContent;b.textContent='Toque de novo para excluir';setTimeout(()=>{delete D.ok;b.textContent=t},5000);return}
+  if(D.hdel){dlg.close();return change('Horário excluído.',()=>{const r=rec(D.hdel);delete r.m[D.eq];delete r.s[D.eq]})}
+  if(D.ned)return openNote(D.oid,{nid:D.ned});
+  if(D.ndel){const id=D.oid;dlg.close();return change('Intercorrência excluída.',()=>{S.notes[id]=NT(id).filter(n=>n.id!==D.ndel)})}
   if(b.id==='planilha'){try{await baixaPlanilha()}catch(x){console.error(x);toast('Não deu para gerar a planilha. Tente de novo.')}return}
   if(b.id==='copyn'){
     const rows=sort(S.plan).flatMap(o=>NT(o.id).map(n=>[o.d+1,hm(o.p0),o.t,n.who,n.eq?'Equipe '+n.eq:'',when(n.q==null?null:Math.floor((n.q-INICIO)/60000),n.q),n.x]));
@@ -447,7 +456,7 @@ document.addEventListener('click',async e=>{
   if(D.seg){if(D.seg==='team'){S[D.seg]=D.v;save()}else{ui[D.seg]=D.v;if(D.seg==='pd')ui.pq=''}return render()}
   if(D.day!=null){ui.day=ui.day==D.day?'t':D.day;return render()}
   if((D.open||D.mark)&&!ANOTA||'edit'in D&&!EDITA)return;
-  if(D.open)return openMark(D.open);
+  if(D.open)return openMark(D.open,null,D.eq);
   if('edit'in D)return openEdit(D.edit);
   if(D.mark){const o=S.plan.find(x=>x.id===D.mark),i=+D.i,t=now()-o.d*1440;
     return change(`${names(o)[i]} às ${hm(t)}, Equipe ${S.team}.`,()=>{const m=rec(o.id).m,own=real(o,L(o));pos(m,S.team,[i?own.a:null,null])[i]=t})}
