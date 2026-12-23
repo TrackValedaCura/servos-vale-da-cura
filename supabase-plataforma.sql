@@ -18,6 +18,7 @@ create table if not exists public.acessos (
   criado_em timestamptz not null default now(),
   check ((email is not null) <> (numero is not null and doc_hash is not null))
 );
+alter table public.acessos add column if not exists cargo text check (char_length(cargo) between 2 and 60); -- aparece nas boas-vindas
 -- Cada entrada vale só para o aparelho em que a pessoa entrou (sessão do login) e por 12 horas.
 create table if not exists privado.sessoes (
   sessao    text primary key,
@@ -71,6 +72,7 @@ create or replace function public.meu_acesso() returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('coordenacao', public.is_coordenador(), 'id', privado.acesso_id(), 'nome', privado.eu(),
     'email', (select email from public.acessos where id = privado.acesso_id()), 'area', (select area from public.acessos where id = privado.acesso_id()),
+    'cargo', (select cargo from public.acessos where id = privado.acesso_id()),
     'pode', coalesce((select json_agg(p) from public.acessos, unnest(pode) p where id = privado.acesso_id() and privado.pode(p)), '[]'::json))
 $$;
 
@@ -101,22 +103,23 @@ create or replace function public.acessos_lista() returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.exige('acessos');
-  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'email', email, 'numero', numero, 'area', area, 'pode', pode) order by criado_em), '[]') from public.acessos where ativo);
+  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'email', email, 'numero', numero, 'area', area, 'cargo', cargo, 'pode', pode) order by criado_em), '[]') from public.acessos where ativo);
 end $$;
 drop function if exists public.acesso_salvar(uuid, text, text, text, text, text[]);
-create or replace function public.acesso_salvar(p_id uuid, p_nome text, p_email text, p_numero text, p_doc text, p_pode text[], p_area text default null) returns json
+drop function if exists public.acesso_salvar(uuid, text, text, text, text, text[], text);
+create or replace function public.acesso_salvar(p_id uuid, p_nome text, p_email text, p_numero text, p_doc text, p_pode text[], p_area text default null, p_cargo text default null) returns json
 language plpgsql security definer set search_path = '' as $$
 declare d text := public.so_digitos(p_doc); novo uuid;
 begin
   perform privado.exige('acessos');
   if p_pode && array['acessos','santificacao','cronograma'] then return json_build_object('status', 'so_coordenador_geral'); end if;
   if p_id is not null then
-    update public.acessos set nome = coalesce(nullif(trim(p_nome), ''), nome), pode = p_pode, area = coalesce(p_area, area)
+    update public.acessos set nome = coalesce(nullif(trim(p_nome), ''), nome), pode = p_pode, area = coalesce(p_area, area), cargo = coalesce(nullif(trim(p_cargo), ''), cargo)
       where id = p_id and not ('acessos' = any (pode)) returning id into novo;
     return json_build_object('status', case when novo is null then 'nao_encontrado' else 'ok' end, 'id', novo);
   end if;
   if p_email is null and length(d) <> 8 then return json_build_object('status', 'documento_invalido'); end if;
-  insert into public.acessos (nome, area, email, numero, doc_hash, pode) values (trim(p_nome), nullif(p_area, ''), lower(trim(p_email)),
+  insert into public.acessos (nome, area, cargo, email, numero, doc_hash, pode) values (trim(p_nome), nullif(p_area, ''), nullif(trim(p_cargo), ''), lower(trim(p_email)),
     case when p_email is null then public.so_digitos(p_numero) end,
     case when p_email is null then extensions.crypt(d, extensions.gen_salt('bf', 9)) end, p_pode) returning id into novo;
   return json_build_object('status', 'ok', 'id', novo);
@@ -606,7 +609,7 @@ create policy "coordenador do movimento lista arquivos" on storage.objects for s
 
 
 do $$ declare f text; begin
-  foreach f in array array['meu_acesso()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
+  foreach f in array array['meu_acesso()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text,text)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
     'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_familia(uuid,int)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','triagem_decide(uuid,text,text,text)',
     'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
