@@ -235,7 +235,7 @@
   @media (max-width: 900px) {
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .head .lgnd, .who { display: none; }
-    .hide-md { display: none; }
+    .hide-md, .head .small-btn .hide-sm { display: none; }
   }
   @media (max-width: 640px) {
     .head .wrap { gap: 5px; padding-left: 10px; padding-right: 10px; } .head .title span { display: none; } .head .title { display: none; } .live { padding: 8px; font-size: 0; gap: 0; letter-spacing: 0; } .area-sel { max-width: 112px; font-size: 12px; padding: 6px; } .exp-menu { right: auto; left: 0; }
@@ -246,6 +246,7 @@
     .dl { grid-template-columns: 120px 1fr; }
     td, th { padding: 11px 10px; }
   }
+  @media (max-width: 380px) { .area-sel { max-width: 92px; } .small-btn { padding-left: 8px; padding-right: 8px; } }
 /* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
 select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
 select option{background:#141413;color:#fff}
