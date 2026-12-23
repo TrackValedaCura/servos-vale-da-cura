@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>if(window.top===window)location.replace('./#santificacao')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Santificação · Painel · TOP 2034 · Track Vale da Cura</title>
 <meta name="robots" content="noindex, nofollow">
@@ -128,6 +129,9 @@
 
   @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .hide-md { display: none; } .call { grid-template-columns: 1fr; } .call .acts { justify-content: flex-start; } }
   @media (max-width: 640px) { .head .title span, .hide-sm { display: none; } .head .wrap { gap: 8px; } .live { font-size: 0; gap: 0; padding: 8px; } .area-sel { max-width: 112px; font-size: 12px; } td, th { padding: 9px 7px; } .cell { width: 32px; height: 32px; } .days { grid-template-columns: repeat(2, 1fr); } .day { padding: 11px; } .day .dd { font-size: 21px; } .day.add { min-height: 70px; } td .sub .wa { display: none; } }
+/* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
+select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
+select option{background:#141413;color:#fff}
 </style>
 </head>
 <body class="grain">
@@ -156,7 +160,7 @@
       <div class="sp"></div>
       <span class="live" id="live"><i></i>Ao vivo</span>
       <select class="area-sel" id="my-area" title="Sua área"></select>
-      <a class="small-btn" href="painel.html" title="Voltar para o painel de seleção">
+      <a class="small-btn" href="./#selecao" target="_top" title="Voltar para o painel de seleção">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="hide-sm">Painel de seleção</span></a>
     </div>
   </header>

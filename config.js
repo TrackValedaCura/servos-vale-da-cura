@@ -27,6 +27,9 @@ window.APP_CONFIG = {
   // Este campo só vale no modo demonstração.
   PRAZO_INSCRICAO: "",
 
+  // Primeiro dia do TOP: é o Dia 1 do cronograma
+  TOP_INICIO: "2027-03-25",
+
   // Áreas de serviço (aparecem em ordem alfabética)
   AREAS: [
     { id: "adm",         nome: "ADM",          desc: "Administração" },
