@@ -992,7 +992,11 @@
       $("cfg-reset").addEventListener("click", resetFlow);
       return;
     }
-    box.innerHTML = `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
+    // Zerar apaga as respostas de saúde: o relatório precisa sair antes.
+    const rel = await Store.relatorioEm().catch(() => undefined);
+    const lembra = rel ? `<p class="cfg-note">Relatório de saúde gerado em ${new Date(rel).toLocaleString("pt-BR", { timeZone: "America/Boa_Vista", dateStyle: "short", timeStyle: "short" })}. Confira se o PDF está guardado.</p>`
+      : `<p class="cfg-note" style="color:var(--danger,#ff5a4f)"><b>${rel === null ? "O relatório de saúde deste TOP ainda não foi gerado." : "Não consegui conferir se o relatório de saúde foi gerado."}</b> Depois de zerar não dá mais para fazer. Gere em Triagem médica, na aba Resumo.</p>`;
+    box.innerHTML = lembra + `<p class="cfg-note">${rows.length ? "A planilha completa foi baixada. Confira se ela está no seu aparelho antes de continuar." : "Não há inscrições no painel."}
       Isto apaga <b>${rows.length}</b> ${rows.length === 1 ? "inscrição" : "inscrições"} do painel para todos os coordenadores (uma cópia fica guardada no arquivo do banco). Fotos, exames e respostas de saúde são apagados de vez, sem cópia.
       Para confirmar, digite <b>ZERAR</b>:</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" id="cfg-zerar" autocomplete="off" style="max-width:160px;font-size:15px;padding:9px 12px" placeholder="ZERAR">

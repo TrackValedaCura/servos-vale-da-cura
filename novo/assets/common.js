@@ -241,6 +241,13 @@
       if (error || !data[0].signedUrl) throw error || new Error("arquivo");
       return data[0].signedUrl;
     },
+    /* Última vez que o relatório de saúde deste TOP foi gerado, ou null */
+    async relatorioEm() {
+      if (!sb) return null;
+      const { data, error } = await sb.rpc("relatorio_saude_em");
+      if (error) throw error;
+      return data;
+    },
     async pode() {
       if (!sb) return [];
       const { data, error } = await sb.rpc("meu_acesso");
