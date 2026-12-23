@@ -165,7 +165,7 @@
     else { m.opcoes = l.slice(0, 3).map((x) => x.g.id); m.guia = null; m.situacao = "guia"; guarda(m, false); }
   }
   function pergunta(id) { const g = porId[id], m = { id: uuid(), tipo: "duvida", texto: g.p, tela: location.hash.slice(1), guia: id, situacao: "guia", criada_em: new Date().toISOString(), agora: true }; E.lista.push(m); guarda(m, false); desenha(); }
-  const quem = () => (geral() ? "Ficou em Recebidos." : "Já encaminhei ao coordenador do movimento. A resposta aparece aqui.");
+  const quem = (m) => (m.espera && !navigator.onLine ? "Vou encaminhar ao coordenador do movimento, e a resposta aparece aqui." : geral() ? "Ficou em Recebidos." : "Já encaminhei ao coordenador do movimento. A resposta aparece aqui.");
   function resposta(m) {
     const fala = (x, c = "") => `<div class="aj-b ${c}">${x}</div>`, bot = (f, t, c = "") => `<button type="button" class="aj-o ${c}" data-f="${f}" data-m="${m.id}">${t}</button>`;
     if (m.falhou) return fala(`<p>${m.falhou}</p>`, "ruim");
@@ -180,7 +180,7 @@
       if (m.situacao === "guia" && m.agora) h += m.fim ? fala("<p>Que bom. Estou por aqui.</p>") : `<div class="aj-os fora">${bot("resolveu", "Resolveu")}${bot("nenhuma", "Não resolveu")}</div>`;
     }
     if (m.tipo === "sugestao" && m.situacao === "aberta") h += fala(`<p><b>Sugestão anotada.</b> ${geral() ? "Ficou em Recebidos." : "O coordenador do movimento vai ver e a resposta aparece aqui."}</p>${m.palpite ? `<div class="aj-os">${bot("eraduvida", "Era uma dúvida, me responda")}</div>` : ""}`);
-    else if (m.situacao === "aberta") h += fala(`<p>${g || m.pediu ? "Certo." : "Essa eu ainda não sei responder."} ${quem()}</p>`);
+    else if (m.situacao === "aberta") h += fala(`<p>${g || m.pediu ? "Certo." : "Essa eu ainda não sei responder."} ${quem(m)}</p>`);
     if (m.situacao === "vai_fazer") h += fala("<p><b>Vamos fazer.</b> Entrou na lista das próximas atualizações.</p>", "boa");
     if (m.situacao === "feita") h += fala("<p><b>Está pronto.</b> A sua sugestão já foi feita.</p>", "boa");
     if (m.resposta) h += fala(`<small>Resposta do coordenador do movimento</small><p>${esc(m.resposta)}</p>`, "boa");
