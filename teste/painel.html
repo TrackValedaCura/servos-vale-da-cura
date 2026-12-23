@@ -275,6 +275,7 @@ select option{background:#141413;color:#fff}
 
 <!-- APP -->
 <div id="app" hidden>
+<p id="semrede" role="status" hidden style="margin:0;padding:11px 16px;background:#1d120c;border-bottom:1px solid #6b2c10;color:#f1c9b5;font-size:14px;line-height:1.45;text-align:center"></p>
   <div class="demo-bar" id="demo-bar" hidden>
     <div class="wrap">
       <span><b>Modo demonstração.</b> Os dados ficam só neste navegador até o banco ser configurado no arquivo config.js.</span>
@@ -375,6 +376,7 @@ select option{background:#141413;color:#fff}
 
 <script src="config.js"></script>
 
+<script src="assets/copia.js"></script>
 <script src="assets/common.js"></script>
 <script>
 (function () {
@@ -533,12 +535,19 @@ select option{background:#141413;color:#fff}
     Store.subscribe(onChange, (on) => $("live").classList.toggle("on", on));
   }
   async function reload() {
-    try { [rows] = await Promise.all([Store.list(), carregaFalta()]); render(); }
+    try { 
+      const r = await Copia.busca("selecao", async () => { const [lista] = await Promise.all([Store.list(), carregaFalta()]); return { lista, extra: { falta: FALTA, areas: AREAS.filter((a) => a.interna) } }; });
+      rows = r.lista;
+      if (r.em) { FALTA = r.extra.falta || {}; }
+      $("semrede").hidden = !r.em; if (r.em) $("semrede").textContent = Copia.aviso(r.em);
+      render();
+    }
     catch (err) {
       console.error(err);
-      $("tbody").innerHTML = '<tr><td colspan="8" class="empty"><b>Sem acesso aos dados</b>Sua entrada pode ter vencido. Saia e entre de novo.</td></tr>';
+      $("tbody").innerHTML = `<tr><td colspan="8" class="empty">${Copia.semRede(err) ? "<b>Sem internet</b>Este aparelho ainda não tem uma lista guardada. Abra uma vez com sinal." : "<b>Sem acesso aos dados</b>Sua entrada pode ter vencido. Saia e entre de novo."}</td></tr>`;
     }
   }
+  addEventListener("online", () => { if (started) reload(); });
   const flashIds = new Set();
   let tFalta;
   setInterval(() => { if (!document.hidden) carregaFalta().then(render); }, 120000);
