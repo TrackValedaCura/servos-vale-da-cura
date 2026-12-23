@@ -292,7 +292,7 @@
     if (E.lista.some((m) => m.vista === false)) P.rpc("ajuda_vi").then(() => { E.lista.forEach((m) => { m.vista = true; }); conta1(); }, () => {});
   });
 
-  /* O botão fica no canto de baixo, à direita, em todas as telas da equipe e no início para quem já entrou. */
+  /* O botão fica no canto de baixo, à direita, só nas telas da equipe, depois de entrar. Nunca no início nem em página pública. */
   const nav = document.getElementById("nav-eq"), app = document.getElementById("app"); if (!nav || !app) return;
   document.head.append(st); document.body.append(bt, cx);
   let visto = "";
@@ -303,7 +303,7 @@
     poe(); if (!q.dataset.aj) { q.dataset.aj = "1"; q.addEventListener("load", poe); }
   }
   function mostra() {
-    const v = !!conta().id && (!nav.hidden || !location.hash.slice(1)); bt.hidden = !v; document.body.classList.toggle("com-aj", v); if (!v && cx.open) cx.close();
+    const v = !!conta().id && !nav.hidden; bt.hidden = !v; document.body.classList.toggle("com-aj", v); if (!v && cx.open) cx.close();
     if (!v) { visto = ""; return; } folga(); if (visto !== conta().id) { visto = conta().id; carrega(); }
   }
   new MutationObserver(mostra).observe(nav, { attributes: true, childList: true }); new MutationObserver(mostra).observe(app, { childList: true }); mostra();
