@@ -123,6 +123,13 @@
   .legend span { display: inline-flex; gap: 7px; align-items: center; }
   .legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid var(--line-2); }
 
+  .exp-wrap { position: relative; }
+  .exp-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 300px; max-height: 70vh; overflow-y: auto; background: #151514; border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+  .exp-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text); padding: 11px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .exp-menu button small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+  .exp-menu button:hover { background: var(--orange-soft); }
+  .exp-menu .exp-sep { font-family: var(--display); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 11.5px; color: var(--dim); padding: 10px 12px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+  @media (max-width: 640px) { .exp-menu { right: auto; left: 0; width: min(300px, 86vw); } }
   .toast-box { position: fixed; bottom: 18px; right: 18px; z-index: 60; display: grid; gap: 8px; }
   .toast { background: #1d1d1b; border: 1px solid var(--line-2); border-left: 3px solid var(--orange); padding: 12px 16px; border-radius: 10px; font-size: 14px; max-width: 340px; }
   .toast.err { border-left-color: var(--danger); }
@@ -187,8 +194,11 @@ select option{background:#141413;color:#fff}
         <button data-v="todos">Todos<span class="n" id="n-todos">0</span></button>
         <button data-v="inaptos">Inaptos<span class="n" id="n-in">0</span></button>
       </div>
-      <button class="small-btn" id="export" style="padding:11px 14px">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Baixar planilha</button>
+      <div class="exp-wrap">
+        <button class="small-btn" id="export" style="padding:11px 14px" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Baixar planilha ▾</button>
+        <div class="exp-menu" id="exp-menu" hidden></div>
+      </div>
     </div>
     <div class="legend">
       <span><i style="background:var(--ok);border-color:var(--ok)"></i>Presente</span>
@@ -522,38 +532,83 @@ select option{background:#141413;color:#fff}
     });
     return xlsxP;
   }
-  $("export").addEventListener("click", async () => {
-    let X;
-    try { X = await loadXLSX(); } catch { toast("Não foi possível gerar a planilha. Verifique a internet.", true); return; }
-    const pm = presMap();
-    let list = selected();
-    if (state.view === "equipe" && hasTeam()) list = list.filter((r) => r.area_selecionada === myArea);
-    list.sort((a, b) => String(areaName(a.area_selecionada)).localeCompare(areaName(b.area_selecionada), "pt-BR") || String(a.nome).localeCompare(b.nome, "pt-BR"));
-    const head = ["Nome", "Nº legendário", "Área", "WhatsApp", ...dias.map((d, i) => `${i + 1}º dia (${fmtCurto(d.data)})`), "Faltas", "Situação"];
+  /* Menu: planilha total (todas as áreas, com uma aba por área) ou só uma área */
+  const byArea = (a, b) => String(areaName(a.area_selecionada)).localeCompare(areaName(b.area_selecionada), "pt-BR") || String(a.nome).localeCompare(b.nome, "pt-BR");
+  const situacao = (s) => (s.inapto ? "INAPTO" : s.faltas ? "1 falta" : "Apto");
+  function areasComServos() {
+    const ids = [...new Set(selected().map((r) => r.area_selecionada))];
+    return ids.sort((a, b) => String(areaName(a)).localeCompare(areaName(b), "pt-BR"));
+  }
+  function drawExpMenu() {
+    const pm = presMap(), all = selected();
+    const conta = (lst) => { const ap = lst.filter((r) => !statsOf(r, pm).inapto).length; return `${lst.length} ${lst.length === 1 ? "servo" : "servos"} · ${ap} ${ap === 1 ? "apto" : "aptos"}`; };
+    let h = `<button data-exp="total">Planilha total<small>Todas as áreas juntas, com uma aba para cada área · ${conta(all)}</small></button>`;
+    if (hasTeam()) { const t = all.filter((r) => r.area_selecionada === myArea); h += `<button data-exp="${esc(myArea)}">Minha equipe · ${esc(areaName(myArea))}<small>${conta(t)}</small></button>`; }
+    const ids = areasComServos();
+    if (ids.length) h += '<div class="exp-sep">Por área</div>' + ids.map((id) => `<button data-exp="${esc(id)}">${esc(areaName(id))}<small>${conta(all.filter((r) => r.area_selecionada === id))}</small></button>`).join("");
+    else h += '<div class="exp-sep">Ninguém selecionado ainda</div>';
+    $("exp-menu").innerHTML = h;
+  }
+  function closeExp() { $("exp-menu").hidden = true; $("export").setAttribute("aria-expanded", "false"); }
+  $("export").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!$("exp-menu").hidden) return closeExp();
+    drawExpMenu(); $("exp-menu").hidden = false; $("export").setAttribute("aria-expanded", "true");
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".exp-wrap")) closeExp(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeExp(); });
+  $("exp-menu").addEventListener("click", (e) => { const b = e.target.closest("button[data-exp]"); if (!b) return; closeExp(); exportar(b.dataset.exp); });
+
+  const sheetName = (n) => String(n).replace(/[\\/?*[\]:]/g, "").slice(0, 31) || "Área";
+  function makeSheet(X, list, pm, title, comArea) {
+    const head = ["Nome", "Nº legendário", ...(comArea ? ["Área"] : []), "WhatsApp", ...dias.map((d, i) => `${i + 1}º dia (${fmtCurto(d.data)})`), "Presenças", "Faltas", "Situação"];
     const G = { fill: { fgColor: { rgb: "C6EFCE" } }, font: { color: { rgb: "006100" }, bold: true }, alignment: { horizontal: "center" } };
     const R = { fill: { fgColor: { rgb: "FFC7CE" } }, font: { color: { rgb: "9C0006" }, bold: true }, alignment: { horizontal: "center" } };
     const H = { fill: { fgColor: { rgb: "FF4D0A" } }, font: { color: { rgb: "FFFFFF" }, bold: true } };
-    const title = `Santificação · ${$("ev-line").textContent}${state.view === "equipe" && hasTeam() ? " · " + areaName(myArea) : ""}`;
-    const aoa = [[title], head];
+    const aptos = list.filter((r) => !statsOf(r, pm).inapto).length;
+    const aoa = [[title], [`${list.length} ${list.length === 1 ? "servo" : "servos"} · ${aptos} ${aptos === 1 ? "apto" : "aptos"} · ${list.length - aptos} ${list.length - aptos === 1 ? "inapto" : "inaptos"} (${limite}+ faltas) · gerada em ${new Date().toLocaleString("pt-BR", { timeZone: TZ })}`], head];
     list.forEach((r) => {
       const s = statsOf(r, pm);
-      aoa.push([r.nome, r.numero_legendario, areaName(r.area_selecionada), r.whatsapp,
-        ...dias.map((d) => (pm.has(d.id + "|" + r.id) ? "Presente" : isDone(d) ? "Faltou" : "—")), s.faltas, s.inapto ? "INAPTO" : s.faltas ? "1 falta" : "Apto"]);
+      aoa.push([r.nome, r.numero_legendario, ...(comArea ? [areaName(r.area_selecionada)] : []), r.whatsapp,
+        ...dias.map((d) => (pm.has(d.id + "|" + r.id) ? "Presente" : isDone(d) ? "Faltou" : "—")), s.presentes, s.faltas, situacao(s)]);
     });
     const ws = X.utils.aoa_to_sheet(aoa);
-    ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }];
-    ws["!cols"] = head.map((h, i) => ({ wch: i === 0 ? 34 : i === 3 ? 18 : i === 2 ? 16 : 14 }));
+    ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: head.length - 1 } }];
+    ws["!cols"] = head.map((h) => ({ wch: h === "Nome" ? 34 : h === "WhatsApp" ? 18 : h === "Área" ? 16 : 14 }));
     if (ws.A1) ws.A1.s = { font: { bold: true, sz: 14, color: { rgb: "FF4D0A" } } };
-    head.forEach((_, c) => { const a = X.utils.encode_cell({ r: 1, c }); if (ws[a]) ws[a].s = H; });
-    for (let i = 2; i < aoa.length; i++) aoa[i].forEach((v, c) => {
+    if (ws.A2) ws.A2.s = { font: { italic: true, color: { rgb: "555555" } } };
+    head.forEach((_, c) => { const a = X.utils.encode_cell({ r: 2, c }); if (ws[a]) ws[a].s = H; });
+    for (let i = 3; i < aoa.length; i++) aoa[i].forEach((v, c) => {
       const a = X.utils.encode_cell({ r: i, c }); if (!ws[a]) return;
       if (v === "Presente" || v === "Apto") ws[a].s = G;
       if (v === "Faltou" || v === "INAPTO") ws[a].s = R;
     });
+    return ws;
+  }
+  async function exportar(qual) {
+    let X;
+    try { X = await loadXLSX(); } catch { toast("Não foi possível gerar a planilha. Verifique a internet.", true); return; }
+    const pm = presMap(), ev = $("ev-line").textContent;
+    const all = selected().slice().sort(byArea);
     const wb = X.utils.book_new();
-    X.utils.book_append_sheet(wb, ws, "Santificação");
-    X.writeFile(wb, `santificacao-${state.view === "equipe" && hasTeam() ? myArea + "-" : ""}${hojeBV()}.xlsx`);
-  });
+    let arquivo;
+    if (qual === "total") {
+      X.utils.book_append_sheet(wb, makeSheet(X, all, pm, `Santificação · ${ev} · Todas as áreas`, true), "Todas as áreas");
+      const usados = new Set(["Todas as áreas"]);
+      areasComServos().forEach((id) => {
+        let nm = sheetName(areaName(id)); while (usados.has(nm)) nm = sheetName(nm + " ") + "2"; usados.add(nm);
+        X.utils.book_append_sheet(wb, makeSheet(X, all.filter((r) => r.area_selecionada === id), pm, `Santificação · ${ev} · ${areaName(id)}`, false), nm);
+      });
+      arquivo = `santificacao-total-${hojeBV()}.xlsx`;
+    } else {
+      const list = all.filter((r) => r.area_selecionada === qual);
+      X.utils.book_append_sheet(wb, makeSheet(X, list, pm, `Santificação · ${ev} · ${areaName(qual)}`, false), sheetName(areaName(qual)));
+      const slug = String(areaName(qual)).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "area";
+      arquivo = `santificacao-${slug}-${hojeBV()}.xlsx`;
+    }
+    X.writeFile(wb, arquivo);
+    toast("Planilha baixada: " + arquivo);
+  }
 
   boot();
 })();
