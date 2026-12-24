@@ -113,11 +113,21 @@ end $$;
 /* Lista de um TOP: cria quem não existe e, em quem já existe, só preenche o que está vazio. */
 create or replace function public.legendarios_importa(p jsonb) returns json
 language plpgsql security definer set search_path = '' as $$
-declare total int; novos int;
+declare total int; novos int; q record; outros text[];
 begin
   perform privado.exige('legendarios');
   if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 2000 then raise exception 'Lista inválida' using errcode = '22023'; end if;
-  with x as (select distinct on (r.numero) r.* from jsonb_populate_recordset(null::public.legendarios, p) r order by r.numero),
+  -- Quem serviu com o número digitado errado já pode ter ficha: a lista de formados é que manda no número.
+  for q in select l.id, l.numero antigo, y.numero certo from public.legendarios l join jsonb_populate_recordset(null::public.legendarios, p) y on y.numero <> l.numero and y.nascimento = l.nascimento
+      and split_part(privado.limpa(y.nome), ' ', 1) = split_part(privado.limpa(l.nome), ' ', 1) and privado.nomes_iguais(y.nome, l.nome) >= 2
+    where not l.formado_aqui and not exists (select 1 from public.legendarios o where o.numero = y.numero) loop
+    update public.legendarios_servicos set numero_informado = coalesce(numero_informado, q.antigo) where legendario_id = q.id;
+    update public.legendarios set numero = q.certo where id = q.id;
+  end loop;
+  -- Número que já está na ficha de outro homem: não mistura os dados, avisa.
+  select array_agg(y.nome) into outros from jsonb_populate_recordset(null::public.legendarios, p) y join public.legendarios l on l.numero = y.numero
+    where not (l.nascimento is null or l.nascimento = y.nascimento or l.telefone = y.telefone or privado.nomes_iguais(l.nome, y.nome) >= 2);
+  with x as (select distinct on (r.numero) r.* from jsonb_populate_recordset(null::public.legendarios, p) r where r.nome <> all (coalesce(outros, '{}')) order by r.numero),
   g as (insert into public.legendarios as l (numero,nome,top,nascimento,ddi,telefone,email,cidade,estado,igreja,profissao,instagram,contato_nome,contato_tel,contato_email,atualizado_em,atualizado_por)
     select numero,nome,top,nascimento,coalesce(ddi,'55'),telefone,email,cidade,estado,igreja,profissao,instagram,contato_nome,contato_tel,contato_email,now(),privado.eu() from x
     on conflict (numero) do update set formado_aqui = true, fora_manada = l.fora_manada and l.formado_aqui, top = coalesce(l.top, excluded.top), nascimento = coalesce(l.nascimento, excluded.nascimento),
@@ -127,7 +137,7 @@ begin
       contato_nome = coalesce(l.contato_nome, excluded.contato_nome), contato_tel = coalesce(l.contato_tel, excluded.contato_tel), contato_email = coalesce(l.contato_email, excluded.contato_email)
     returning (xmax = 0) novo)
   select count(*), count(*) filter (where novo) into total, novos from g;
-  return json_build_object('status', 'ok', 'novos', novos, 'ja_tinha', total - novos);
+  return json_build_object('status', 'ok', 'novos', novos, 'ja_tinha', total - novos, 'sem_ficha', coalesce(outros, '{}'));
 exception when check_violation or not_null_violation then return json_build_object('status', 'dados_invalidos');
 end $$;
 
