@@ -44,7 +44,7 @@ h2{font-family:var(--display);font-weight:800;font-size:27px;line-height:1.1}
 .gtop.on{background:var(--orange);border-color:var(--orange);color:#0d0d0c}.gtop.on b,.gtop.on small{color:#0d0d0c}
 .linha small.pf{color:#ddd8cf}.linha small.fc{color:#f1cb87}
 .curso{display:flex;align-items:center;gap:18px;width:100%;text-align:left;margin-top:12px;padding:14px 20px;border-radius:16px;border:2px solid rgba(224,162,59,.55);background:rgba(224,162,59,.1);font-weight:600;font-size:17px;line-height:1.3}.curso:hover,.curso.on{border-color:#e0a23b}.curso.on{background:rgba(224,162,59,.24)}
-.curso b{font-family:var(--display);font-weight:800;font-size:46px;line-height:1;color:#f1cb87;font-variant-numeric:tabular-nums}.curso small{display:block;color:var(--muted);font-weight:400;font-size:14.5px;margin-top:3px}
+.curso span{flex:1;min-width:0}.curso b{flex:none;font-family:var(--display);font-weight:800;font-size:46px;line-height:1;color:#f1cb87;font-variant-numeric:tabular-nums}.curso small{display:block;color:var(--muted);font-weight:400;font-size:14.5px;margin-top:3px}
 .censo{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}.cl{display:grid;grid-template-columns:1fr repeat(var(--n),48px);gap:6px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);list-style:none}.cl::-webkit-details-marker{display:none}
 summary.cl{cursor:pointer}summary.cl:hover{background:var(--orange-soft)}.cl b{text-align:right;font-variant-numeric:tabular-nums}.cl b:last-child{color:var(--orange)}.cl b i{font-style:normal;font-weight:400;color:var(--muted)}div.cl{color:var(--muted);font-size:14.5px}div.cl b{font-weight:600}
 .cd{padding:12px 14px 16px;border-bottom:1px solid var(--line);background:#0d0d0c}.cd p{margin:0 0 12px}.subs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.subs .b{min-height:44px;padding:8px 13px;font-size:15px;text-align:left}.subs b{color:var(--orange);margin-left:4px}
@@ -52,7 +52,8 @@ summary.cl{cursor:pointer}summary.cl:hover{background:var(--orange-soft)}.cl b{t
 .conta b{color:var(--text)}
 .lista{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
 .linha{display:grid;grid-template-columns:minmax(200px,1.5fr) minmax(150px,1fr) minmax(130px,.9fr) auto;gap:4px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px}
-.linha:last-child{border-bottom:0}
+.item{display:flex;align-items:center;border-bottom:1px solid var(--line)}.item:last-child,.item .linha{border-bottom:0}.item .linha{flex:1;min-width:0}
+.okg{flex:none;margin-right:14px;border-color:rgba(62,194,122,.6);color:#8fe3b2;white-space:nowrap}.okg:hover{background:rgba(62,194,122,.14);border-color:#3ec27a}
 button.linha:hover{background:#1c1c1a}
 .linha b{font-weight:600;overflow-wrap:anywhere}
 .linha small{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
@@ -88,7 +89,9 @@ label.l{display:grid;gap:6px;color:var(--muted);font-size:15px;align-content:sta
 .env b{font:600 16px var(--body)}.env small{display:block;color:var(--muted);font-size:14px}.env.foi b{color:var(--muted);font-weight:500}
 .previa{white-space:pre-wrap;background:#0d0d0c;border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:15px;overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;z-index:300;width:max-content;max-width:calc(100vw - 28px);border:0}
+.toast .volta{margin-left:14px;background:none;border:0;color:#b83200;font-weight:700;font-size:15px;text-decoration:underline;min-height:32px;cursor:pointer}
 @media(max-width:860px){.gtops{grid-template-columns:1fr 1fr}.filtros{grid-template-columns:1fr 1fr}.nums{grid-template-columns:repeat(6,1fr)}.num{grid-column:span 2;padding:11px 12px;font-size:13.5px}.num:nth-child(-n+2){grid-column:span 3}.num b{font-size:32px}.linha{grid-template-columns:1fr auto}.linha>:nth-child(2){grid-column:1}.linha>:nth-child(3){grid-column:1}.linha>:nth-child(4){grid-column:2;grid-row:1/4}}
+@media(max-width:860px){.item{display:block}.okg{display:flex;width:calc(100% - 32px);margin:0 16px 14px}}
 @media(max-width:560px){.grade{grid-template-columns:1fr}.gtop{padding:14px 15px;min-height:118px}.gtop span{font-size:23px}.gtop b{font-size:44px}.cl{grid-template-columns:1fr repeat(var(--n),38px);font-size:15px;padding:12px}.acoes{width:100%}.acoes .b{flex:1 1 45%}}
 </style>
 </head>
@@ -107,7 +110,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const dig=t=>String(t||'').replace(/\D/g,''), br=d=>d?d.split('-').reverse().join('/'):'';
 const S={l:[],avisos:[],sit:'',top:'f',serv:'',prof:'',sug:'',ig:'',igs:'',q:'',mostra:60,cmp:null};
-let tt; const avisa=t=>{const e=$('#toast');(dg.open?dg:document.body).append(e);e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},4200)};
+let tt; const avisa=(t,volta)=>{const e=$('#toast');(dg.open?dg:document.body).append(e);e.textContent=t;if(volta){const b=document.createElement('button');b.className='volta';b.dataset.desfaz=volta;b.textContent='Desfazer';e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},volta?8000:4200)};
 
 /* ---------- Telefone ---------- */
 /* Vale quando dá para mandar mensagem. O DDD 55 é do Rio Grande do Sul: fora de lá, quase sempre é o 55 do Brasil escrito no lugar do DDD. */
@@ -239,6 +242,15 @@ async function grava(f,d,msg){
   catch(x){ console.error(x); avisa(x.st==='ja_existe'?'Já existe um legendário com esse número.':x.st==='dados_invalidos'?'Confira os dados: tem algum campo escrito errado.':x.rede?'Não salvou: sem conexão. Tente de novo.':'Não salvou. Tente de novo.'); return false; }
 }
 
+/* Um toque para dizer se a pessoa está no grupo. Só anota aqui: não mexe no WhatsApp. */
+let gravando=false;
+async function marcaGrupo(id,sim,msg){
+  if(gravando) return; gravando=true; const y=scrollY, p=S.l.find(x=>x.id===id), antes=p.no_grupo;
+  try{ if(await grava('legendarios_grupo',{p_sim:sim?[id]:[],p_nao:sim?[]:[id]})){ if(dg.open)dg.close(); scrollTo(0,y); avisa(msg||`${p.nome.split(' ')[0]}: ${sim?'marcado no grupo.':'marcado fora do grupo.'}`,!msg&&antes!==true&&sim?id+'|'+(antes===false?'nao':''):''); } }
+  finally{ gravando=false }
+}
+async function desfaz(v){const [id,s]=v.split('|');if(s)return marcaGrupo(id,false,'Desfeito.');if(await grava('legendario_salvar',{p_id:id,p:{no_grupo:null}}))avisa('Desfeito.')}
+
 /* ---------- Tela principal ---------- */
 function botoesTop(){
   const f=S.l.filter(p=>p.formado_aqui), t=[...new Set(f.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
@@ -247,7 +259,7 @@ function botoesTop(){
 }
 function avisoCurso(){
   const l=S.l.filter(p=>doTop(p)&&p.falta), on=S.serv==='curso'; if(!l.length&&!on) return '';
-  return `<button class="curso ${on?'on':''}" data-curso aria-pressed="${on}"><b>${l.length}</b><span>Nunca serviram e provavelmente não fizeram o curso<small>${l.filter(p=>p.sit==='sim').length} no grupo da Manada, ${l.filter(p=>p.sit==='nao').length} faltam no grupo. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button>`;
+  return `<button class="curso ${on?'on':''}" data-curso aria-pressed="${on}"><b>${l.length}</b><span>Nunca serviram e provavelmente não fizeram o curso<small>${l.filter(p=>p.sit==='sim').length} no grupo da Manada, ${l.filter(p=>p.sit==='nao').length} fora do grupo. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button>`;
 }
 /* As contas dos dois filtros seguem o TOP e o serviço escolhidos. */
 function filtroProf(){
@@ -271,9 +283,10 @@ function desenha(){
   ${S.avisos.length?`<section style="margin-top:38px"><h2>Mensagens</h2><div class="avisos">${S.avisos.map(a=>{const f=feitos(a),t=destinos(a).length;return `<button class="aviso" data-aviso="${a.id}"><span><b>${esc(a.titulo)}</b><small>${esc(a.quem)}, ${quando(a.criado_em)}</small></span><span>${f} de ${t}</span><span class="barra"><i style="width:${t?f/t*100:0}%"></i></span></button>`}).join('')}</div></section>`:''}`;
 }
 const quando=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};
+const faltaOk=p=>p.sit==='nao'||p.sit==='conferir'||p.sit==='duvida';
 function corpo(v){
   return `<div class="conta"><span><b>${v.length}</b> ${v.length===1?'legendário':'legendários'} nesta lista</span><div class="acoes"><button class="b pri" data-a="mensagem" ${v.length?'':'disabled'}>Mandar mensagem</button><button class="b" data-a="vcf" ${v.length?'':'disabled'}>Baixar contatos</button><button class="b" data-a="xlsx" ${v.length?'':'disabled'}>Baixar planilha</button></div></div>
-  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
+  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
 }
 const redesenhaLista=()=>{$('#corpo').innerHTML=corpo(visiveis())};
 
@@ -298,6 +311,7 @@ function ficha(p){
   const v=p||{ddi:'55',cidade:'Boa Vista',estado:'Roraima'};
   S.ed=p?p.id:null;
   janela(p?esc(p.nome):'Nova ficha',`${p?`<p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span>${p.inscrito?'<span class="et ok">Pré-inscrito para servir no próximo TOP</span>':''}${idade(p)!==null?`<span class="et">${idade(p)} anos</span>`:''}</p>${p.tel?`<p style="margin-bottom:16px"><a class="b" target="_blank" rel="noopener" href="${wa(p)}">Abrir conversa no WhatsApp</a></p>`:''}`:''}
+  ${p&&faltaOk(p)?`<p style="margin-bottom:16px"><button class="b okg" style="margin:0" data-ok="${p.id}">✓ No grupo</button></p>`:p&&p.sit==='sim'?`<p style="margin-bottom:16px"><button class="b" data-sai="${p.id}">Não está mais no grupo</button></p>`:''}
   ${p?fichaServ(p)+fichaProf(p):''}
   ${p&&p.nosso?`<label class="l" style="margin-bottom:16px">Curso para servir<select class="input" name="curso" form="fc"><option value="">Automático: ${CURSO[cursoAuto(p)][0]}</option><option value="fez" ${p.curso==='fez'?'selected':''}>Fez os dois cursos</option><option value="um" ${p.curso==='um'?'selected':''}>Fez só um dos dois</option><option value="nao" ${p.curso==='nao'?'selected':''}>Não fez o curso</option></select><small class="dica" style="margin:0">São dois: Top Service Training Day e Top Global Service. ${p.vez.length?'Quem já serviu conta como quem já fez.':p.inscrito?`Na pré-inscrição ele informou: Training Day ${p.insc_td?'sim':'não'}, Global Service ${p.insc_gs?'sim':'não'}.`:'Ele nunca serviu e ainda não informou se fez.'}</small></label>`:''}
   ${p?fichaIg(p):''}
@@ -461,8 +475,11 @@ const A={
 };
 document.addEventListener('click',ev=>{
   if(ev.target===dg) return dg.close();
-  const b=ev.target.closest('[data-a],[data-curso],[data-gtop],[data-censo],[data-ig],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
+  const b=ev.target.closest('[data-a],[data-ok],[data-sai],[data-desfaz],[data-curso],[data-gtop],[data-censo],[data-ig],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
   if(d.a) A[d.a](b);
+  else if(d.ok) marcaGrupo(d.ok,true);
+  else if(d.sai) marcaGrupo(d.sai,false);
+  else if(d.desfaz) desfaz(d.desfaz);
   else if(d.curso!==undefined){S.serv=S.serv==='curso'?'':'curso';S.sit='';S.mostra=60;desenha()}
   else if(d.censo){S.censo=d.censo;telaCenso()}
   else if(d.ig){Object.assign(S,{ig:d.ig,igs:d.igs||'',top:S.censo==='t'?'':'f',serv:'',prof:'',sug:'',sit:'',q:'',mostra:60});desenha();dg.close();$('#corpo').scrollIntoView({block:'start'})}
