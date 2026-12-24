@@ -217,6 +217,7 @@ create policy "medicos atualizam" on public.intercorrencias for update to authen
 
 /* ---------- Foto da pré-inscrição: a mesma serve para o coordenador e para a triagem ---------- */
 alter table public.inscricoes add column if not exists foto text;
+alter table public.inscricoes add column if not exists pista text check (char_length(pista) between 2 and 80); -- pista em que o legendário se formou
 -- Pasta de uso único. Só um caminho que nasceu aqui, ou a foto que a própria pessoa enviou na triagem, pode virar foto da inscrição:
 -- assim ninguém aponta a foto para o exame de outra pessoa.
 create table if not exists privado.fotos_envio (

@@ -629,7 +629,7 @@ select option{background:#141413;color:#fff}
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
       if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
-        const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor, r.pista].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         if (!hay.includes(q) && !(String(r.whatsapp || "") + " " + String(r.cpf || "")).replace(/[^\d ]/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
       }
       return true;
@@ -872,6 +872,7 @@ select option{background:#141413;color:#fff}
           <dt>2ª opção</dt><dd>${esc(areaName(r.area_2))}</dd>
           ${r.titulo_ministerial ? `<dt>Título ministerial</dt><dd>${esc(r.titulo_ministerial)}</dd>` : ""}
           ${r.area_saude ? `<dt>Área na saúde</dt><dd>${esc(r.area_saude)}</dd>` : ""}
+          <dt>Pista em que se formou</dt><dd>${esc(r.pista || "—")}</dd>
           <dt>Já serviu</dt><dd>${esc(TOPS_LABEL[r.tops_servidos] || "—")}</dd>
           <dt>Áreas em que serviu</dt><dd>${esc(histText(r.historico_areas) || "—")}</dd>
           <dt>Training Day</dt><dd>${r.train_day ? "Sim" : "Não"}</dd>
@@ -1100,6 +1101,7 @@ select option{background:#141413;color:#fff}
     obs: ["Observações", (r) => r.observacoes || "", 40],
     op1: ["1ª opção", (r) => areaName(r.area_1), 13],
     op2: ["2ª opção", (r) => areaName(r.area_2), 13],
+    pista: ["Pista em que se formou", (r) => r.pista || "", 24],
     tops: ["Já serviu", (r) => TOPS_LABEL[r.tops_servidos] || "", 15],
     hist: ["Áreas em que já serviu", (r) => histText(r.historico_areas), 26],
     td: ["Fez Training Day", (r) => yesNo(r.train_day), 15],
@@ -1109,9 +1111,9 @@ select option{background:#141413;color:#fff}
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
-  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
-  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
+  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
 
   // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
   const XS = {
