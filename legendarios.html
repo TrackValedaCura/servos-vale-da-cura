@@ -37,7 +37,15 @@ h2{font-family:var(--display);font-weight:800;font-size:27px;line-height:1.1}
 .num b{display:block;font-family:var(--display);font-weight:800;font-size:38px;line-height:1;color:var(--text);margin-bottom:3px;font-variant-numeric:tabular-nums}
 .num:hover{border-color:var(--line-2)}
 .num.on{border-color:var(--orange);background:var(--orange-soft);color:var(--text)}
-.filtros{display:grid;grid-template-columns:1fr 230px 200px;gap:10px;margin-bottom:12px}
+.filtros{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}.filtros #q{grid-column:1/-1}.filtros .input{min-width:0;text-overflow:ellipsis}
+.gtops{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 0}
+.gtop{text-align:left;background:var(--panel);border:2px solid var(--line-2);border-radius:16px;padding:18px 20px;min-height:128px}.gtop:hover{border-color:var(--orange)}
+.gtop span{display:block;font-family:var(--display);font-weight:800;font-size:27px;line-height:1.05}.gtop b{display:block;font-family:var(--display);font-weight:800;font-size:52px;line-height:1;color:var(--orange);font-variant-numeric:tabular-nums}.gtop small{color:var(--muted);font-size:14.5px;line-height:1.3;display:block}
+.gtop.on{background:var(--orange);border-color:var(--orange);color:#0d0d0c}.gtop.on b,.gtop.on small{color:#0d0d0c}
+.linha small.pf{color:#ddd8cf}
+.censo{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}.cl{display:grid;grid-template-columns:1fr repeat(var(--n),48px);gap:6px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);list-style:none}.cl::-webkit-details-marker{display:none}
+summary.cl{cursor:pointer}summary.cl:hover{background:var(--orange-soft)}.cl b{text-align:right;font-variant-numeric:tabular-nums}.cl b:last-child{color:var(--orange)}.cl b i{font-style:normal;font-weight:400;color:var(--muted)}div.cl{color:var(--muted);font-size:14.5px}div.cl b{font-weight:600}
+.cd{padding:12px 14px 16px;border-bottom:1px solid var(--line);background:#0d0d0c}.cd p{margin:0 0 12px}.subs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.subs .b{min-height:44px;padding:8px 13px;font-size:15px;text-align:left}.subs b{color:var(--orange);margin-left:4px}
 .conta{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:18px 0 12px;color:var(--muted)}
 .conta b{color:var(--text)}
 .lista{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
@@ -78,8 +86,8 @@ label.l{display:grid;gap:6px;color:var(--muted);font-size:15px;align-content:sta
 .env b{font:600 16px var(--body)}.env small{display:block;color:var(--muted);font-size:14px}.env.foi b{color:var(--muted);font-weight:500}
 .previa{white-space:pre-wrap;background:#0d0d0c;border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:15px;overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;z-index:300;width:max-content;max-width:calc(100vw - 28px);border:0}
-@media(max-width:860px){.nums{grid-template-columns:repeat(6,1fr)}.num{grid-column:span 2;padding:11px 12px;font-size:13.5px}.num:nth-child(-n+2){grid-column:span 3}.num b{font-size:32px}.linha{grid-template-columns:1fr auto}.linha>:nth-child(2){grid-column:1}.linha>:nth-child(3){grid-column:1}.linha>:nth-child(4){grid-column:2;grid-row:1/4}}
-@media(max-width:560px){.grade,.filtros{grid-template-columns:1fr}.acoes{width:100%}.acoes .b{flex:1 1 45%}}
+@media(max-width:860px){.gtops{grid-template-columns:1fr 1fr}.filtros{grid-template-columns:1fr 1fr}.nums{grid-template-columns:repeat(6,1fr)}.num{grid-column:span 2;padding:11px 12px;font-size:13.5px}.num:nth-child(-n+2){grid-column:span 3}.num b{font-size:32px}.linha{grid-template-columns:1fr auto}.linha>:nth-child(2){grid-column:1}.linha>:nth-child(3){grid-column:1}.linha>:nth-child(4){grid-column:2;grid-row:1/4}}
+@media(max-width:560px){.grade{grid-template-columns:1fr}.gtop{padding:14px 15px;min-height:118px}.gtop span{font-size:23px}.gtop b{font-size:44px}.cl{grid-template-columns:1fr repeat(var(--n),38px);font-size:15px;padding:12px}.acoes{width:100%}.acoes .b{flex:1 1 45%}}
 </style>
 </head>
 <body>
@@ -96,7 +104,7 @@ const $=s=>document.querySelector(s), app=$('#app'), dg=$('#dg'), dgc=$('#dgc');
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const dig=t=>String(t||'').replace(/\D/g,''), br=d=>d?d.split('-').reverse().join('/'):'';
-const S={l:[],avisos:[],sit:'',top:'n',serv:'',q:'',mostra:60,cmp:null};
+const S={l:[],avisos:[],sit:'',top:'f',serv:'',prof:'',sug:'',ig:'',igs:'',q:'',mostra:60,cmp:null};
 let tt; const avisa=t=>{const e=$('#toast');(dg.open?dg:document.body).append(e);e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},4200)};
 
 /* ---------- Telefone ---------- */
@@ -108,11 +116,90 @@ const chaveTel=n=>{let d=dig(n).replace(/^0+/,'');if((d.length===12||d.length===
 const chaveDe=p=>p.ddi==='55'?chaveTel(p.telefone):p.ddi+p.telefone;
 const wa=p=>'https://wa.me/'+p.ddi+p.telefone;
 
+/* ---------- Profissão e área sugerida ---------- */
+/* Cada grupo: nome, como a profissão aparece na lista, o que ele marcou em "Habilidades" ao se inscrever para servir, e a área que combina. */
+const PROF={
+  pastor:['Pastores',/pastor|bispo|apostolo|missionari|reverendo/,null,'DOC'],
+  saude:['Área da saúde',/medic|enferm|dentista|odonto|fisio|farmac|psicolog|fono|nutri|massoterap|quiroprax|biomedic|socorrista|veterinari/,/area de saude|medico ou enfermeiro/,'Hakunas'],
+  direito:['Direito',/advog|promotor|juiz|procurador|defensor|jurid/,null,'ADM'],
+  seguranca:['Segurança pública',/polici|soldado|militar|bombeir|delegad|perito|vigilante|seguranca|guarda|agente penal/,/bombeiro ou resgate/,'Segurança'],
+  musica:['Música e louvor',/music|cantor|instrumentista/,/louvor/,'Louvor'],
+  midia:['Foto, vídeo e design',/fotograf|influenc|design|videomak|jornalis|publicit/,/fotografo|foto e video/,'Mídias'],
+  oficio:['Obras, oficina e transporte',/engenheir|arquitet|pedreiro|mestre de obras|eletricista|mecanic|marceneir|carpinteir|pintor|motorista|operador|agricultor|estoquista|cozinheir|soldador/,/cozinha/,'Logística'],
+  gestao:['Administração e escritório',/administra|gerente|contador|contab|auditor|recepcionista|secretari|bancari|desenvolvedor/,/excel/,'ADM'],
+  comercio:['Empresários e vendas',/empreend|empresari|vendedor|representante|consultor|comerciante|atendente|caixa/,null,''],
+  ensino:['Educação e esporte',/professor|educacional|coach|personal|estudante/,null,'']};
+const gruposDe=p=>{const a=norm(p.profissao),b=norm(p.habilidades);return Object.keys(PROF).filter(k=>PROF[k][1].test(a)||PROF[k][2]&&PROF[k][2].test(b))};
+/* A profissão vale mais que a habilidade marcada. Sem uma ligação clara, não sugere nada. */
+const sugere=p=>{const a=norm(p.profissao),k=p.gr.find(g=>PROF[g][1].test(a)&&PROF[g][3])||p.gr.find(g=>PROF[g][3]);return k?PROF[k][3]:p.talvezPastor?'DOC':''};
+/* "Pr. Fulano" ou pr.fulano@: só um indício, para alguém conferir. */
+const indicioPastor=p=>/(^| )(pr|pastor|bispo|apostolo)( |$)/.test(norm(p.nome))||/^pr([._-]|[^aeiou._-])|pastor|bispo/.test(String(p.email||'').toLowerCase().split('@')[0]);
+const semProf=p=>!p.profissao||/^outr[oa]s?$/.test(norm(p.profissao)), profTxt=p=>semProf(p)?'':p.profissao;
+const AREAS=['ADM','Comunicação','DOC','Eventos','Hakunas','Logística','Louvor','Mídias','QAP','Segurança'];
+const noProf=p=>!S.prof||(S.prof==='x'?semProf(p)&&!p.gr.length:S.prof==='talvez'?p.talvezPastor:S.prof.slice(0,2)==='p:'?p.profissao===S.prof.slice(2):p.gr.includes(S.prof));
+const noSug=p=>!S.sug||(S.sug==='-'?!p.area&&!p.vez.length:p.area===S.sug);
+
+/* ---------- Igrejas ---------- */
+/* Junta as várias formas de escrever a mesma igreja. A ordem importa: a primeira que bate vale. O que não dá para saber vai para "Conferir". */
+const IGREJAS=[
+  ['Não tem igreja',/^(nenhuma?|sem)( igreja)?$|^nao (tem|tenho|frequent|participo)|nao estou fre|^visitante$|^no momento (nao|nenhuma)/],
+  ['Conferir',/ e nazareno|nazareno e |base evangeli|^(ministerio )?betel$|^evangelica$|^(ministerio internacional )?getsemani$/],
+  ['Católica',/catolic|nossa senhora|paroquia|igreja matriz|^igreja (sao|santa|santo|sagrado)/],
+  ['IDPB',/i ?d ?p ?b|idpmonte|deus pentecostal do brasil|nacao betel/,[['Monte Carmelo',/carmelo|\bmc\b/],['Redenção',/redencao/]]],
+  ['MITFAM',/mit ?i?fam|ta\w*naculo da familia/],
+  ['MIDA',/\bmida\b/],
+  ['MIR (Restauração)',/^mirr?($| )|^mi rr|^mir12|^mirror|\bmir\b|(ministerio|internacional)( internacional)?( da)? rest|^restauracao/,[['Roraima',/roraima|rraima|\brr\b|mirr/],['Centro Sul',/centro su/],['Ponta Negra',/ponta|\bpn\b/],['Rondônia',/\bro\b|pvh|porto velho/],['Mundo Novo',/mundo novo/],['Sede',/sede/]],'Não disse qual'],
+  ['Nazareno',/nazareno/],
+  ['Batista',/batista|lagoinha|nib+v|^pib\b|^ibg?e?gt|^ibget/,[['Nova Igreja Batista de Boa Vista',/nib+v|nova igreja batista( de boa.*)?$/],['Lagoinha',/lagoinha/],['Primeira Igreja Batista',/^pib|primeira/],['Getsêmani',/^ibg?e?g?e?t|getsemani/],['Pedra Viva',/pedra viva/],['Morada',/morada/],['Nacional',/nacional/]],'Outra ou não disse qual'],
+  ['Assembleia de Deus',/assembleia|^ad( |$)|^adbrasil|comader|ieadam|madureira/,[['AD Brasil',/ad ?brasil/],['Comader',/comader/],['Das Nações',/nacoes/],['Madureira',/madureira/],['Ieadam',/ieadam/]],'Outra ou não disse qual'],
+  ['Igreja da Paz (Paz Church)',/igreja da paz|^paz c/],
+  ['Videira',/videira/],['Quadrangular',/quadrangular/],['Adventista',/adventista/],
+  ['Metodista Wesleyana',/wesle[yi]ana|^imw/],
+  ['Congregação Cristã no Brasil',/congregacao crista|^crista no brasil/],
+  ['Ministério Apostólico Redenção (MAR)',/^mar( |$)|ap\w+ ren?dencao/],
+  ['Braços do Pai',/bracos do pai/],['Unidade Cristã (MIUC)',/miuc|unidade crista/],
+  ['Vida Nova',/vida nova|^idvn/],['Avivamento',/avivamento/],['Maranatha',/maranat/],
+  ['Arca da Aliança',/arca/],['Ministério IDE',/^ministerio (apostolico )?ide$/],
+  ['Deus é Amor',/deus e amor/],['Universal',/^(igreja )?universal/],['Presbiteriana',/presbiter/],
+  ['Outras igrejas',/igreja|ministerio|church|comunidade|evangelic|congrega|mormo|sara nossa terra|em cristo/]];
+const SEMIG=['Conferir','Não tem igreja','Não informou'];
+const achaIg=t=>{const n=norm(t);if(!n||/^(nao informad[oa]|outr[oa]s?|x+)$/.test(n))return 'Não informou';const g=IGREJAS.find(x=>x[1].test(n));return g?g[0]:'Conferir'};
+/* A unidade dentro do grupo: em "Outras igrejas" e "Conferir", o que a pessoa escreveu. */
+const parteIg=(g,t)=>{const x=IGREJAS.find(i=>i[0]===g),n=norm(t);if(!x)return '';if(g==='Outras igrejas'||g==='Conferir')return t||'';if(!x[2])return '';const s=x[2].find(i=>i[1].test(n));return s?s[0]:x[3]||'Não disse qual'};
+const chavePr=t=>norm(t).replace(/^((ap|ao|apostolo|pastora?|pra?|bispo|missionario) )+/,'');
+/* Vale nesta ordem: o que alguém corrigiu na ficha, a pré-inscrição (mais recente), a planilha do TOP e, por fim, o nome do pastor. */
+function igrejas(){
+  const pr={}; S.l.forEach(p=>{
+    const a=achaIg(p.insc_igreja), b=achaIg(p.igreja), firme=x=>!SEMIG.includes(x)||x==='Não tem igreja';
+    p.igTxt=firme(a)||b==='Não informou'?p.insc_igreja||p.igreja:p.igreja; p.ig=firme(a)?a:b==='Não informou'?a:b; p.igPor=firme(a)&&a!==b?'insc':'';
+    const k=chavePr(p.insc_pastor); if(k&&k.includes(' ')&&!SEMIG.includes(p.ig)){pr[k]=pr[k]||{};pr[k][p.ig]=(pr[k][p.ig]||0)+1}
+  });
+  S.l.forEach(p=>{
+    const c=pr[chavePr(p.insc_pastor)]; if(c&&(p.ig==='Conferir'||p.ig==='Não informou')){p.ig=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];p.igPor='pastor'}
+    p.igAuto=p.ig; if(p.igreja_grupo){p.ig=p.igreja_grupo;p.igPor='mao'} p.igSub=parteIg(p.ig,p.igTxt);
+  });
+}
+const FIM_IG=['Outras igrejas',...SEMIG], ordemIg=(l,q)=>[...new Set(l.map(p=>p.ig))].sort((a,b)=>FIM_IG.indexOf(a)-FIM_IG.indexOf(b)||q(b)-q(a)||a.localeCompare(b,'pt'));
+const nomesIg=()=>IGREJAS.map(x=>x[0]).filter(x=>!SEMIG.includes(x)).sort((a,b)=>a.localeCompare(b,'pt')).concat(SEMIG);
+function telaCenso(){
+  const todos=S.censo==='t', l=S.l.filter(p=>todos||p.formado_aqui), T=todos?[]:[...new Set(l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b), conta={};
+  l.forEach(p=>{conta[p.ig]=(conta[p.ig]||0)+1}); const li=(a,b,c)=>`<${c||'div'} class="cl" style="--n:${T.length+1}"><span>${a}</span>${b.map(x=>`<b>${x||'<i>0</i>'}</b>`).join('')}</${c||'div'}>`;
+  const com=l.filter(p=>!SEMIG.includes(p.ig)).length;
+  janela('Censo das igrejas',`<div class="acoes" style="margin-bottom:14px"><button class="b ${todos?'':'pri'}" data-censo="f">Formados nos nossos TOPs</button><button class="b ${todos?'pri':''}" data-censo="t">Todos com ficha</button></div>
+  <p><b>${com}</b> de ${l.length} têm igreja identificada. Toque em uma igreja para ver os detalhes e os nomes.</p>
+  <div class="censo">${li('Igreja',T.map(t=>esc(t)).concat('Total'))}${ordemIg(l,g=>conta[g]).map(g=>{
+    const m=l.filter(p=>p.ig===g), sub={}; m.forEach(p=>{const s=p.igSub;if(s)sub[s]=(sub[s]||0)+1}); const ks=Object.keys(sub).sort((a,b)=>sub[b]-sub[a]||a.localeCompare(b,'pt'));
+    const v={}; m.forEach(p=>{const k=chavePr(p.insc_pastor);if(k&&k!=='sem pastor'&&!v[k])v[k]=p.insc_pastor.trim()}); const pr=Object.keys(v).map(k=>v[k]);
+    return `<details>${li(esc(g),T.map(t=>m.filter(p=>p.top===t).length).concat(m.length),'summary')}<div class="cd">${ks.length?`<div class="subs">${ks.map(k=>`<button class="b" data-ig="${esc(g)}" data-igs="${esc(k)}">${esc(k)} <b>${sub[k]}</b></button>`).join('')}</div>`:''}${pr.length?`<p class="dica">Pastores citados na pré-inscrição: ${esc(pr.join(', '))}</p>`:''}<button class="b pri" data-ig="${esc(g)}">Ver ${m.length===1?'o nome':`os ${m.length} nomes`}</button></div></details>`}).join('')}</div>
+  <p class="dica">O sistema junta as várias formas de escrever a mesma igreja. Em “Conferir” está o que não deu para saber. Para corrigir, abra a ficha e escolha a igreja certa. O nome do pastor só existe para quem fez a pré-inscrição no site.</p>`);
+}
+
 /* ---------- Situação no grupo ---------- */
 const SIT={sim:['No grupo','ok'],nao:['Falta no grupo','bad'],duvida:['Conferir telefone','warn'],conferir:['Ainda não conferido',''],fora:['Fora da conferência','']};
 function arruma(){
+  igrejas();
   const c={}; S.l.forEach(p=>{if(p.telefone){const k=chaveDe(p);c[k]=(c[k]||0)+1}});
-  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao].join(' '))+' '+(p.telefone||'');
+  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
     p.sit=p.fora_manada?'fora':p.no_grupo===true?'sim':!p.tel||p.rep?'duvida':p.no_grupo===false?'nao':'conferir'});
 }
 const marcas=()=>[...new Set(S.l.map(p=>p.marca).filter(Boolean))].sort(), tops=()=>[...new Set(S.l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
@@ -123,7 +210,8 @@ const e2=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l[l.length-1], 
 /* "Serviu 2 vezes: 1 em Logística e 1 em Segurança" */
 const resumoServ=p=>{if(!p.vez.length)return 'Nunca serviu';const c={};p.vez.forEach(s=>{c[s.area]=(c[s.area]||0)+1});const k=Object.keys(c);return `Serviu ${vezes(p.vez.length)}: `+(p.vez.length===1?k[0]:k.length===1?'todas em '+k[0]:e2(k.map(a=>`${c[a]} em ${a}`)))};
 const noServ=p=>S.serv[0]==='a'&&S.serv[1]===':'?p.vez.some(s=>s.area===S.serv.slice(2)):SERV[S.serv][1](p);
-const noTop=p=>(GRUPOS[S.top]?GRUPOS[S.top][1](p):S.top[0]==='m'?p.marca===S.top.slice(1):p.top===S.top)&&noServ(p);
+const doTop=p=>GRUPOS[S.top]?GRUPOS[S.top][1](p):S.top[0]==='m'?p.marca===S.top.slice(1):p.top===S.top;
+const noTop=p=>doTop(p)&&noServ(p)&&noProf(p)&&noSug(p)&&(!S.ig||p.ig===S.ig&&(!S.igs||p.igSub===S.igs));
 const visiveis=()=>{const q=norm(S.q),n=dig(S.q);return S.l.filter(p=>noTop(p)&&(!S.sit||p.sit===S.sit)&&(!q||q.split(' ').every(x=>p.b.includes(x))||n.length>=4&&(p.telefone||'').includes(n)))};
 const idade=p=>{if(!p.nascimento)return null;const [a,m,d]=p.nascimento.split('-').map(Number),h=new Date();return h.getFullYear()-a-(h.getMonth()+1<m||h.getMonth()+1===m&&h.getDate()<d?1:0)};
 const menor=p=>{const i=idade(p);return i!==null&&i<18};
@@ -142,22 +230,36 @@ async function grava(f,d,msg){
 }
 
 /* ---------- Tela principal ---------- */
+function botoesTop(){
+  const f=S.l.filter(p=>p.formado_aqui), t=[...new Set(f.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
+  const b=(k,n,l)=>{const s=l.filter(p=>!p.vez.length).length;return `<button class="gtop ${S.top===k?'on':''}" data-gtop="${esc(k)}" aria-pressed="${S.top===k}"><span>${n}</span><b>${l.length}</b><small>${l.length===1?'formado':'formados'}, ${s} nunca ${s===1?'serviu':'serviram'}</small></button>`};
+  return f.length?`<section class="gtops" aria-label="Formados em cada TOP">${t.map(x=>b(x,'TOP '+esc(x),f.filter(p=>p.top===x))).join('')}${b('f','Todos juntos',f)}</section>`:'';
+}
+/* As contas dos dois filtros seguem o TOP e o serviço escolhidos. */
+function filtroProf(){
+  const l=S.l.filter(p=>doTop(p)&&noServ(p)), n=f=>l.filter(f).length, o=(k,t,c,v)=>c||v===k?`<option value="${esc(k)}" ${v===k?'selected':''}>${esc(t)} (${c})</option>`:'';
+  const pr=[...new Set(l.filter(p=>!semProf(p)).map(p=>p.profissao).concat(S.prof.slice(0,2)==='p:'?S.prof.slice(2):[]))].sort((a,b)=>a.localeCompare(b,'pt'));
+  const ar=[...new Set(AREAS.concat(l.map(p=>p.area).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'pt'));
+  return `<select class="input" id="prof" aria-label="Filtrar por profissão"><option value="">Todas as profissões</option><optgroup label="Por grupo">${Object.keys(PROF).map(k=>o(k,PROF[k][0],n(p=>p.gr.includes(k)),S.prof)).join('')}${o('talvez','Pode ser pastor, conferir',n(p=>p.talvezPastor),S.prof)}${o('x','Não informou a profissão',n(p=>semProf(p)&&!p.gr.length),S.prof)}</optgroup><optgroup label="Uma profissão">${pr.map(x=>o('p:'+x,x,n(p=>p.profissao===x),S.prof)).join('')}</optgroup></select>
+    <select class="input" id="sug" aria-label="Filtrar por área sugerida"><option value="">Área sugerida</option>${ar.map(a=>o(a,'Sugestão: '+a,n(p=>p.area===a),S.sug)).join('')}${o('-','Nunca serviu e sem sugestão',n(p=>!p.area&&!p.vez.length),S.sug)}</select>
+    <select class="input" id="ig" aria-label="Filtrar por igreja"><option value="">Todas as igrejas</option>${nomesIg().map(g=>o(g,g+(S.igs&&S.ig===g?', '+S.igs:''),n(p=>p.ig===g),S.ig)).join('')}</select>`;
+}
 function desenha(){
   const base=S.l.filter(noTop), n=k=>base.filter(p=>p.sit===k).length, v=visiveis();
   const q=(k,t)=>`<button class="num ${S.sit===k?'on':''}" data-sit="${k}" aria-pressed="${S.sit===k}"><b>${k?n(k):base.length}</b>${t}</button>`;
   app.innerHTML=`<header class="topo"><div><h1>Legendários</h1><p class="sub">Os homens formados no Track Vale da Cura e quem já serviu conosco. Só o coordenador do movimento e quem ele autorizar abrem esta aba.</p></div>
-    <div class="acoes"><button class="b" data-a="nova">Nova ficha</button><button class="b" data-a="lista">Enviar planilhas</button><button class="b pri" data-a="comparar">Conferir o grupo</button></div></header>
-  <section class="nums" aria-label="Situação no grupo da Manada">${q('','Legendários')}${q('sim','No grupo da Manada')}${q('nao','Faltam no grupo')}${q('conferir','Ainda não conferidos')}${q('duvida','Telefone para conferir')}</section>
+    <div class="acoes"><button class="b" data-a="nova">Nova ficha</button><button class="b" data-a="censo">Censo das igrejas</button><button class="b" data-a="lista">Enviar planilhas</button><button class="b pri" data-a="comparar">Conferir o grupo</button></div></header>
+  ${botoesTop()}<section class="nums" aria-label="Situação no grupo da Manada">${q('','Legendários')}${q('sim','No grupo da Manada')}${q('nao','Faltam no grupo')}${q('conferir','Ainda não conferidos')}${q('duvida','Telefone para conferir')}</section>
   <div class="filtros"><input class="input" id="q" type="search" placeholder="Buscar por nome, número, telefone ou igreja" aria-label="Buscar" value="${esc(S.q)}">
     <select class="input" id="top" aria-label="Filtrar por TOP">${Object.keys(GRUPOS).map(k=>`<option value="${k}" ${S.top===k?'selected':''}>${GRUPOS[k][0]}</option>`).join('')}${tops().map(t=>`<option value="${esc(t)}" ${S.top===t?'selected':''}>TOP ${esc(t)}</option>`).join('')}${marcas().map(m=>`<option value="m${esc(m)}" ${S.top==='m'+m?'selected':''}>${esc(m)}</option>`).join('')}</select>
-    <select class="input" id="serv" aria-label="Filtrar por serviço">${Object.keys(SERV).map(k=>`<option value="${k}" ${S.serv===k?'selected':''}>${SERV[k][0]}</option>`).join('')}${areas().map(a=>`<option value="a:${esc(a)}" ${S.serv==='a:'+a?'selected':''}>Serviram em ${esc(a)}</option>`).join('')}</select></div>
+    <select class="input" id="serv" aria-label="Filtrar por serviço">${Object.keys(SERV).map(k=>`<option value="${k}" ${S.serv===k?'selected':''}>${SERV[k][0]}</option>`).join('')}${areas().map(a=>`<option value="a:${esc(a)}" ${S.serv==='a:'+a?'selected':''}>Serviram em ${esc(a)}</option>`).join('')}</select>${filtroProf()}</div>
   <div id="corpo">${corpo(v)}</div>
   ${S.avisos.length?`<section style="margin-top:38px"><h2>Mensagens</h2><div class="avisos">${S.avisos.map(a=>{const f=feitos(a),t=destinos(a).length;return `<button class="aviso" data-aviso="${a.id}"><span><b>${esc(a.titulo)}</b><small>${esc(a.quem)}, ${quando(a.criado_em)}</small></span><span>${f} de ${t}</span><span class="barra"><i style="width:${t?f/t*100:0}%"></i></span></button>`}).join('')}</div></section>`:''}`;
 }
 const quando=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};
 function corpo(v){
   return `<div class="conta"><span><b>${v.length}</b> ${v.length===1?'legendário':'legendários'} nesta lista</span><div class="acoes"><button class="b pri" data-a="mensagem" ${v.length?'':'disabled'}>Mandar mensagem</button><button class="b" data-a="vcf" ${v.length?'':'disabled'}>Baixar contatos</button><button class="b" data-a="xlsx" ${v.length?'':'disabled'}>Baixar planilha</button></div></div>
-  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small></span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
+  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
 }
 const redesenhaLista=()=>{$('#corpo').innerHTML=corpo(visiveis())};
 
@@ -168,11 +270,22 @@ function janela(titulo,html){ dgc.innerHTML=`<div class="dt"><h2>${titulo}</h2><
 const CAMPOS=[['nome','Nome completo','in'],['numero','Número de legendário','',10],['top','TOP em que se formou','',6],['telefone','WhatsApp com DDD','',24],['ddi','Código do país','',4],['nascimento','Data de nascimento'],['email','E-mail'],['cidade','Cidade'],['estado','Estado'],['igreja','Igreja'],['profissao','Profissão'],['instagram','Instagram'],['sede','Sede'],['marca','Etiqueta'],['contato_nome','Esposa ou outro contato','in'],['contato_tel','Telefone do contato','',25],['contato_email','E-mail do contato']];
 const NUMERO=['numero','top','telefone','ddi'];
 const fichaServ=p=>`<div class="res"><div><span>${esc(resumoServ(p))}</span></div>${p.servicos.map(s=>`<div><span>TOP ${esc(s.top)}<small class="dica" style="display:block;margin:0">${s.presente?'':'Inscrito, não compareceu'}${s.outro?`${s.presente?'':'. '}Na planilha deste TOP o número dele é ${esc(s.outro)}`:''}</small></span><span>${esc(s.area)}</span></div>`).join('')}</div>${p.declarado?`<p class="dica" style="margin:-4px 0 14px">Ele declarou na inscrição: ${esc(p.declarado)}</p>`:''}`;
+function fichaIg(p){
+  const por={insc:'Vale a da pré-inscrição, que é mais recente. ',pastor:'Sugerida pelo nome do pastor. ',mao:'Escolhida por vocês. '}[p.igPor]||'';
+  return `<label class="l" style="margin-bottom:16px">Igreja no censo<select class="input" name="igreja_grupo" form="fc"><option value="">Automático: ${esc(p.igAuto)}</option>${nomesIg().filter(g=>g!=='Conferir').map(g=>`<option ${p.igreja_grupo===g?'selected':''}>${esc(g)}</option>`).join('')}</select><small class="dica" style="margin:0">${por}${p.insc_igreja?`Na pré-inscrição ele escreveu “${esc(p.insc_igreja)}”${p.insc_pastor?`, pastor ${esc(p.insc_pastor)}`:''}.`:''}</small></label>`;
+}
+const porque=p=>{const a=norm(p.profissao),k=p.gr.filter(g=>PROF[g][3]===sugere(p));return k.some(g=>PROF[g][1].test(a))?`pela profissão, ${p.profissao}`:k.length?'pelo que ele marcou em habilidades':'porque o nome ou o e-mail indica que ele pode ser pastor. Confirme com ele'};
+function fichaProf(p){
+  const s=sugere(p), op=[...new Set(AREAS.concat(p.area_indicada||[]))].sort((a,b)=>a.localeCompare(b,'pt'));
+  return `<div class="res"><div><span>Profissão</span><span>${esc(profTxt(p)||'Não informada')}</span></div>${p.habilidades?`<div><span>Habilidades</span><span>${esc(p.habilidades)}</span></div>`:''}${p.gr.length?`<div><span>Grupo</span><span>${esc(e2(p.gr.map(g=>PROF[g][0])))}</span></div>`:''}</div>
+  <label class="l" style="margin-bottom:16px">Área indicada para servir<select class="input" name="area_indicada" form="fc"><option value="">${s?`Sugestão: ${esc(s)}`:'Sem sugestão'}</option>${op.map(a=>`<option ${p.area_indicada===a?'selected':''}>${esc(a)}</option>`).join('')}</select><small class="dica" style="margin:0">${s?`Sugestão ${esc(porque(p))}. `:''}Você pode trocar. Isto é só uma indicação, não seleciona ninguém.</small></label>`;
+}
 function ficha(p){
   const v=p||{ddi:'55',cidade:'Boa Vista',estado:'Roraima'};
   S.ed=p?p.id:null;
   janela(p?esc(p.nome):'Nova ficha',`${p?`<p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span>${p.inscrito?'<span class="et ok">Pré-inscrito para servir no próximo TOP</span>':''}${idade(p)!==null?`<span class="et">${idade(p)} anos</span>`:''}</p>${p.tel?`<p style="margin-bottom:16px"><a class="b" target="_blank" rel="noopener" href="${wa(p)}">Abrir conversa no WhatsApp</a></p>`:''}`:''}
-  ${p?fichaServ(p):''}
+  ${p?fichaServ(p)+fichaProf(p):''}
+  ${p?fichaIg(p):''}
   ${p&&p.telefone&&(!p.tel||p.rep)?`<p class="av">${!p.tel?'Este número parece errado. Confira e corrija abaixo.':'Este telefone está em mais de uma ficha. Se for de outra pessoa, coloque aqui o número dele.'}</p>`:''}
   <form id="fc" class="grade">${CAMPOS.map(([k,t,c,m])=>`<label class="l ${c||''}">${t}<input class="input" name="${k}" ${k==='nascimento'?'type="date"':k==='email'||k==='contato_email'?'type="email"':''} ${NUMERO.includes(k)||k==='contato_tel'?'inputmode="numeric"':''} maxlength="${m||120}" autocomplete="off" value="${esc(v[k]||'')}" ${k==='nome'||k==='numero'?'required':''}></label>`).join('')}
   <label class="l in">Situação no grupo da Manada<select class="input" name="no_grupo"><option value="">Ainda não conferido</option><option value="sim" ${v.no_grupo===true?'selected':''}>Está no grupo</option><option value="nao" ${v.no_grupo===false?'selected':''}>Não está no grupo</option></select></label>
@@ -185,7 +298,7 @@ async function salvaFicha(bt){
   const f=$('#fc'); if(!f.reportValidity()) return; const d={}, p=S.l.find(x=>x.id===S.ed)||{};
   CAMPOS.forEach(([k])=>{const x=f.elements[k].value.trim();d[k]=NUMERO.includes(k)?dig(x):x});
   if(!d.ddi)d.ddi='55'; if(d.ddi==='55'&&/^55\d{10,11}$/.test(d.telefone))d.telefone=d.telefone.slice(2);
-  d.observacoes=f.elements.observacoes.value; ['fora_manada','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
+  d.observacoes=f.elements.observacoes.value; ['area_indicada','igreja_grupo'].forEach(k=>{if(f.elements[k])d[k]=f.elements[k].value}); ['fora_manada','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
   const g={sim:true,nao:false}[f.elements.no_grupo.value]; d.no_grupo=g===undefined?null:g;
   bt.disabled=true; const ok=await grava('legendario_salvar',{p_id:S.ed,p:d},'Ficha salva.'); bt.disabled=false; if(ok)dg.close();
 }
@@ -271,9 +384,9 @@ function vcf(){
 const pegaXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/vendor/xlsx-js-style-1.2.0.js';s.onload=ok;s.onerror=no;document.head.append(s)});
 async function xlsx(){
   const l=visiveis(); try{ await pegaXlsx(); }catch(x){ return avisa('Não consegui gerar a planilha. Confira a internet.'); }
-  const cab=['Número','Nome','TOP','WhatsApp','Situação no grupo','Nascimento','E-mail','Cidade','Estado','Igreja','Profissão','Instagram','Etiqueta','Esposa ou contato','Telefone do contato','E-mail do contato','Serviço nos nossos TOPs','Detalhe do serviço','Sede','Observações'];
-  const ws=XLSX.utils.aoa_to_sheet([cab,...l.map(p=>[p.numero,p.nome,p.top||'',p.telefone?'+'+p.ddi+' '+p.telefone:'',SIT[p.sit][0],br(p.nascimento),p.email||'',p.cidade||'',p.estado||'',p.igreja||'',p.profissao||'',p.instagram||'',p.marca||'',p.contato_nome||'',p.contato_tel||'',p.contato_email||'',resumoServ(p),p.servicos.map(s=>`TOP ${s.top}: ${s.area}${s.presente?'':' (não compareceu)'}`).join('; '),p.sede||'',p.observacoes||''])]);
-  ws['!cols']=[10,34,8,20,22,12,30,16,14,28,18,20,20,28,18,28,40,40,24,40].map(w=>({wch:w})); ws['!autofilter']={ref:ws['!ref']};
+  const cab=['Número','Nome','TOP','WhatsApp','Situação no grupo','Nascimento','E-mail','Cidade','Estado','Igreja','Profissão','Instagram','Etiqueta','Esposa ou contato','Telefone do contato','E-mail do contato','Serviço nos nossos TOPs','Área sugerida','Habilidades','Detalhe do serviço','Sede','Observações','Igreja no censo','Pastor'];
+  const ws=XLSX.utils.aoa_to_sheet([cab,...l.map(p=>[p.numero,p.nome,p.top||'',p.telefone?'+'+p.ddi+' '+p.telefone:'',SIT[p.sit][0],br(p.nascimento),p.email||'',p.cidade||'',p.estado||'',p.igreja||'',p.profissao||'',p.instagram||'',p.marca||'',p.contato_nome||'',p.contato_tel||'',p.contato_email||'',resumoServ(p),p.area||'',p.habilidades||'',p.servicos.map(s=>`TOP ${s.top}: ${s.area}${s.presente?'':' (não compareceu)'}`).join('; '),p.sede||'',p.observacoes||'',p.ig,p.insc_pastor||''])]);
+  ws['!cols']=[10,34,8,20,22,12,30,16,14,28,18,20,20,28,18,28,40,18,34,40,24,40,26,26].map(w=>({wch:w})); ws['!autofilter']={ref:ws['!ref']};
   cab.forEach((_,i)=>{ws[XLSX.utils.encode_cell({r:0,c:i})].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'D93F00'}}}});
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Legendários'); XLSX.writeFile(wb,'legendarios-vale-da-cura.xlsx');
 }
@@ -307,7 +420,7 @@ function leFicha(R){
     let t=dig(g(l,'Telefone')), d='55'; const mais=/^\+/.test(g(l,'Telefone')||''); if((t.length===12||t.length===13)&&t.startsWith('55'))t=t.slice(2);else if(mais&&t.length!==11&&t.length!==10){d=t.slice(0,3);t=t.slice(3)}
     const email=(g(l,'Email',160)||'').toLowerCase()||null, ja=/já servi em .+/i.exec(g(l,'Você já serviu antes')||''), ar=g(l,'Quais áreas já serviu',120);
     return {...comum(l,t,d),numero:String(+dig(g(l,'Número Legendário'))).slice(0,10),nascimento:dataIso(g(l,'Data Nascimento')),email,cidade:g(l,'Cidade que reside',80),estado:g(l,'Estado que reside',40),sede:/^x$/i.test(g(l,'Sede que faz parte')||'')?null:g(l,'Sede que faz parte',80),
-      declarado:[ja?ja[0]:'',ar?'áreas: '+ar:''].filter(Boolean).join('; ').slice(0,200)||null,contato_nome:g(l,'Nome esposa ou mãe'),contato_tel:telContato(null,g(l,'Telefone da esposa ou mãe')),contato_email:contatoEmail(g(l,'Email da esposa ou mãe',160),email),top:topDe(g(l,'Evento')),ingresso:g(l,'Ingresso'),presente:/^presente$/i.test(g(l,'Status')||'')};
+      habilidades:g(l,'Habilidades',300),declarado:[ja?ja[0]:'',ar?'áreas: '+ar:''].filter(Boolean).join('; ').slice(0,200)||null,contato_nome:g(l,'Nome esposa ou mãe'),contato_tel:telContato(null,g(l,'Telefone da esposa ou mãe')),contato_email:contatoEmail(g(l,'Email da esposa ou mãe',160),email),top:topDe(g(l,'Evento')),ingresso:g(l,'Ingresso'),presente:/^presente$/i.test(g(l,'Status')||'')};
   })};
   return null;
 }
@@ -322,7 +435,7 @@ async function leListas(fs){
 let duas=null;
 const confirma=(b,k,t)=>{if(duas===k){duas=null;return true}duas=k;const o=b.textContent;b.textContent=t;setTimeout(()=>{if(duas===k){duas=null;b.textContent=o}},4000);return false};
 const A={
-  denovo:abre, fecha:()=>dg.close(), nova:()=>ficha(null), lista:telaLista, comparar:telaComparar, compara, mensagem:telaMensagem, vcf, xlsx,
+  denovo:abre, fecha:()=>dg.close(), nova:()=>ficha(null), lista:telaLista, censo:telaCenso, comparar:telaComparar, compara, mensagem:telaMensagem, vcf, xlsx,
   mais(){S.mostra+=100;redesenhaLista()},
   salva:salvaFicha,
   async apaga(b){if(confirma(b,'f'+S.ed,'Toque de novo para excluir')&&await grava('legendario_apaga',{p_id:S.ed},'Ficha excluída.'))dg.close()},
@@ -333,8 +446,11 @@ const A={
 };
 document.addEventListener('click',ev=>{
   if(ev.target===dg) return dg.close();
-  const b=ev.target.closest('[data-a],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
+  const b=ev.target.closest('[data-a],[data-gtop],[data-censo],[data-ig],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
   if(d.a) A[d.a](b);
+  else if(d.censo){S.censo=d.censo;telaCenso()}
+  else if(d.ig){Object.assign(S,{ig:d.ig,igs:d.igs||'',top:S.censo==='t'?'':'f',serv:'',prof:'',sug:'',sit:'',q:'',mostra:60});desenha();dg.close();$('#corpo').scrollIntoView({block:'start'})}
+  else if(d.gtop){S.top=d.gtop;S.sit='';S.mostra=60;desenha()}
   else if(d.sit!==undefined){S.sit=d.sit;S.mostra=60;desenha()}
   else if(d.p) ficha(S.l.find(p=>p.id===d.p));
   else if(d.aviso) telaAviso(d.aviso);
@@ -343,7 +459,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;S.mostra=60;redesenhaLista()}});
 document.addEventListener('change',e=>{
-  if(e.target.id==='top'||e.target.id==='serv'){S[e.target.id]=e.target.value;S.mostra=60;desenha()}
+  if(['top','serv','prof','sug','ig'].includes(e.target.id)){S[e.target.id]=e.target.value;if(e.target.id==='ig')S.igs='';S.mostra=60;desenha()}
   else if(e.target.id==='i-arq'&&e.target.files[0]) leListas([...e.target.files]).catch(x=>{console.error(x);avisa('Não consegui ler o arquivo.')});
   else if(e.target.dataset.nm) contaFalta();
 });

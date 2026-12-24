@@ -38,6 +38,9 @@ alter table public.legendarios add column if not exists formado_aqui boolean not
 alter table public.legendarios add column if not exists sede text check (char_length(sede) <= 80);
 -- O que a própria pessoa declarou sobre serviços anteriores, que podem ser em outros TOPs.
 alter table public.legendarios add column if not exists declarado text check (char_length(declarado) <= 200);
+alter table public.legendarios add column if not exists habilidades text check (char_length(habilidades) <= 300);
+alter table public.legendarios add column if not exists area_indicada text check (char_length(area_indicada) <= 60);
+alter table public.legendarios add column if not exists igreja_grupo text check (char_length(igreja_grupo) <= 80);
 create table if not exists public.legendarios_servicos (
   legendario_id uuid not null references public.legendarios(id) on delete cascade,
   top text not null check (top ~ '^\d{1,6}$'), area text not null, presente boolean not null,
@@ -67,9 +70,9 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.exige('legendarios');
   return json_build_object(
-    'lista', (select coalesce(json_agg(to_jsonb(l) - 'criado_em' || jsonb_build_object('inscrito', i.numero is not null, 'servicos',
+    'lista', (select coalesce(json_agg(to_jsonb(l) - 'criado_em' || jsonb_build_object('inscrito', i.numero is not null, 'insc_igreja', i.igreja, 'insc_pastor', i.pastor, 'servicos',
         (select coalesce(jsonb_agg(jsonb_build_object('top', s.top, 'area', s.area, 'presente', s.presente, 'outro', s.numero_informado) order by s.top::int), '[]') from public.legendarios_servicos s where s.legendario_id = l.id)) order by lower(l.nome)), '[]')
-      from public.legendarios l left join (select distinct public.so_digitos(numero_legendario) numero from public.inscricoes) i on i.numero = l.numero),
+      from public.legendarios l left join (select distinct on (1) public.so_digitos(numero_legendario) numero, igreja, pastor from public.inscricoes order by 1, created_at desc) i on i.numero = l.numero),
     'avisos', (select coalesce(json_agg(json_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'alvo', a.alvo, 'quem', a.quem, 'criado_em', a.criado_em,
       'enviados', (select coalesce(json_agg(e.legendario_id), '[]') from public.legendarios_envios e where e.aviso_id = a.id)) order by a.criado_em desc), '[]')
       from (select * from public.legendarios_avisos order by criado_em desc limit 30) a));
@@ -86,15 +89,15 @@ begin
     if v.id is null then return json_build_object('status', 'nao_encontrado'); end if;
   else v.id := gen_random_uuid(); v.ddi := '55'; v.fora_manada := false; v.nao_enviar := false; v.formado_aqui := true; v.criado_em := now(); end if;
   select jsonb_object_agg(k, case when jsonb_typeof(x) = 'string' then to_jsonb(nullif(trim(x #>> '{}'), '')) else x end) into p from jsonb_each(p) j(k, x)
-    where k in ('numero','nome','top','nascimento','ddi','telefone','email','cidade','estado','igreja','profissao','instagram','marca','fora_manada','nao_enviar','observacoes','no_grupo','contato_nome','contato_tel','contato_email','sede');
+    where k in ('numero','nome','top','nascimento','ddi','telefone','email','cidade','estado','igreja','profissao','instagram','marca','fora_manada','nao_enviar','observacoes','no_grupo','contato_nome','contato_tel','contato_email','sede','area_indicada','igreja_grupo');
   n := jsonb_populate_record(v, coalesce(p, '{}'));
   n.atualizado_em := now(); n.atualizado_por := privado.eu();
   if n.no_grupo is distinct from v.no_grupo then n.grupo_em := now();
   -- Telefone novo: o que se sabia do grupo pelo número antigo deixa de valer.
   elsif p_id is not null and (n.ddi, n.telefone) is distinct from (v.ddi, v.telefone) then n.no_grupo := null; n.grupo_em := null; end if;
   if p_id is null then insert into public.legendarios select n.*;
-  else update public.legendarios l set (numero,nome,top,nascimento,ddi,telefone,email,cidade,estado,igreja,profissao,instagram,marca,fora_manada,nao_enviar,observacoes,no_grupo,grupo_em,atualizado_em,atualizado_por,contato_nome,contato_tel,contato_email,sede)
-    = (n.numero,n.nome,n.top,n.nascimento,n.ddi,n.telefone,n.email,n.cidade,n.estado,n.igreja,n.profissao,n.instagram,n.marca,n.fora_manada,n.nao_enviar,n.observacoes,n.no_grupo,n.grupo_em,n.atualizado_em,n.atualizado_por,n.contato_nome,n.contato_tel,n.contato_email,n.sede) where l.id = p_id; end if;
+  else update public.legendarios l set (numero,nome,top,nascimento,ddi,telefone,email,cidade,estado,igreja,profissao,instagram,marca,fora_manada,nao_enviar,observacoes,no_grupo,grupo_em,atualizado_em,atualizado_por,contato_nome,contato_tel,contato_email,sede,area_indicada,igreja_grupo)
+    = (n.numero,n.nome,n.top,n.nascimento,n.ddi,n.telefone,n.email,n.cidade,n.estado,n.igreja,n.profissao,n.instagram,n.marca,n.fora_manada,n.nao_enviar,n.observacoes,n.no_grupo,n.grupo_em,n.atualizado_em,n.atualizado_por,n.contato_nome,n.contato_tel,n.contato_email,n.sede,n.area_indicada,n.igreja_grupo) where l.id = p_id; end if;
   return json_build_object('status', 'ok', 'id', n.id);
 exception when unique_violation then return json_build_object('status', 'ja_existe');
   when check_violation or not_null_violation or datetime_field_overflow or invalid_datetime_format or invalid_text_representation then return json_build_object('status', 'dados_invalidos');
@@ -149,7 +152,7 @@ declare r record; i uuid; n text; novos int := 0; total int := 0; conferir int :
 begin
   perform privado.exige('legendarios');
   if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 3000 then raise exception 'Lista inválida' using errcode = '22023'; end if;
-  for r in select * from jsonb_to_recordset(p) x(numero text, nome text, nascimento date, ddi text, telefone text, email text, cidade text, estado text, igreja text, sede text, declarado text,
+  for r in select * from jsonb_to_recordset(p) x(numero text, nome text, nascimento date, ddi text, telefone text, email text, cidade text, estado text, igreja text, sede text, declarado text, habilidades text,
       contato_nome text, contato_tel text, contato_email text, top text, ingresso text, presente boolean) order by x.top::int desc, x.presente desc loop
     i := null;
     select l.id into i from public.legendarios l where l.numero = r.numero and privado.nomes_iguais(l.nome, r.nome) >= 1 and (privado.nomes_iguais(l.nome, r.nome) >= 2 or l.nascimento = r.nascimento or l.telefone = r.telefone);
@@ -165,7 +168,7 @@ begin
       novos := novos + 1;
     end if;
     select numero into n from public.legendarios where id = i;
-    update public.legendarios set declarado = coalesce(declarado, r.declarado), sede = coalesce(sede, r.sede) where id = i;
+    update public.legendarios set declarado = coalesce(declarado, r.declarado), sede = coalesce(sede, r.sede), habilidades = coalesce(habilidades, r.habilidades) where id = i;
     insert into public.legendarios_servicos as s values (i, r.top, privado.area_do_ingresso(r.ingresso), r.presente, nullif(r.numero, n))
       on conflict (legendario_id, top) do update set area = excluded.area, presente = excluded.presente, numero_informado = excluded.numero_informado where excluded.presente >= s.presente;
     total := total + 1; if n <> r.numero then conferir := conferir + 1; end if;
