@@ -106,6 +106,22 @@ exception when unique_violation then return json_build_object('status', 'ja_exis
   when check_violation or not_null_violation or datetime_field_overflow or invalid_datetime_format or invalid_text_representation then return json_build_object('status', 'dados_invalidos');
 end $$;
 
+-- Serviço registrado à mão, para quem foi isento e não veio na planilha. Área nula tira o registro.
+create or replace function public.legendario_servico(p_id uuid, p_top text, p_area text) returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('legendarios');
+  if p_area is null then delete from public.legendarios_servicos where legendario_id = p_id and top = p_top;
+  else
+    if trim(p_area) = '' or char_length(p_area) > 60 then return json_build_object('status', 'dados_invalidos'); end if;
+    insert into public.legendarios_servicos (legendario_id, top, area, presente) values (p_id, p_top, trim(p_area), true)
+      on conflict (legendario_id, top) do update set area = excluded.area, presente = true;
+  end if;
+  update public.legendarios set atualizado_em = now(), atualizado_por = privado.eu() where id = p_id;
+  return json_build_object('status', 'ok');
+exception when check_violation or foreign_key_violation or not_null_violation then return json_build_object('status', 'dados_invalidos');
+end $$;
+
 create or replace function public.legendario_apaga(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -221,7 +237,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['legendarios_lista()','legendario_salvar(uuid,jsonb)','legendario_apaga(uuid)','legendarios_importa(jsonb)','legendarios_importa_servicos(jsonb)','legendarios_grupo(uuid[],uuid[])','legendarios_aviso(text,text,uuid[])','legendarios_aviso_apaga(uuid)','legendarios_enviou(uuid,uuid,boolean)'] loop
+  foreach f in array array['legendarios_lista()','legendario_salvar(uuid,jsonb)','legendario_apaga(uuid)','legendario_servico(uuid,text,text)','legendarios_importa(jsonb)','legendarios_importa_servicos(jsonb)','legendarios_grupo(uuid[],uuid[])','legendarios_aviso(text,text,uuid[])','legendarios_aviso_apaga(uuid)','legendarios_enviou(uuid,uuid,boolean)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;

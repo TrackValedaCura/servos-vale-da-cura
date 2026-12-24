@@ -89,6 +89,8 @@ label.l{display:grid;gap:6px;color:var(--muted);font-size:15px;align-content:sta
 .env b{font:600 16px var(--body)}.env small{display:block;color:var(--muted);font-size:14px}.env.foi b{color:var(--muted);font-weight:500}
 .previa{white-space:pre-wrap;background:#0d0d0c;border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:15px;overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;z-index:300;width:max-content;max-width:calc(100vw - 28px);border:0}
+.tira{margin-left:12px;background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;min-height:32px;cursor:pointer}.tira:hover{color:#ffaaa3}
+.nserv{margin:-2px 0 16px}.nserv summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#ff8a5c;font-weight:600}.nserv .grade{margin-top:8px}
 .toast .volta{margin-left:14px;background:none;border:0;color:#b83200;font-weight:700;font-size:15px;text-decoration:underline;min-height:32px;cursor:pointer}
 @media(max-width:860px){.gtops{grid-template-columns:1fr 1fr}.filtros{grid-template-columns:1fr 1fr}.nums{grid-template-columns:repeat(6,1fr)}.num{grid-column:span 2;padding:11px 12px;font-size:13.5px}.num:nth-child(-n+2){grid-column:span 3}.num b{font-size:32px}.linha{grid-template-columns:1fr auto}.linha>:nth-child(2){grid-column:1}.linha>:nth-child(3){grid-column:1}.linha>:nth-child(4){grid-column:2;grid-row:1/4}}
 @media(max-width:860px){.item{display:block}.okg{display:flex;width:calc(100% - 32px);margin:0 16px 14px}}
@@ -296,7 +298,11 @@ function janela(titulo,html){ dgc.innerHTML=`<div class="dt"><h2>${titulo}</h2><
 /* Ficha */
 const CAMPOS=[['nome','Nome completo','in'],['numero','Número de legendário','',10],['top','TOP em que se formou','',6],['telefone','WhatsApp com DDD','',24],['ddi','Código do país','',4],['nascimento','Data de nascimento'],['email','E-mail'],['cidade','Cidade'],['estado','Estado'],['igreja','Igreja'],['profissao','Profissão'],['instagram','Instagram'],['sede','Sede'],['marca','Etiqueta'],['contato_nome','Esposa ou outro contato','in'],['contato_tel','Telefone do contato','',25],['contato_email','E-mail do contato']];
 const NUMERO=['numero','top','telefone','ddi'];
-const fichaServ=p=>`<div class="res"><div><span>${esc(resumoServ(p))}</span></div>${p.servicos.map(s=>`<div><span>TOP ${esc(s.top)}<small class="dica" style="display:block;margin:0">${s.presente?'':'Inscrito, não compareceu'}${s.outro?`${s.presente?'':'. '}Na planilha deste TOP o número dele é ${esc(s.outro)}`:''}</small></span><span>${esc(s.area)}</span></div>`).join('')}</div>${p.declarado?`<p class="dica" style="margin:-4px 0 14px">Ele declarou na inscrição: ${esc(p.declarado)}</p>`:''}`;
+/* Para quem serviu e não veio na planilha, como os isentos do ingresso. */
+const novoServ=p=>{const t=[...new Set([].concat(...S.l.map(x=>x.servicos.map(s=>s.top)),S.l.filter(x=>x.formado_aqui).map(x=>x.top).filter(Boolean)))].sort((a,b)=>b-a);
+  return `<details class="nserv"><summary>Registrar serviço que não está aqui</summary><div class="grade"><label class="l">TOP em que serviu<input class="input" id="ns-top" inputmode="numeric" maxlength="6" list="ns-tops" placeholder="Ex.: ${esc(t[0]||'1908')}"><datalist id="ns-tops">${t.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+  <label class="l">Área<select class="input" id="ns-area"><option value="">Escolha</option>${[...new Set(AREAS.concat('Coordenação',areas()))].sort((a,b)=>a.localeCompare(b,'pt')).map(a=>`<option>${esc(a)}</option>`).join('')}</select></label></div><button class="b" style="margin-top:12px" data-a="servico">Registrar</button><p class="dica">Use para quem foi isento do ingresso e não veio na planilha.</p></details>`};
+const fichaServ=p=>`<div class="res"><div><span>${esc(resumoServ(p))}</span></div>${p.servicos.map(s=>`<div><span>TOP ${esc(s.top)}<small class="dica" style="display:block;margin:0">${s.presente?'':'Inscrito, não compareceu'}${s.outro?`${s.presente?'':'. '}Na planilha deste TOP o número dele é ${esc(s.outro)}`:''}</small></span><span>${esc(s.area)}<button class="tira" data-tira="${esc(s.top)}" aria-label="Tirar o TOP ${esc(s.top)}">Tirar</button></span></div>`).join('')}</div>${novoServ(p)}${p.declarado?`<p class="dica" style="margin:-4px 0 14px">Ele declarou na inscrição: ${esc(p.declarado)}</p>`:''}`;
 function fichaIg(p){
   const por={insc:'Vale a da pré-inscrição, que é mais recente. ',pastor:'Sugerida pelo nome do pastor. ',mao:'Escolhida por vocês. '}[p.igPor]||'';
   return `<label class="l" style="margin-bottom:16px">Igreja no censo<select class="input" name="igreja_grupo" form="fc"><option value="">Automático: ${esc(p.igAuto)}</option>${nomesIg().filter(g=>g!=='Conferir').map(g=>`<option ${p.igreja_grupo===g?'selected':''}>${esc(g)}</option>`).join('')}</select><small class="dica" style="margin:0">${por}${p.insc_igreja?`Na pré-inscrição ele escreveu “${esc(p.insc_igreja)}”${p.insc_pastor?`, pastor ${esc(p.insc_pastor)}`:''}.`:''}</small></label>`;
@@ -467,6 +473,7 @@ const A={
   denovo:abre, fecha:()=>dg.close(), nova:()=>ficha(null), lista:telaLista, censo:telaCenso, comparar:telaComparar, compara, mensagem:telaMensagem, vcf, xlsx,
   mais(){S.mostra+=100;redesenhaLista()},
   salva:salvaFicha,
+  async servico(b){const t=dig($('#ns-top').value),a=$('#ns-area').value;if(!t||!a)return avisa('Escolha o TOP e a área.');b.disabled=true;if(await grava('legendario_servico',{p_id:S.ed,p_top:t,p_area:a}))ficha(S.l.find(p=>p.id===S.ed)),avisa('Serviço registrado.');else b.disabled=false},
   async apaga(b){if(confirma(b,'f'+S.ed,'Toque de novo para excluir')&&await grava('legendario_apaga',{p_id:S.ed},'Ficha excluída.'))dg.close()},
   async gravagrupo(b){const sim=[...S.cmp.sim.map(p=>p.id),...achadosNome()],nao=$('#r-toda').checked?faltaIds():[];b.disabled=true;if(await grava('legendarios_grupo',{p_sim:sim,p_nao:nao},'Conferência salva.')){S.cmpTxt='';S.sit=nao.length?'nao':'sim';desenha();dg.close()}else b.disabled=false},
   async criaaviso(b){const t=$('#m-tit').value.trim(),x=$('#m-txt').value.trim();if(t.length<2||x.length<2)return avisa('Escreva o nome e o texto da mensagem.');b.disabled=true;const id=await grava('legendarios_aviso',{p_titulo:t,p_texto:x,p_alvo:S.vai.vai.map(p=>p.id)});if(id)telaAviso(id);else b.disabled=false},
@@ -475,9 +482,10 @@ const A={
 };
 document.addEventListener('click',ev=>{
   if(ev.target===dg) return dg.close();
-  const b=ev.target.closest('[data-a],[data-ok],[data-sai],[data-desfaz],[data-curso],[data-gtop],[data-censo],[data-ig],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
+  const b=ev.target.closest('[data-a],[data-ok],[data-sai],[data-tira],[data-desfaz],[data-curso],[data-gtop],[data-censo],[data-ig],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
   if(d.a) A[d.a](b);
   else if(d.ok) marcaGrupo(d.ok,true);
+  else if(d.tira){if(confirma(b,'t'+S.ed+d.tira,'Confirmar'))grava('legendario_servico',{p_id:S.ed,p_top:d.tira,p_area:null}).then(k=>{if(k){ficha(S.l.find(p=>p.id===S.ed));avisa('Serviço tirado.')}})}
   else if(d.sai) marcaGrupo(d.sai,false);
   else if(d.desfaz) desfaz(d.desfaz);
   else if(d.curso!==undefined){S.serv=S.serv==='curso'?'':'curso';S.sit='';S.mostra=60;desenha()}
