@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>if(window.top===window)location.replace('./#legendarios')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Legendários · Track Vale da Cura</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="assets/escudo-vale-da-cura.png">
+<link rel="stylesheet" href="assets/fontes/fontes.css">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+:root{color-scheme:dark}
+*{min-width:0}
+h1,h2,h3,p{margin:0}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 90px}
+.input{width:100%;background:#0d0d0c;border:1px solid var(--line-2);border-radius:9px;padding:11px 14px;font-size:16px;min-height:46px}
+textarea.input{min-height:130px;resize:vertical;line-height:1.45}
+select.input{-webkit-appearance:none;appearance:none;padding-right:34px;background:#0d0d0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+select option{background:#141413}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(34px,6vw,48px);line-height:.95}
+h2{font-family:var(--display);font-weight:800;font-size:27px;line-height:1.1}
+.sub{color:var(--muted);margin-top:8px;max-width:64ch}
+.topo{display:flex;gap:16px 24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.topo>div:first-child{flex:1 1 300px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 16px;border:1px solid var(--line-2);border-radius:10px;background:none;font-weight:600;font-size:15px;text-decoration:none;color:var(--text);text-align:center}
+.b:hover{border-color:var(--muted)}
+.b.pri{background:var(--orange);border-color:var(--orange);color:#fff}
+.b.pri:hover{background:var(--orange-2)}
+.b.mau{border-color:rgba(255,90,79,.55);color:#ffaaa3}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:24px 0 16px}
+.num{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 15px;font-size:14.5px;line-height:1.3;color:var(--muted)}
+.num b{display:block;font-family:var(--display);font-weight:800;font-size:38px;line-height:1;color:var(--text);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.num:hover{border-color:var(--line-2)}
+.num.on{border-color:var(--orange);background:var(--orange-soft);color:var(--text)}
+.filtros{display:grid;grid-template-columns:1fr 200px;gap:10px;margin-bottom:12px}
+.conta{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:18px 0 12px;color:var(--muted)}
+.conta b{color:var(--text)}
+.lista{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.linha{display:grid;grid-template-columns:minmax(200px,1.5fr) minmax(150px,1fr) minmax(130px,.9fr) auto;gap:4px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px}
+.linha:last-child{border-bottom:0}
+button.linha:hover{background:#1c1c1a}
+.linha b{font-weight:600;overflow-wrap:anywhere}
+.linha small{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.et{display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:4px 9px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.et.ok{color:#8fe3b2;border-color:rgba(62,194,122,.5)}.et.bad{color:#ffaaa3;border-color:rgba(255,90,79,.55)}.et.warn{color:#f1cb87;border-color:rgba(224,162,59,.55)}
+.vazio{padding:48px 20px;text-align:center;color:var(--muted)}
+.mais{width:100%;margin-top:10px}
+dialog{border:1px solid var(--line-2);border-radius:18px;background:var(--bg-2);color:var(--text);padding:0;width:min(680px,calc(100vw - 20px));max-height:92vh;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.dl{padding:22px clamp(16px,4vw,26px) 26px}
+.dt{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-2);background:none;font-size:20px;line-height:1}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grade .in{grid-column:1/-1}
+label.l{display:grid;gap:6px;color:var(--muted);font-size:15px;align-content:start}
+.ck{display:flex;gap:12px;align-items:flex-start;color:var(--text);font-size:15.5px}
+.ck input{width:22px;height:22px;accent-color:var(--orange);flex:none;margin-top:1px}
+.fim{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.fim .pri{flex:1 1 200px}
+.av{border-radius:11px;padding:12px 14px;font-size:15px;margin:14px 0;background:rgba(224,162,59,.13);color:#f1cb87}
+.av.bad{background:rgba(255,90,79,.13);color:#ffb3ad}.av.ok{background:rgba(62,194,122,.12);color:#94e6b7}
+.dica{color:var(--muted);font-size:14.5px;margin-top:8px}
+.passos{margin:12px 0 16px;padding-left:22px;color:#ddd8cf}.passos li{margin-bottom:5px}
+.res{display:grid;gap:0;margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.res>div{display:flex;justify-content:space-between;gap:14px;padding:11px 14px;border-bottom:1px solid var(--line)}.res>div:last-child{border:0}
+.res b{font-family:var(--display);font-size:22px;line-height:1.1}
+.nomes{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0 16px}
+.nomes .ck{padding:10px 14px;border-bottom:1px solid var(--line)}.nomes .ck:last-child{border:0}.nomes small{display:block;color:var(--muted);font-size:14px}
+.avisos{display:grid;gap:8px;margin:12px 0 0}
+.aviso{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 16px}
+.aviso:hover{border-color:var(--line-2)}.aviso small{color:var(--muted);font-size:14px;display:block}
+.barra{grid-column:1/-1;height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}.barra i{display:block;height:100%;background:var(--ok)}
+.env{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}.env:last-child{border:0}
+.env b{font:600 16px var(--body)}.env small{display:block;color:var(--muted);font-size:14px}.env.foi b{color:var(--muted);font-weight:500}
+.previa{white-space:pre-wrap;background:#0d0d0c;border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:15px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;z-index:300;width:max-content;max-width:calc(100vw - 28px);border:0}
+@media(max-width:860px){.nums{grid-template-columns:repeat(6,1fr)}.num{grid-column:span 2;padding:11px 12px;font-size:13.5px}.num:nth-child(-n+2){grid-column:span 3}.num b{font-size:32px}.linha{grid-template-columns:1fr auto}.linha>:nth-child(2){grid-column:1}.linha>:nth-child(3){grid-column:1}.linha>:nth-child(4){grid-column:2;grid-row:1/4}}
+@media(max-width:560px){.grade,.filtros{grid-template-columns:1fr}.acoes{width:100%}.acoes .b{flex:1 1 45%}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="vazio">Carregando…</p></main>
+<dialog id="dg"><div class="dl" id="dgc"></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
+<script src="assets/plataforma.js"></script>
+<script>
+/* Banco de legendários. As fichas ficam só no banco (supabase-legendarios.sql) e não são guardadas no aparelho. */
+(function(){
+const $=s=>document.querySelector(s), app=$('#app'), dg=$('#dg'), dgc=$('#dgc');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const dig=t=>String(t||'').replace(/\D/g,''), br=d=>d?d.split('-').reverse().join('/'):'';
+const S={l:[],avisos:[],sit:'',top:'',q:'',mostra:60,cmp:null};
+let tt; const avisa=t=>{const e=$('#toast');(dg.open?dg:document.body).append(e);e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},4200)};
+
+/* ---------- Telefone ---------- */
+/* Vale quando dá para mandar mensagem. O DDD 55 é do Rio Grande do Sul: fora de lá, quase sempre é o 55 do Brasil escrito no lugar do DDD. */
+const telOk=p=>{const t=p.telefone||'';return p.ddi==='55'?/^[1-9][1-9]9\d{8}$/.test(t)&&(t.slice(0,2)!=='55'||norm(p.estado)==='rio grande do sul'):t.length>=6};
+const telTxt=p=>{const t=p.telefone||'';if(!t)return 'Sem telefone';return p.ddi==='55'&&t.length===11?`(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}`:`+${p.ddi} ${t}`};
+/* Mesma chave com ou sem o 55 e com ou sem o 9 da frente. */
+const chaveTel=n=>{let d=dig(n).replace(/^0+/,'');if((d.length===12||d.length===13)&&d.startsWith('55'))d=d.slice(2);if(d.length===10||d.length===11&&d[2]==='9')return d.slice(0,2)+d.slice(-8);return d};
+const chaveDe=p=>p.ddi==='55'?chaveTel(p.telefone):p.ddi+p.telefone;
+const wa=p=>'https://wa.me/'+p.ddi+p.telefone;
+
+/* ---------- Situação no grupo ---------- */
+const SIT={sim:['No grupo','ok'],nao:['Falta no grupo','bad'],duvida:['Conferir telefone','warn'],conferir:['Ainda não conferido',''],fora:['Fora da conferência','']};
+function arruma(){
+  const c={}; S.l.forEach(p=>{if(p.telefone){const k=chaveDe(p);c[k]=(c[k]||0)+1}});
+  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao].join(' '))+' '+(p.telefone||'');
+    p.sit=p.fora_manada?'fora':p.no_grupo===true?'sim':!p.tel||p.rep?'duvida':p.no_grupo===false?'nao':'conferir'});
+}
+const marcas=()=>[...new Set(S.l.map(p=>p.marca).filter(Boolean))].sort(), tops=()=>[...new Set(S.l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
+const noTop=p=>!S.top||(S.top[0]==='m'?p.marca===S.top.slice(1):p.top===S.top);
+const visiveis=()=>{const q=norm(S.q),n=dig(S.q);return S.l.filter(p=>noTop(p)&&(!S.sit||p.sit===S.sit)&&(!q||q.split(' ').every(x=>p.b.includes(x))||n.length>=4&&(p.telefone||'').includes(n)))};
+const idade=p=>{if(!p.nascimento)return null;const [a,m,d]=p.nascimento.split('-').map(Number),h=new Date();return h.getFullYear()-a-(h.getMonth()+1<m||h.getMonth()+1===m&&h.getDate()<d?1:0)};
+const menor=p=>{const i=idade(p);return i!==null&&i<18};
+
+async function carrega(){
+  const r=await P.rpc('legendarios_lista'); S.l=r.lista; S.avisos=r.avisos; arruma();
+}
+async function abre(){
+  try{ await carrega(); desenha(); }
+  catch(x){ console.error(x); app.innerHTML=`<div class="vazio"><p>${x.code==='42501'?'O seu acesso não inclui esta aba. Entre de novo ou fale com o coordenador do movimento.':x.rede?'Sem internet. As fichas dos legendários só abrem com sinal.':'Não consegui abrir as fichas.'}</p><button class="b" style="margin-top:16px" data-a="denovo">Tentar de novo</button></div>`; }
+}
+/* Grava, recarrega e avisa. Devolve falso quando não salvou. */
+async function grava(f,d,msg){
+  try{ const r=await P.rpc(f,d); if(r&&r.status&&r.status!=='ok') throw Object.assign(new Error(r.status),{st:r.status}); await carrega(); desenha(); if(msg)avisa(msg); return r||true; }
+  catch(x){ console.error(x); avisa(x.st==='ja_existe'?'Já existe um legendário com esse número.':x.st==='dados_invalidos'?'Confira os dados: tem algum campo escrito errado.':x.rede?'Não salvou: sem conexão. Tente de novo.':'Não salvou. Tente de novo.'); return false; }
+}
+
+/* ---------- Tela principal ---------- */
+function desenha(){
+  const base=S.l.filter(noTop), n=k=>base.filter(p=>p.sit===k).length, v=visiveis();
+  const q=(k,t)=>`<button class="num ${S.sit===k?'on':''}" data-sit="${k}" aria-pressed="${S.sit===k}"><b>${k?n(k):base.length}</b>${t}</button>`;
+  app.innerHTML=`<header class="topo"><div><h1>Legendários</h1><p class="sub">Todos os homens formados no Track Vale da Cura. Só o coordenador do movimento e quem ele autorizar abrem esta aba.</p></div>
+    <div class="acoes"><button class="b" data-a="nova">Nova ficha</button><button class="b" data-a="lista">Enviar lista de um TOP</button><button class="b pri" data-a="comparar">Conferir o grupo</button></div></header>
+  <section class="nums" aria-label="Situação no grupo da Manada">${q('','Legendários')}${q('sim','No grupo da Manada')}${q('nao','Faltam no grupo')}${q('conferir','Ainda não conferidos')}${q('duvida','Telefone para conferir')}</section>
+  <div class="filtros"><input class="input" id="q" type="search" placeholder="Buscar por nome, número, telefone ou igreja" aria-label="Buscar" value="${esc(S.q)}">
+    <select class="input" id="top" aria-label="Filtrar por TOP"><option value="">Todos os TOPs</option>${tops().map(t=>`<option value="${esc(t)}" ${S.top===t?'selected':''}>TOP ${esc(t)}</option>`).join('')}${marcas().map(m=>`<option value="m${esc(m)}" ${S.top==='m'+m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div id="corpo">${corpo(v)}</div>
+  ${S.avisos.length?`<section style="margin-top:38px"><h2>Mensagens</h2><div class="avisos">${S.avisos.map(a=>{const f=feitos(a),t=destinos(a).length;return `<button class="aviso" data-aviso="${a.id}"><span><b>${esc(a.titulo)}</b><small>${esc(a.quem)}, ${quando(a.criado_em)}</small></span><span>${f} de ${t}</span><span class="barra"><i style="width:${t?f/t*100:0}%"></i></span></button>`}).join('')}</div></section>`:''}`;
+}
+const quando=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};
+function corpo(v){
+  return `<div class="conta"><span><b>${v.length}</b> ${v.length===1?'legendário':'legendários'} nesta lista</span><div class="acoes"><button class="b pri" data-a="mensagem" ${v.length?'':'disabled'}>Mandar mensagem</button><button class="b" data-a="vcf" ${v.length?'':'disabled'}>Baixar contatos</button><button class="b" data-a="xlsx" ${v.length?'':'disabled'}>Baixar planilha</button></div></div>
+  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small></span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(p.igreja||'')}</small>${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
+}
+const redesenhaLista=()=>{$('#corpo').innerHTML=corpo(visiveis())};
+
+/* ---------- Janelas ---------- */
+function janela(titulo,html){ dgc.innerHTML=`<div class="dt"><h2>${titulo}</h2><button class="x" data-a="fecha" aria-label="Fechar">✕</button></div>${html}`; if(!dg.open)dg.showModal(); dg.scrollTop=0; }
+
+/* Ficha */
+const CAMPOS=[['nome','Nome completo','in'],['numero','Número de legendário','',10],['top','TOP em que se formou','',6],['telefone','WhatsApp com DDD','',24],['ddi','Código do país','',4],['nascimento','Data de nascimento'],['email','E-mail'],['cidade','Cidade'],['estado','Estado'],['igreja','Igreja'],['profissao','Profissão'],['instagram','Instagram'],['marca','Etiqueta']];
+const NUMERO=['numero','top','telefone','ddi'];
+function ficha(p){
+  const v=p||{ddi:'55',cidade:'Boa Vista',estado:'Roraima'};
+  S.ed=p?p.id:null;
+  janela(p?esc(p.nome):'Nova ficha',`${p?`<p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span>${p.inscrito?'<span class="et ok">Pré-inscrito para servir no próximo TOP</span>':''}${idade(p)!==null?`<span class="et">${idade(p)} anos</span>`:''}</p>${p.tel?`<p style="margin-bottom:16px"><a class="b" target="_blank" rel="noopener" href="${wa(p)}">Abrir conversa no WhatsApp</a></p>`:''}`:''}
+  ${p&&p.telefone&&(!p.tel||p.rep)?`<p class="av">${!p.tel?'Este número parece errado. Confira e corrija abaixo.':'Este telefone está em mais de uma ficha. Se for de outra pessoa, coloque aqui o número dele.'}</p>`:''}
+  <form id="fc" class="grade">${CAMPOS.map(([k,t,c,m])=>`<label class="l ${c||''}">${t}<input class="input" name="${k}" ${k==='nascimento'?'type="date"':k==='email'?'type="email"':''} ${NUMERO.includes(k)?'inputmode="numeric"':''} maxlength="${m||120}" autocomplete="off" value="${esc(v[k]||'')}" ${k==='nome'||k==='numero'?'required':''}></label>`).join('')}
+  <label class="l in">Situação no grupo da Manada<select class="input" name="no_grupo"><option value="">Ainda não conferido</option><option value="sim" ${v.no_grupo===true?'selected':''}>Está no grupo</option><option value="nao" ${v.no_grupo===false?'selected':''}>Não está no grupo</option></select></label>
+  <label class="ck in"><input type="checkbox" name="fora_manada" ${v.fora_manada?'checked':''}><span>Deixar fora da conferência do grupo</span></label>
+  <label class="ck in"><input type="checkbox" name="nao_enviar" ${v.nao_enviar?'checked':''}><span>Pediu para não receber mensagens</span></label>
+  <label class="l in">Observações<textarea class="input" name="observacoes" maxlength="1000" style="min-height:84px">${esc(v.observacoes||'')}</textarea></label></form>
+  <div class="fim"><button class="b pri" data-a="salva">Salvar</button>${p?'<button class="b mau" data-a="apaga">Excluir ficha</button>':''}</div>${p&&p.atualizado_em?`<p class="dica">Última mudança: ${esc(p.atualizado_por||'')}, ${quando(p.atualizado_em)}.</p>`:''}`);
+}
+async function salvaFicha(bt){
+  const f=$('#fc'); if(!f.reportValidity()) return; const d={}, p=S.l.find(x=>x.id===S.ed)||{};
+  CAMPOS.forEach(([k])=>{const x=f.elements[k].value.trim();d[k]=NUMERO.includes(k)?dig(x):x});
+  if(!d.ddi)d.ddi='55'; if(d.ddi==='55'&&/^55\d{10,11}$/.test(d.telefone))d.telefone=d.telefone.slice(2);
+  d.observacoes=f.elements.observacoes.value; ['fora_manada','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
+  const g={sim:true,nao:false}[f.elements.no_grupo.value]; d.no_grupo=g===undefined?null:g;
+  bt.disabled=true; const ok=await grava('legendario_salvar',{p_id:S.ed,p:d},'Ficha salva.'); bt.disabled=false; if(ok)dg.close();
+}
+
+/* ---------- Conferir o grupo ---------- */
+function telaComparar(){
+  janela('Conferir o grupo da Manada',`<p>Cole aqui a lista de membros do grupo. O sistema compara pelo número do celular e mostra quem falta. Nada é enviado a ninguém.</p>
+  <ol class="passos"><li>No computador, abra o WhatsApp Web e entre no grupo.</li><li>Toque no nome do grupo e em “Ver tudo”, na lista de membros.</li><li>Copie os nomes e números e cole abaixo. Pode colar em partes.</li></ol>
+  <label class="l">Membros do grupo<textarea class="input" id="g-txt" style="min-height:190px" placeholder="+55 95 99999-9999, João Silva, +55 95 …">${esc(S.cmpTxt||'')}</textarea></label>
+  <p class="dica">Quem está salvo na agenda do celular aparece pelo nome, sem número. Esses são procurados pelo nome, e você confirma um por um.</p>
+  <div class="fim"><button class="b pri" data-a="compara">Comparar</button></div>`);
+}
+function compara(){
+  const txt=$('#g-txt').value; S.cmpTxt=txt;
+  const nums=new Set(), RE=/\+?\d[\d\s().\-\u2010-\u2015\u00a0\u2060\u202a-\u202e]{6,}\d/g;
+  const resto=txt.replace(RE,m=>{const d=dig(m);if(d.length>=8&&d.length<=15){nums.add(chaveTel(d));return '\n'}return m});
+  const PULA=/^(voce|you|admin( do grupo)?|membros?|ver tudo|participantes?|online|disponivel|recado)$/;
+  const nomes=[...new Set(resto.split(/[\n,;\t]+/).map(x=>x.replace(/[~\u2068\u2069\u202a-\u202e]/g,'').trim()).filter(x=>/\p{L}{2}/u.test(x)&&!PULA.test(norm(x))))];
+  if(!nums.size&&!nomes.length) return avisa('Não achei nenhum número nem nome nesse texto.');
+  /* Fora da comparação: quem foi marcado assim e quem tem telefone repetido ou errado. Esses só entram pelo nome. */
+  const vale=S.l.filter(p=>!p.fora_manada), certo=vale.filter(p=>p.tel&&!p.rep), sim=certo.filter(p=>nums.has(chaveDe(p))), ja=new Set(sim.map(p=>p.id));
+  const usados=new Set(S.l.filter(p=>p.telefone).map(chaveDe)), porNome=[], soltos=[];
+  nomes.forEach(n=>{
+    const ps=norm(n).split(' ').filter(x=>x.length>1&&!/^(lgnd|leg|legendario|top|de|da|do|dos|das|e|irmao|pr|pastor)$/.test(x)&&!/^\d+$/.test(x));
+    const c=ps.length?vale.filter(p=>!ja.has(p.id)&&ps.every(x=>norm(p.nome).split(' ').includes(x))):[];
+    if(ps.length>1&&c.length===1) porNome.push({n,p:c[0],certo:true}); else if(ps.length&&c.length&&c.length<=4) c.forEach(p=>porNome.push({n,p,certo:false})); else soltos.push(n);
+  });
+  const vistos=new Set(); S.cmp={nums,nomes,certo,sim,porNome:porNome.filter(x=>!vistos.has(x.p.id)&&vistos.add(x.p.id)),soltos,estranhos:[...nums].filter(k=>!usados.has(k)),duvida:vale.filter(p=>!p.tel||p.rep).length};
+  resultado();
+}
+function resultado(){
+  const c=S.cmp;
+  janela('Resultado da conferência',`<div class="res"><div><span>Membros lidos na lista</span><b>${c.nums.size+c.nomes.length}</b></div><div><span>Legendários achados pelo número</span><b>${c.sim.length}</b></div><div><span>Não achados pelo número</span><b id="r-falta"></b></div><div><span>Não dá para saber, telefone repetido ou errado</span><b>${c.duvida}</b></div><div><span>Números do grupo que não estão em nenhuma ficha</span><b>${c.estranhos.length}</b></div></div>
+  ${c.porNome.length?`<h3>Achados só pelo nome</h3><p class="dica">Deixe marcado apenas quem você tem certeza de que é a mesma pessoa.</p><div class="nomes">${c.porNome.map((x,i)=>`<label class="ck"><input type="checkbox" data-nm="${i}" ${x.certo?'checked':''}><span>${esc(x.p.nome)}<small>No grupo aparece como “${esc(x.n)}”</small></span></label>`).join('')}</div>`:''}
+  ${c.soltos.length?`<p class="av">${c.soltos.length} ${c.soltos.length===1?'nome do grupo não bateu':'nomes do grupo não bateram'} com nenhuma ficha: ${esc(c.soltos.slice(0,40).join(', '))}${c.soltos.length>40?'…':''}. Se algum for legendário, ele vai aparecer como falta até você corrigir na ficha.</p>`:''}
+  <label class="ck" style="margin-top:14px"><input type="checkbox" id="r-toda" checked><span>Colei a lista inteira do grupo. Pode marcar como “Falta no grupo” quem não foi achado.</span></label>
+  <div class="fim"><button class="b pri" data-a="gravagrupo">Salvar resultado</button><button class="b" data-a="comparar">Voltar</button></div>`);
+  contaFalta();
+}
+const achadosNome=()=>[...dgc.querySelectorAll('[data-nm]:checked')].map(e=>S.cmp.porNome[e.dataset.nm].p.id);
+function faltaIds(){const s=new Set([...S.cmp.sim.map(p=>p.id),...achadosNome()]);return S.cmp.certo.filter(p=>!s.has(p.id)).map(p=>p.id)}
+const contaFalta=()=>{$('#r-falta').textContent=faltaIds().length};
+
+/* ---------- Mensagens ---------- */
+/* Um envio por número de telefone; fica de fora quem pediu e quem está com o número errado. */
+function separa(l){const v=new Set(),r={vai:[],sem:0,rep:0,pediu:0};l.forEach(p=>{if(p.nao_enviar)return r.pediu++;if(!p.tel)return r.sem++;const k=chaveDe(p);if(v.has(k))return r.rep++;v.add(k);r.vai.push(p)});return r}
+const destinos=a=>{const s=new Set(a.alvo);return S.l.filter(p=>s.has(p.id)&&p.tel&&!p.nao_enviar)};
+const feitos=a=>{const s=new Set(a.enviados);return destinos(a).filter(p=>s.has(p.id)).length};
+const trata=(t,p)=>t.replace(/\{nome\}/gi,p.nome.split(/\s+/)[0]);
+function telaMensagem(){
+  const r=S.vai=separa(visiveis()), fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:''].filter(Boolean);
+  janela('Mandar mensagem',`<p>Para os <b>${r.vai.length}</b> legendários da lista que está na tela.${fora.length?` Ficam de fora: ${fora.join(', ')}.`:''}</p>
+  <div style="display:grid;gap:14px;margin-top:16px"><label class="l">Nome desta mensagem, só para vocês<input class="input" id="m-tit" maxlength="80" placeholder="Ex.: Convite para o grupo"></label>
+  <label class="l">Texto<textarea class="input" id="m-txt" maxlength="2000" placeholder="AHU, {nome}! …"></textarea></label></div><p class="dica">Onde você escrever {nome}, entra o primeiro nome de cada um. Para chamar ao grupo, cole no texto o link de convite do grupo.</p>
+  <p class="av">Cada mensagem sai do WhatsApp de quem está enviando, uma por uma: o sistema abre a conversa com o texto pronto e você toca em enviar. Mande aos poucos, porque muitas mensagens seguidas para quem não tem o seu número salvo podem bloquear o seu WhatsApp.</p>
+  <div class="fim"><button class="b pri" data-a="criaaviso" ${r.vai.length?'':'disabled'}>Criar e começar</button></div>`);
+}
+function telaAviso(id){
+  const a=S.avisos.find(x=>x.id===id); if(!a) return dg.close(); S.av=id;
+  const s=new Set(a.enviados), d=destinos(a), falta=d.filter(p=>!s.has(p.id)), foi=d.filter(p=>s.has(p.id)), li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${esc(telTxt(p))}</small></span>${ok?`<button class="b" data-volta="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-envia="${p.id}" href="${wa(p)}?text=${encodeURIComponent(trata(a.texto,p))}">Enviar</a>`}</div>`;
+  const y=dg.open?dg.scrollTop:0;
+  janela(esc(a.titulo),`<p><b>${foi.length}</b> de <b>${d.length}</b> enviadas. Ao tocar em Enviar, o WhatsApp abre com o texto pronto e o nome sai da lista. Dá para parar e continuar depois.</p><details style="margin:12px 0"><summary style="cursor:pointer;min-height:36px">Ver o texto</summary><p class="previa">${esc(a.texto)}</p></details>
+  ${falta.length?`<div class="res">${falta.slice(0,40).map(p=>li(p)).join('')}</div>${falta.length>40?`<p class="dica">E mais ${falta.length-40} depois destes.</p>`:''}`:'<p class="av ok">Todas foram enviadas.</p>'}
+  ${foi.length?`<details><summary style="cursor:pointer;min-height:36px">Já enviadas (${foi.length})</summary><div class="res">${foi.map(p=>li(p,true)).join('')}</div></details>`:''}
+  <div class="fim"><button class="b mau" data-a="apagaaviso">Excluir esta mensagem</button></div>`);
+  dg.scrollTop=y;
+}
+async function marcaEnvio(id,sim){
+  const a=S.avisos.find(x=>x.id===S.av); if(!a) return;
+  a.enviados=sim?[...a.enviados,id]:a.enviados.filter(x=>x!==id); telaAviso(a.id);
+  try{ await P.rpc('legendarios_enviou',{p_aviso:a.id,p_id:id,p_sim:sim}); }
+  catch(x){ console.error(x); a.enviados=sim?a.enviados.filter(y=>y!==id):[...a.enviados,id]; if(S.av===a.id&&dg.open) telaAviso(a.id); avisa('Não consegui registrar o envio. Confira a internet.'); }
+}
+
+/* ---------- Arquivos ---------- */
+function baixa(nome,conteudo,tipo){const u=URL.createObjectURL(new Blob([conteudo],{type:tipo})),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+function vcf(){
+  const l=separa(visiveis()).vai, e=t=>String(t||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,' ');
+  if(!l.length) return avisa('Ninguém desta lista tem telefone certo.');
+  baixa('contatos-legendarios.vcf',l.map(p=>['BEGIN:VCARD','VERSION:3.0',`N:;${e(p.nome)}${p.top?' TOP '+p.top:''};;;`,`FN:${e(p.nome)}${p.top?' TOP '+p.top:''}`,'ORG:Legendários Vale da Cura',`TEL;TYPE=CELL:+${p.ddi}${p.telefone}`,'END:VCARD'].join('\r\n')).join('\r\n')+'\r\n','text/vcard;charset=utf-8');
+  avisa(`${l.length} contatos baixados. Abra o arquivo no celular para salvar na agenda.`);
+}
+const pegaXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/vendor/xlsx-js-style-1.2.0.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+async function xlsx(){
+  const l=visiveis(); try{ await pegaXlsx(); }catch(x){ return avisa('Não consegui gerar a planilha. Confira a internet.'); }
+  const cab=['Número','Nome','TOP','WhatsApp','Situação no grupo','Nascimento','E-mail','Cidade','Estado','Igreja','Profissão','Instagram','Etiqueta','Observações'];
+  const ws=XLSX.utils.aoa_to_sheet([cab,...l.map(p=>[p.numero,p.nome,p.top||'',p.telefone?'+'+p.ddi+' '+p.telefone:'',SIT[p.sit][0],br(p.nascimento),p.email||'',p.cidade||'',p.estado||'',p.igreja||'',p.profissao||'',p.instagram||'',p.marca||'',p.observacoes||''])]);
+  ws['!cols']=[10,34,8,20,22,12,30,16,14,28,18,20,20,40].map(w=>({wch:w})); ws['!autofilter']={ref:ws['!ref']};
+  cab.forEach((_,i)=>{ws[XLSX.utils.encode_cell({r:0,c:i})].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'D93F00'}}}});
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Legendários'); XLSX.writeFile(wb,'legendarios-vale-da-cura.xlsx');
+}
+
+/* ---------- Lista de um TOP (arquivo do sistema dos Legendários) ---------- */
+function leCsv(t){
+  t=t.replace(/^\ufeff/,''); const sep=(t.split('\n')[0].match(/;/g)||[]).length?';':',', R=[]; let l=[],c='',a=false;
+  for(let i=0;i<t.length;i++){const x=t[i];if(a){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else a=false}else c+=x}else if(x==='"')a=true;else if(x===sep){l.push(c);c=''}else if(x==='\n'){l.push(c);R.push(l);l=[];c=''}else if(x!=='\r')c+=x}
+  if(c||l.length){l.push(c);R.push(l)} return R;
+}
+const nomeBonito=t=>{t=t.replace(/\s+/g,' ').trim();return t===t.toUpperCase()||t===t.toLowerCase()?t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g,m=>m.toLowerCase()):t};
+function telaLista(){
+  janela('Enviar lista de um TOP',`<p>Use o arquivo CSV exportado do sistema dos Legendários. Quem ainda não está no banco ganha ficha. Quem já está não perde nada: só são preenchidos os campos vazios.</p><p class="dica">Dados de saúde, remédios e dados da esposa que vêm no arquivo não são guardados.</p>
+  <label class="l" style="margin-top:16px">Arquivo CSV<input class="input" id="i-arq" type="file" accept=".csv,text/csv"></label><div id="i-res"></div>`);
+}
+async function leLista(f){
+  const b=await f.arrayBuffer(); let t=new TextDecoder('utf-8').decode(b); if(t.includes('\ufffd')) t=new TextDecoder('windows-1252').decode(b);
+  const R=leCsv(t), h=(R[0]||[]).map(norm), i=n=>h.indexOf(norm(n)), g=(l,n,m)=>{const k=i(n),v=k<0?'':String(l[k]||'').replace(/\s+/g,' ').trim();return v?v.slice(0,m||120):null};
+  if(i('LGND')<0||i('Nome')<0){ $('#i-res').innerHTML='<p class="av bad">Não reconheci este arquivo. Ele precisa ter as colunas LGND e Nome.</p>'; return; }
+  S.imp=R.slice(1).filter(l=>/^\d{1,10}$/.test((l[i('LGND')]||'').trim())&&(l[i('Nome')]||'').trim().length>1).map(l=>{
+    const n=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(g(l,'Nascimento')||''), tel=dig(g(l,'Telefone')), top=/TOP\s*(\d+)/i.exec(g(l,'TOP')||'');
+    return {numero:l[i('LGND')].trim(),nome:nomeBonito(g(l,'Nome')),top:top?top[1]:null,nascimento:n?`${n[3]}-${n[2]}-${n[1]}`:null,ddi:dig(g(l,'DDI')).slice(0,4)||'55',telefone:tel.length>=6&&tel.length<=15?tel:null,email:g(l,'E-mail',160),cidade:g(l,'Cidade',80),estado:g(l,'Estado',40),igreja:g(l,'Igreja'),profissao:g(l,'Profissão',80),instagram:g(l,'Instagram',80)};
+  });
+  const ja=new Set(S.l.map(p=>p.numero)), novos=S.imp.filter(p=>!ja.has(p.numero)).length;
+  $('#i-res').innerHTML=S.imp.length?`<div class="res"><div><span>Legendários no arquivo</span><b>${S.imp.length}</b></div><div><span>Fichas novas</span><b>${novos}</b></div><div><span>Já estavam no banco</span><b>${S.imp.length-novos}</b></div></div><p class="dica">${esc([...new Set(S.imp.map(p=>p.top?'TOP '+p.top:'Sem TOP'))].join(', '))}</p><div class="fim"><button class="b pri" data-a="importa">Confirmar e salvar</button></div>`:'<p class="av bad">Não achei nenhum legendário neste arquivo.</p>';
+}
+
+/* ---------- Toques ---------- */
+let duas=null;
+const confirma=(b,k,t)=>{if(duas===k){duas=null;return true}duas=k;const o=b.textContent;b.textContent=t;setTimeout(()=>{if(duas===k){duas=null;b.textContent=o}},4000);return false};
+const A={
+  denovo:abre, fecha:()=>dg.close(), nova:()=>ficha(null), lista:telaLista, comparar:telaComparar, compara, mensagem:telaMensagem, vcf, xlsx,
+  mais(){S.mostra+=100;redesenhaLista()},
+  salva:salvaFicha,
+  async apaga(b){if(confirma(b,'f'+S.ed,'Toque de novo para excluir')&&await grava('legendario_apaga',{p_id:S.ed},'Ficha excluída.'))dg.close()},
+  async gravagrupo(b){const sim=[...S.cmp.sim.map(p=>p.id),...achadosNome()],nao=$('#r-toda').checked?faltaIds():[];b.disabled=true;if(await grava('legendarios_grupo',{p_sim:sim,p_nao:nao},'Conferência salva.')){S.cmpTxt='';S.sit=nao.length?'nao':'sim';desenha();dg.close()}else b.disabled=false},
+  async criaaviso(b){const t=$('#m-tit').value.trim(),x=$('#m-txt').value.trim();if(t.length<2||x.length<2)return avisa('Escreva o nome e o texto da mensagem.');b.disabled=true;const id=await grava('legendarios_aviso',{p_titulo:t,p_texto:x,p_alvo:S.vai.vai.map(p=>p.id)});if(id)telaAviso(id);else b.disabled=false},
+  async apagaaviso(b){if(confirma(b,'a'+S.av,'Toque de novo para excluir')&&await grava('legendarios_aviso_apaga',{p_id:S.av},'Mensagem excluída.'))dg.close()},
+  async importa(b){b.disabled=true;const r=await grava('legendarios_importa',{p:S.imp});if(r){dg.close();avisa(`${r.novos} fichas novas. ${r.ja_tinha} já estavam no banco.`)}else b.disabled=false}
+};
+document.addEventListener('click',ev=>{
+  if(ev.target===dg) return dg.close();
+  const b=ev.target.closest('[data-a],[data-sit],[data-p],[data-aviso],[data-envia],[data-volta]'); if(!b||b.disabled) return; const d=b.dataset;
+  if(d.a) A[d.a](b);
+  else if(d.sit!==undefined){S.sit=d.sit;S.mostra=60;desenha()}
+  else if(d.p) ficha(S.l.find(p=>p.id===d.p));
+  else if(d.aviso) telaAviso(d.aviso);
+  else if(d.envia) setTimeout(()=>marcaEnvio(d.envia,true),50);   /* deixa o link abrir antes de tirar a linha */
+  else if(d.volta) marcaEnvio(d.volta,false);
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;S.mostra=60;redesenhaLista()}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='top'){S.top=e.target.value;S.mostra=60;desenha()}
+  else if(e.target.id==='i-arq'&&e.target.files[0]) leLista(e.target.files[0]).catch(x=>{console.error(x);avisa('Não consegui ler o arquivo.')});
+  else if(e.target.dataset.nm) contaFalta();
+});
+document.addEventListener('submit',e=>{e.preventDefault();const b=dgc.querySelector('[data-a=salva]');if(b)salvaFicha(b)});
+dg.addEventListener('close',()=>document.body.append($('#toast')));   /* o aviso continua visível depois que a janela fecha */
+abre();
+})();
+</script>
+</body>
+</html>
