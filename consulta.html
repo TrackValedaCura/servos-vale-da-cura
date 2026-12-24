@@ -38,6 +38,7 @@
   .result.sel { border-color: rgba(62,194,122,.5); background: rgba(62,194,122,.08); }
   .result.sel .eyebrow, .result.sel h2 b { color: var(--ok); }
   .result.wait { border-color: rgba(255,77,10,.45); background: var(--orange-soft); }
+  .result.falta { border-color: rgba(255,77,10,.45); }
   .result.none { border-color: var(--line-2); }
   .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -78,7 +79,7 @@
 <script src="assets/common.js"></script>
 <script>
 (function () {
-  const { CFG, AREA_BY_ID, Store, wireLogos } = window.LGND;
+  const { campoFoto, CFG, AREA_BY_ID, Store, wireLogos } = window.LGND;
   wireLogos();
   if (CFG.EVENTO_NOME) document.getElementById("ev-nome").textContent = CFG.EVENTO_NOME;
   Store.config().then((ev) => { if (ev && ev.evento_nome) document.getElementById("ev-nome").textContent = ev.evento_nome; }).catch(() => {});
@@ -103,6 +104,28 @@
     box.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  /* Quem se inscreveu antes de a foto existir envia por aqui, uma vez só. */
+  function pedeFoto(num, dia) {
+    const box = document.createElement("div");
+    box.className = "result falta";
+    box.innerHTML = `<div class="eyebrow">Falta a sua foto</div><p style="margin-bottom:16px">A coordenação precisa da sua foto para saber quem você é. Ela também já vale para a triagem médica.</p><div></div><div class="msg" role="alert" hidden></div><button class="btn btn-primary" type="button" style="margin-top:14px" hidden>Enviar foto</button>`;
+    const [campo, aviso] = box.querySelectorAll("div:not(.eyebrow)"), bt = box.querySelector("button");
+    const diz = (t) => { aviso.textContent = t; aviso.hidden = !t; };
+    let foto = null;
+    campoFoto(campo, (x) => { foto = x; bt.hidden = !x; diz(x ? "" : "Não consegui abrir essa foto. Tente outra, em JPG ou PNG."); });
+    bt.addEventListener("click", async () => {
+      diz(""); bt.disabled = true; bt.innerHTML = '<span class="spinner"></span> Enviando'; campo.inert = true;
+      try {
+        const r = await Store.completarFoto(num, dia, foto);
+        if (r.status === "ok" || r.status === "ja_tem") { box.className = "result sel"; box.innerHTML = '<div class="eyebrow">Foto recebida</div><p>Obrigado! A coordenação já pode ver a sua foto.</p>'; return; }
+        diz(r.status === "bloqueado" ? "Foram muitas tentativas. Espere 15 minutos e tente de novo." : "Não foi possível guardar a foto. Consulte de novo ou fale com a coordenação.");
+      } catch (e) { console.error(e); diz("A foto ainda não foi enviada. Verifique sua internet e tente de novo."); }
+      bt.disabled = false; bt.textContent = "Enviar foto"; campo.inert = false;
+    });
+    out.appendChild(box);
+    box.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+
   f.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     msg.hidden = true; out.innerHTML = "";
@@ -123,6 +146,7 @@
         show("none", "Não encontrada", "Nenhuma pré-inscrição",
           "Não encontramos pré-inscrição com este número e esta data de nascimento. Confira os dados ou fale com a coordenação.");
       }
+      if (r.foto === false) pedeFoto(numero.value.trim(), d);
     } catch (e) {
       console.error(e);
       fail("Não foi possível consultar agora. Verifique sua internet e tente de novo.");

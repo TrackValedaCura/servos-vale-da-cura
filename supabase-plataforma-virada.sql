@@ -40,5 +40,5 @@ begin
 end $$;
 /* ---------- Permissões de execução ---------- */
 revoke execute on all functions in schema privado from public, anon, authenticated;
-grant execute on function privado.pode(text), privado.acesso_id(), privado.eu(), privado.envio_ok(text), privado.e_certificado(text) to authenticated;
+grant execute on function privado.pode(text), privado.acesso_id(), privado.eu(), privado.envio_ok(text), privado.e_certificado(text), privado.e_foto(text) to authenticated;
 grant execute on function privado.envio_ok(text) to anon;
