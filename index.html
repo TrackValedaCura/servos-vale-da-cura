@@ -537,8 +537,8 @@ const ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 /* ---------- Tela do selecionado ---------- */
 /* Quem vai servir pela primeira vez também anexa os dois certificados. */
 const CERTS={cert_train_day:['Certificado do Top Service Training Day','O certificado de conclusão do curso.'],cert_tsg:['Certificado do Top Global Service','O certificado de conclusão do curso.']};
-const trilha=()=>['dados','foto',...precisa(eu()),...(eu().certs?Object.keys(CERTS):[]),'perguntas'];
-const pronto=k=>k==='dados'?eu().dados===true:k==='foto'?!!eu().foto:k==='perguntas'?!!eu().ficha:CERTS[k]?!!eu().certs[k.slice(5)]:estado(eu(),k)==='ok';
+const trilha=()=>['dados','foto',...(eu().pista===false?['pista']:[]),...precisa(eu()),...(eu().certs?Object.keys(CERTS):[]),'perguntas'];
+const pronto=k=>k==='dados'?eu().dados===true:k==='foto'?!!eu().foto:k==='pista'?eu().pista!==false:k==='perguntas'?!!eu().ficha:CERTS[k]?!!eu().certs[k.slice(5)]:estado(eu(),k)==='ok';
 function seguinte(){ const t=trilha(), i=t.indexOf(S.tela); const r=[...t.slice(i+1),...t.slice(0,i)].filter(k=>!pronto(k)&&!pulou.has(k)); ir(r[0]||'inicio'); }
 let pulou=new Set(), rasc={}, novo={};
 /* Chave deste aparelho para enviar os próprios exames. As respostas ficam só até o envio e somem ao fechar a página. */
@@ -549,7 +549,7 @@ let chave='';
 function meu(e,ch){
   if(ch){chave=ch;guarda(CH(),ch,localStorage)}
   Object.entries(e.titulos||{}).forEach(([k,n])=>{EXAMES[k]={nome:n,curto:n,sub:'Obrigatório. A equipe médica pediu este documento.'}});
-  const an=S.mim||{}; S.mim={tipo:e.tipo,nome:e.nome,area:e.area,num:e.numero,dados:e.dados!==false,cad:e.cad||{},termo:e.termo,aceite:e.aceite,foto:e.foto?(typeof an.foto==='string'?an.foto:true):null,ficha:e.perguntas||null,sx:e.exames,ex:Object.fromEntries(Object.entries(e.datas||{}).map(([k,d])=>[k,{data:d}])),certs:e.certs||null,pedidos:e.pedidos||{},parecer:e.parecer?{st:e.parecer,simples:e.recado}:null,fechado:e.fechado}; S.entrou=true;
+  const an=S.mim||{}; S.mim={tipo:e.tipo,nome:e.nome,area:e.area,num:e.numero,dados:e.dados!==false,cad:e.cad||{},termo:e.termo,pista:e.pista,aceite:e.aceite,foto:e.foto?(typeof an.foto==='string'?an.foto:true):null,ficha:e.perguntas||null,sx:e.exames,ex:Object.fromEntries(Object.entries(e.datas||{}).map(([k,d])=>[k,{data:d}])),certs:e.certs||null,pedidos:e.pedidos||{},parecer:e.parecer?{st:e.parecer,simples:e.recado}:null,fechado:e.fechado}; S.entrou=true;
 }
 async function retoma(){ chave=pega(CH(),localStorage)||''; if(!chave) return; S.espera=true; desenha(); try{ const e=await P.rpc('pessoa_estado',{p_chave:chave}); if(e) meu(e); else {guarda(CH(),null,localStorage);chave=''} }catch(x){ aviso(x.message) } S.espera=false; desenha(); }
 let ocupado=false;
@@ -659,6 +659,9 @@ function vSelecionado(){
   if(S.tela==='foto') return `<section class="phone q">${topo(t.indexOf('foto')/t.length)}<h2>${ehPar()?'Agora, uma foto sua':'Primeiro, uma foto sua'}</h2><p class="sub">Só o rosto, de frente, sem boné e sem óculos escuros.${ehPar()?'':' O coordenador da sua área também vê esta foto.'}</p>
     ${p.foto?(p.foto===true?'<p class="msg ok"><b>Já recebemos a sua foto.</b></p>':rosto(p,'bigface'))+`<button class="btn btn-primary full" data-a="seguinte">Ficou boa, continuar</button><label class="linkb" style="display:block;text-align:center;cursor:pointer">Trocar a foto<input class="sr-only" type="file" accept="image/*" data-up="foto"></label>`
     :`<label class="drop">${ICO}<b>Tirar ou escolher foto</b><span class="note">No celular, a câmera abre aqui</span><input class="sr-only" type="file" accept="image/*" data-up="foto"></label>`}</section>`;
+  if(S.tela==='pista') return `<section class="phone q">${topo(t.indexOf('pista')/t.length)}<h2>Em qual pista você se formou?</h2><p class="sub">Não encontramos você na lista de formados do Vale da Cura.</p>
+    <div class="opts">${['Vale da Cura, RR','Caminhos da Amazônia, AM'].map(x=>`<button class="opt" data-pista="${x}">${x}</button>`).join('')}<button class="opt ${S.outraPista?'on':''}" data-pista="">Outra</button></div>
+    ${S.outraPista?'<label class="lab" style="margin-top:18px">Qual?<input class="input" id="f-pista" autocomplete="off" maxlength="80" placeholder="Nome da pista e estado"></label><button class="btn btn-primary full" style="margin-top:14px" data-a="salvapista">Continuar</button>':''}</section>`;
   if(EXAMES[S.tela]&&S.adiar===S.tela) return `<section class="phone q">${topo(t.indexOf(S.tela)/t.length)}<div class="pend-g" aria-hidden="true">!</div><h2>Sua participação no TOP está pendente</h2><p class="sub">Falta enviar: <b>${EXAMES[S.tela].nome}</b>.</p>
     <p class="msg bad" role="alert"><b>${semExame()}</b> Volte por este mesmo link e envie <b>até ${PRAZO}</b> para concluir.</p>
     <button class="btn btn-primary full" style="margin-top:18px" data-a="voltaex">Enviar agora</button><button class="btn btn-ghost full" style="margin-top:10px" data-a="adiar">Entendi, vou enviar depois</button></section>`;
@@ -684,9 +687,9 @@ function vSelecionado(){
   }
   if(S.tela==='perguntas') return vPergunta();
   const dec=p.parecer, comecou=t.some(k=>k!=='dados'&&pronto(k));
-  const passo=k=>{const ok=pronto(k),st=EXAMES[k]?estado(p,k):'',n=k==='dados'?'Seus dados':k==='foto'?'Sua foto':k==='perguntas'?'Perguntas de saúde':CERTS[k]?CERTS[k][0]:EXAMES[k].nome, cad=p.cad||{};
-      const s=st==='pedido'?'A equipe médica pediu de novo':ok&&EXAMES[k]&&p.ex[k]?'Válido até '+br(maisAno(p.ex[k].data)):ok?'Pronto':k==='perguntas'?`${FIXAS} perguntas de um toque`:k==='foto'?'Do rosto, de frente':k==='dados'?'Falta '+[...(cad.whatsapp?[]:['o seu WhatsApp']),...(cad.contato?[]:['o contato da família'])].join(' e '):st==='vencido'?'Vencido para o TOP. Envie um novo':'Foto ou PDF';
-      return `<button class="step" data-ir="${k}"><span class="dot ${ok?'ok':st==='pedido'||st==='vencido'?'bad':''}">${ok?'✓':st==='pedido'?'!':''}</span><span><b>${n}</b><small>${s}</small></span><span class="go">${ok?'Ver':k==='dados'?'Completar':k==='perguntas'?'Responder':'Enviar'}</span></button>`};
+  const passo=k=>{const ok=pronto(k),st=EXAMES[k]?estado(p,k):'',n=k==='dados'?'Seus dados':k==='foto'?'Sua foto':k==='pista'?'Sua pista':k==='perguntas'?'Perguntas de saúde':CERTS[k]?CERTS[k][0]:EXAMES[k].nome, cad=p.cad||{};
+      const s=st==='pedido'?'A equipe médica pediu de novo':ok&&EXAMES[k]&&p.ex[k]?'Válido até '+br(maisAno(p.ex[k].data)):ok?'Pronto':k==='perguntas'?`${FIXAS} perguntas de um toque`:k==='foto'?'Do rosto, de frente':k==='pista'?'Em qual pista você se formou':k==='dados'?'Falta '+[...(cad.whatsapp?[]:['o seu WhatsApp']),...(cad.contato?[]:['o contato da família'])].join(' e '):st==='vencido'?'Vencido para o TOP. Envie um novo':'Foto ou PDF';
+      return `<button class="step" data-ir="${k}"><span class="dot ${ok?'ok':st==='pedido'||st==='vencido'?'bad':''}">${ok?'✓':st==='pedido'?'!':''}</span><span><b>${n}</b><small>${s}</small></span><span class="go">${ok?'Ver':k==='dados'?'Completar':k==='perguntas'||k==='pista'?'Responder':'Enviar'}</span></button>`};
   const termo=`<div class="step fixo"><span class="dot ${p.termo?'ok':''}">${p.termo?'✓':''}</span><span><b>Termo de responsabilidade</b><small>${p.termo?'Assinado':'Assine pelo link da Ticket and Go. Se já assinou, a equipe ADM confirma aqui em breve.'}</small></span></div>`;
   const falta=t.filter(k=>!pronto(k)), tem=t.filter(pronto);
   return `<section class="phone"><p style="margin-bottom:10px"><button class="linkb" data-vai="">Voltar ao início</button></p><div class="hero">${LOGOS}
@@ -735,6 +738,7 @@ function proxQ(){
   if(rasc.trocas&&rasc.trocas.length) f.trocas=rasc.trocas;
   trabalha('Enviando suas respostas…',async()=>{ meu(await P.rpc('pessoa_responde',{p_chave:chave,p_respostas:f})); guarda(CH()+'_resp',null); seguinte(); aviso('Respostas enviadas.'); });
 }
+const enviaPista=v=>trabalha('Salvando…',async()=>{ meu(await P.rpc('pessoa_pista',{p_chave:chave,p_pista:v})); S.outraPista=false; seguinte(); aviso('Pista anotada.'); });
 const mudou=()=>{};
 
 /* ---------- Painel ---------- */
@@ -1280,6 +1284,7 @@ document.addEventListener('click',ev=>{
   if(d.pg){ S.imp.grupo=d.pg; return desenha(); }
   if(d.est){ S.est=d.est; const y=scrollY; desenha(); return scrollTo(0,y); }
   if(d.ir==='dados') return ir('dados'); if(d.ir){ if(!eu().aceite) return aviso('Marque a autorização para começar.'); if(ehPar()&&!chave&&d.ir!=='dados') return ir('dados'); if(!chave) return ir(d.ir); return trabalha('',async()=>{ await P.rpc('pessoa_aceita',{p_chave:chave}); ir(d.ir); }); }
+  if(d.pista!==undefined){ if(d.pista) return enviaPista(d.pista); S.outraPista=true; desenha(); return $('#f-pista').focus(); }
   if(d.sit!==undefined){ S.sit=S.sit===d.sit?'':d.sit; return desenha(); }
   if(d.area){ S.area=S.area===d.area?'':d.area; return desenha(); }
   if(d.abrir) return abrir(+d.abrir);
@@ -1345,6 +1350,7 @@ document.addEventListener('click',ev=>{
       });
     },
     corrige(){ rd.abre={...rd.abre,[b.dataset.c]:true}; ['d-wa','d-cnome','d-ctel'].forEach(k=>{if($('#'+k))rd[k]=$('#'+k).value}); desenha(); },
+    salvapista(){ const v=$('#f-pista').value.trim(); if(v.length<2){ aviso('Escreva o nome da pista.'); return $('#f-pista').focus(); } enviaPista(v); },
     salvacont(){
       const g=k=>$('#'+k)?$('#'+k).value.trim():'', dg=k=>g(k).replace(/\D/g,''), e=$('#e-dados'), tem=k=>!!$('#'+k);
       const er=tem('d-wa')&&dg('d-wa').length<10?'Confira seu WhatsApp com DDD.':tem('d-cnome')&&!g('d-cnome')?'Escreva o nome da esposa ou de um familiar.':tem('d-ctel')&&dg('d-ctel').length<10?'Confira o telefone do contato, com DDD.':tem('d-wa')&&tem('d-ctel')&&dg('d-ctel')===dg('d-wa')?'O telefone do contato precisa ser diferente do seu.':'';
