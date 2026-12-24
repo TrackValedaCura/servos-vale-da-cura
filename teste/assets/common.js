@@ -172,6 +172,55 @@
       return n;
     },
 
+    /* Foto do rosto: reduzida no aparelho antes de subir (uma grande e uma miniatura para a lista). */
+    async preparaFoto(arq) {
+      const u = URL.createObjectURL(arq);
+      try {
+        const i = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = u; });
+        const w = i.naturalWidth, h = i.naturalHeight, r = Math.min(1, 800 / Math.max(w, h)), l = Math.min(w, h);
+        const faz = (cw, ch, q, ...rec) => new Promise((ok, no) => {
+          const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch));
+          const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, ...rec, 0, 0, c.width, c.height);
+          c.toBlob((b) => (b ? ok(b) : no(new Error("foto"))), "image/jpeg", q);
+        });
+        return { grande: await faz(w * r, h * r, 0.82, 0, 0, w, h), mini: await faz(144, 144, 0.78, (w - l) / 2, (h - l) * 0.3, l, l) };
+      } finally { URL.revokeObjectURL(u); }
+    },
+    async subirFoto(foto) {
+      const espera = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(erroDeRede()), ms))]);
+      const insiste = async (f) => {
+        for (let n = 1; ; n++) {
+          let e;
+          try { const r = await espera(f(), 60000); if (!r.error || /exists|duplicate/i.test(r.error.message || "")) return r.data; e = r.error; } catch (x) { e = x; }
+          if (n >= 3) throw e;
+          await new Promise((ok) => setTimeout(ok, n * 1500));
+        }
+      };
+      const pasta = await insiste(() => sb.rpc("foto_abre_envio"));
+      const sobe = (n, b) => insiste(() => sb.storage.from("triagem").upload(`${pasta}/${n}.jpg`, b, { contentType: "image/jpeg", cacheControl: "3600" }));
+      await sobe("01", foto.grande);
+      await sobe("02", foto.mini);
+      return pasta;
+    },
+    async completarFoto(numero, nascimento, foto) {
+      const pasta = await this.subirFoto(foto);
+      const { data, error } = await comPrazo(sb.rpc("foto_completa", { p_numero: numero, p_nascimento: nascimento, p_pasta: pasta }), 20000);
+      if (error) throw ehErroDeRede(error) ? erroDeRede() : error;
+      return data;
+    },
+    /* Endereços temporários das fotos, só para coordenadores: { caminho: { grande, mini } } */
+    async fotos(caminhos) {
+      const mini = (c) => c.replace("/01.", "/02."), out = {};
+      for (let i = 0; i < caminhos.length; i += 100) {
+        const l = caminhos.slice(i, i + 100);
+        const { data, error } = await sb.storage.from("triagem").createSignedUrls([...new Set([...l, ...l.map(mini)])], 3600);
+        if (error) throw error;
+        const u = {}; data.forEach((x) => { if (x.signedUrl) u[x.path] = x.signedUrl; });
+        l.forEach((c) => { if (u[c]) out[c] = { grande: u[c], mini: u[mini(c)] || u[c] }; });
+      }
+      return out;
+    },
+
     async submit(row) {
       if (sb) {
         if (typeof navigator !== "undefined" && navigator.onLine === false) throw erroDeRede();
@@ -497,5 +546,29 @@
     Store.registrarPresenca = falha;
   }
 
-  window.LGND = { CFG, AREAS, AREA_BY_ID, ICONS, iconSvg, TOPS_LABEL, esc, wireLogos, Store };
+  /* Campo da foto: câmera ou galeria. Avisa por "muda" quando a foto está pronta, ou null quando não abriu. */
+  function campoFoto(el, muda) {
+    el.classList.add("fotoc");
+    el.innerHTML = `<div class="rosto" role="img" aria-label="Sem foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg></div>
+      <div class="txt"><p>Só o rosto, de frente, sem boné e sem óculos escuros. Só a coordenação e a equipe médica do TOP veem a sua foto.</p>
+      <div class="bts"><label class="cam"><span>Tirar foto</span><input type="file" accept="image/*" capture="user" aria-label="Tirar foto com a câmera"></label><label class="gal"><span>Escolher foto</span><input type="file" accept="image/*" aria-label="Escolher uma foto do aparelho"></label></div></div>`;
+    const rosto = el.querySelector(".rosto"); let url = "", vez = 0;
+    el.querySelectorAll("input").forEach((i) => i.addEventListener("change", async () => {
+      const f = i.files[0]; if (!f) return;
+      const minha = ++vez; let foto = null;
+      try { foto = await Store.preparaFoto(f); } catch (e) { console.warn(e); }
+      i.value = "";
+      if (minha !== vez) return;
+      if (url) URL.revokeObjectURL(url);
+      url = foto ? URL.createObjectURL(foto.grande) : "";
+      rosto.style.backgroundImage = url ? `url("${url}")` : "";
+      rosto.setAttribute("aria-label", foto ? "A sua foto" : "Sem foto");
+      el.classList.toggle("tem", !!foto);
+      el.querySelector(".cam span").textContent = foto ? "Tirar outra" : "Tirar foto";
+      el.querySelector(".gal span").textContent = foto ? "Trocar foto" : "Escolher foto";
+      muda(foto);
+    }));
+  }
+
+  window.LGND = { campoFoto, CFG, AREAS, AREA_BY_ID, ICONS, iconSvg, TOPS_LABEL, esc, wireLogos, Store };
 })();
