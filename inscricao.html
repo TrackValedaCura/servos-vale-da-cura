@@ -175,6 +175,7 @@
   .q-label { display: block; margin-bottom: 12px; text-transform: none; letter-spacing: .02em; font-size: 19px; font-weight: 600; color: var(--text); }
   .opts { display: grid; gap: 10px; }
   .opts.c4 { grid-template-columns: repeat(4, 1fr); }
+  .opts.c3 { grid-template-columns: repeat(3, 1fr); }
   .opts.c2 { grid-template-columns: repeat(2, minmax(0, 180px)); }
   .opt input { position: absolute; opacity: 0; pointer-events: none; }
   .opt span {
@@ -306,7 +307,7 @@
     .areas { grid-template-columns: 1fr 1fr; gap: 9px; }
     .area { min-height: 104px; padding: 13px; }
     .area .name { font-size: 18px; }
-    .opts.c4 { grid-template-columns: 1fr; }
+    .opts.c4, .opts.c3 { grid-template-columns: 1fr; }
     .hist { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -474,6 +475,17 @@ select option{background:#141413;color:#fff}
             <div class="eyebrow">Passo 3 de 4</div>
             <h2 class="display">Sua caminhada</h2>
             <p>Sua experiência servindo e suas certificações.</p>
+          </div>
+
+          <div class="group" data-name="pista" id="pista-box">
+            <span class="q-label">Em qual pista você se formou?</span>
+            <div class="opts c3">
+              <label class="opt"><input type="radio" name="pista" value="Vale da Cura, RR"><span>Vale da Cura, RR</span></label>
+              <label class="opt"><input type="radio" name="pista" value="Caminhos da Amazônia, AM"><span>Caminhos da Amazônia, AM</span></label>
+              <label class="opt"><input type="radio" name="pista" value="outra"><span>Outra</span></label>
+            </div>
+            <input class="input" id="pista-outra" maxlength="80" aria-label="Qual pista?" placeholder="Qual? Nome da pista e estado" style="margin-top:10px;display:none">
+            <span class="err" style="margin-top:8px">Diga em qual pista você se formou.</span>
           </div>
 
           <div class="group" data-name="tops_servidos">
@@ -762,6 +774,15 @@ select option{background:#141413;color:#fff}
     if (r.value === "outra" && r.checked) saudeOutra.focus();
   }));
   saudeOutra.addEventListener("input", () => document.getElementById("saude-box").classList.remove("invalid"));
+  /* Pista em que se formou: "Outra" abre o campo para escrever */
+  const pistaOutra = document.getElementById("pista-outra");
+  form.querySelectorAll('input[name="pista"]').forEach((r) => r.addEventListener("change", () => {
+    const o = radioVal("pista") === "outra";
+    pistaOutra.style.display = o ? "block" : "none";
+    if (o) pistaOutra.focus();
+  }));
+  pistaOutra.addEventListener("input", () => document.getElementById("pista-box").classList.remove("invalid"));
+  const pistaVal = () => { const v = radioVal("pista"); return v === "outra" ? pistaOutra.value.trim().replace(/\s+/g, " ") : v || ""; };
   const specVal = (name) => {
     if (name === "titulo_ministerial") return pick.includes("doc") ? radioVal("titulo_ministerial") || "" : "";
     if (!pick.includes("hakunas")) return "";
@@ -939,6 +960,7 @@ select option{background:#141413;color:#fff}
     if (i === 1 && pick.includes("hakunas") && !specVal("area_saude")) bad(document.getElementById("saude-box"));
     if (i === 2) {
       step.querySelectorAll(".group[data-name]").forEach((g) => { if (!radioVal(g.dataset.name)) bad(g); });
+      if (pistaVal().length < 2) bad(document.getElementById("pista-box"));
       if (radioVal("tops_servidos") && radioVal("tops_servidos") !== "nunca") {
         const has = Object.keys(hist).length > 0;
         document.getElementById("hist-err").style.display = has ? "none" : "block";
@@ -992,6 +1014,7 @@ select option{background:#141413;color:#fff}
       area_2: pick[1],
       titulo_ministerial: specVal("titulo_ministerial") || null,
       area_saude: specVal("area_saude") || null,
+      pista: pistaVal(),
       tops_servidos: radioVal("tops_servidos"),
       historico_areas: radioVal("tops_servidos") === "nunca" ? {} : { ...hist },
       train_day: radioVal("train_day") === "sim",
@@ -1040,6 +1063,7 @@ select option{background:#141413;color:#fff}
       ["2ª opção", AREA_BY_ID[row.area_2].nome],
       ...(row.titulo_ministerial ? [["Título ministerial", row.titulo_ministerial]] : []),
       ...(row.area_saude ? [["Área na saúde", row.area_saude]] : []),
+      ["Pista", row.pista],
       ["Experiência", TOPS_LABEL[row.tops_servidos]],
       ...(Object.keys(row.historico_areas).length ? [["Já serviu em", Object.entries(row.historico_areas).map(([k, v]) => `${AREA_BY_ID[k].nome} ${v}x`).join(", ")]] : []),
       ["WhatsApp", row.whatsapp]
