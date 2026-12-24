@@ -656,7 +656,7 @@ const semExame=()=>`Sem os exames obrigatórios, não será possível ${ehPar()?
 function vSelecionado(){
   const p=eu(), t=trilha(), feitos=t.filter(pronto).length;
   if(S.tela==='dados') return vDados();
-  if(S.tela==='foto') return `<section class="phone q">${topo(t.indexOf('foto')/t.length)}<h2>${ehPar()?'Agora, uma foto sua':'Primeiro, uma foto sua'}</h2><p class="sub">Só o rosto, de frente, sem boné e sem óculos escuros.</p>
+  if(S.tela==='foto') return `<section class="phone q">${topo(t.indexOf('foto')/t.length)}<h2>${ehPar()?'Agora, uma foto sua':'Primeiro, uma foto sua'}</h2><p class="sub">Só o rosto, de frente, sem boné e sem óculos escuros.${ehPar()?'':' O coordenador da sua área também vê esta foto.'}</p>
     ${p.foto?(p.foto===true?'<p class="msg ok"><b>Já recebemos a sua foto.</b></p>':rosto(p,'bigface'))+`<button class="btn btn-primary full" data-a="seguinte">Ficou boa, continuar</button><label class="linkb" style="display:block;text-align:center;cursor:pointer">Trocar a foto<input class="sr-only" type="file" accept="image/*" data-up="foto"></label>`
     :`<label class="drop">${ICO}<b>Tirar ou escolher foto</b><span class="note">No celular, a câmera abre aqui</span><input class="sr-only" type="file" accept="image/*" data-up="foto"></label>`}</section>`;
   if(EXAMES[S.tela]&&S.adiar===S.tela) return `<section class="phone q">${topo(t.indexOf(S.tela)/t.length)}<div class="pend-g" aria-hidden="true">!</div><h2>Sua participação no TOP está pendente</h2><p class="sub">Falta enviar: <b>${EXAMES[S.tela].nome}</b>.</p>

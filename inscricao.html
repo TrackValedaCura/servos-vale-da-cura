@@ -117,7 +117,7 @@
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
   .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
   .field.full { grid-column: 1 / -1; }
-  .field > label, .q-label {
+  .field > label, .field > .rot, .q-label {
     font-family: var(--display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 14px; color: #d9d5cd;
   }
   .field .hint { font-size: 13px; color: var(--dim); margin-top: -2px; }
@@ -410,6 +410,11 @@ select option{background:#141413;color:#fff}
               <input class="input" id="nascimento" name="nascimento" type="date" required>
               <span class="err">Informe sua data de nascimento.</span>
             </div>
+            <div class="field full" id="foto-field">
+              <span class="rot">Sua foto</span>
+              <div id="foto"></div>
+              <span class="err" role="alert">Coloque uma foto do seu rosto para continuar.</span>
+            </div>
           </div>
         </fieldset>
 
@@ -657,7 +662,7 @@ select option{background:#141413;color:#fff}
 <script src="assets/common.js"></script>
 <script>
 (function () {
-  const { CFG, AREAS, AREA_BY_ID, iconSvg, TOPS_LABEL, Store, wireLogos } = window.LGND;
+  const { campoFoto, CFG, AREAS, AREA_BY_ID, iconSvg, TOPS_LABEL, Store, wireLogos } = window.LGND;
   wireLogos();
 
   if (CFG.EVENTO_NOME) document.getElementById("ev-nome").textContent = CFG.EVENTO_NOME;
@@ -672,6 +677,15 @@ select option{background:#141413;color:#fff}
   }
 
   const form = document.getElementById("form");
+
+  /* ---------- Foto do rosto: fica no aparelho e só sobe no envio ---------- */
+  let foto = null, fotoSubiu = null; // fotoSubiu: { caminho, em }, para não enviar de novo se a internet cair
+  const fotoField = document.getElementById("foto-field"), fotoErr = fotoField.querySelector(".err");
+  campoFoto(document.getElementById("foto"), (f) => {
+    foto = f; fotoSubiu = null;
+    fotoErr.textContent = f ? "Coloque uma foto do seu rosto para continuar." : "Não consegui abrir essa foto. Tente outra, em JPG ou PNG.";
+    fotoField.classList.toggle("invalid", !f);
+  });
 
   /* ---------- Prazo: a coordenação abre/fecha pelo painel; o banco também recusa fora do prazo ---------- */
   const fmtPrazo = (p) => new Date(p).toLocaleString("pt-BR", { timeZone: "America/Boa_Vista", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
@@ -919,6 +933,7 @@ select option{background:#141413;color:#fff}
       f.classList.toggle("invalid", !valid);
       if (!valid) ok = false;
     });
+    if (i === 0 && !foto) bad(fotoField);
     if (i === 1 && !(pick[0] && pick[1])) bad(document.getElementById("areas-group"));
     if (i === 1 && pick.includes("doc") && !specVal("titulo_ministerial")) bad(document.getElementById("doc-box"));
     if (i === 1 && pick.includes("hakunas") && !specVal("area_saude")) bad(document.getElementById("saude-box"));
@@ -962,7 +977,7 @@ select option{background:#141413;color:#fff}
   });
   form.addEventListener("submit", (e) => e.preventDefault());
   form.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox") { e.preventDefault(); next.click(); }
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "file") { e.preventDefault(); next.click(); }
   });
 
   async function submit() {
@@ -992,6 +1007,10 @@ select option{background:#141413;color:#fff}
     next.disabled = true; prev.disabled = true;
     next.innerHTML = '<span class="spinner"></span> Enviando';
     try {
+      if (Store.mode === "supabase") {
+        if (!fotoSubiu || Date.now() - fotoSubiu.em > 5 * 36e5) fotoSubiu = { em: Date.now(), caminho: (await Store.subirFoto(foto)) + "/01.jpg" };
+        row.foto = fotoSubiu.caminho;
+      }
       await Store.submit(row);
       done(row);
     } catch (err) {
