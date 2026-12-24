@@ -1,7 +1,7 @@
 /* Faz a plataforma abrir na hora e sem internet. O aparelho guarda as páginas do site e abre por elas;
    quando sai uma versão nova, ela é baixada inteira por trás e passa a valer na próxima abertura.
    Trocar o número da CAIXA a cada publicação. Dados e exames nunca passam por aqui. */
-const CAIXA = "top-v28";
+const CAIXA = "top-v29";
 const NUCLEO = ["./", "index.html", "inscricao.html", "consulta.html", "painel.html", "cronograma.html", "legendarios.html", "santificacao.html", "chamada.html", "config.js", "app.webmanifest", "app-android.webmanifest",
   "assets/theme.css", "assets/plataforma.js", "assets/ajuda.js", "assets/common.js", "assets/copia.js", "assets/vendor/supabase-2.120.1.js", "assets/fontes/fontes.css",
   ...["barlow-400", "barlow-500", "barlow-600", "barlow-700", "barlow-condensed-500", "barlow-condensed-600", "barlow-condensed-700", "barlow-condensed-800"].map((n) => `assets/fontes/${n}.woff2`)];
