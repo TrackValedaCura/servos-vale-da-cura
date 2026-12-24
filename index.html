@@ -890,7 +890,7 @@ let logoPdf; const pegaLogo=async()=>logoPdf=logoPdf||await paraJpeg('assets/esc
 async function pdfUma(p){
   await assina(p); const J=await pegaPdf(),d=new J({unit:'mm',format:'a4',compress:true}); await desenhaFicha(d,p,await pegaLogo());
   for(const k of precisa(p)){ const e=p.ex[k]; if(!e) continue; for(const g of (e.fs||[e])){ d.addPage(); d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(24,24,27);d.text(lat(`${EXAMES[k].nome} · ${br(e.data)} · ${p.nome}`),11,16);
-    if(g.pdf){ d.setFont('helvetica','normal'); d.setFontSize(11); d.text(lat('Enviado em PDF. As páginas estão no fim deste arquivo.'),11,30); (d.anexos=anexos||[]).push(g.url); continue; }
+    if(g.pdf){ d.setFont('helvetica','normal'); d.setFontSize(11); d.text(lat('Enviado em PDF. As páginas estão no fim deste arquivo.'),11,30); (d.anexos=d.anexos||[]).push(g.url); continue; }
     try{ const i=await paraJpeg(g.img,1100,0); const w=Math.min(188,258/i.r); d.addImage(i.d,'JPEG',(210-w)/2,22,w,w*i.r); }catch(_){ d.setFont('helvetica','normal'); d.text('O arquivo original não abriu neste aparelho.',11,30); } } }
   rodape(d,1,d.getNumberOfPages(),SIGILO()); return d;
 }
@@ -938,7 +938,7 @@ async function baixar(l,nome){
 }
 function painelBaixar(){ const g=grupoBaixar(),f=g.filter(p=>!baixada(p)),mud=f.filter(p=>S.baix[p.uid]).length; return `<section class="baixa"><h2 class="h2">Levar as fichas para o TOP</h2><p class="note">As fichas viram um arquivo PDF que abre sem internet. Toque no nome, na primeira página, para ir direto à ficha.</p>
   <div class="chips" style="margin:12px 0">${[['aptos','Quem vai subir'],['todos','Todos com ficha']].map(([k,t])=>`<button class="chip ${S.quem_baixar===k?'on':''}" aria-pressed="${S.quem_baixar===k}" data-qb="${k}">${t}</button>`).join('')}</div>
-  <div class="pills"><button class="btn btn-primary" data-a="baixafalta" ${f.length?'':'disabled'}>${f.length?`Baixar as que faltam (${f.length})`:'Tudo já baixado'}</button><button class="btn btn-ghost" data-a="baixatodas">Baixar todas (${g.length})</button></div><p class="note" style="margin-top:10px">${g.length-f.length} de ${g.length} já baixadas neste aparelho.${mud?` <b>${mud} ${mud===1?'mudou':'mudaram'} depois e ${mud===1?'precisa':'precisam'} ser ${mud===1?'baixada':'baixadas'} de novo.</b>`:''}</p><p class="msg ok" id="prog" role="status" hidden></p></section>`; }
+  <div class="pills"><button class="btn btn-primary" data-a="baixafalta" ${f.length?'':'disabled'}>${f.length?`Baixar as que faltam (${f.length})`:g.length?'Tudo já baixado':'Nenhuma ficha aqui'}</button><button class="btn btn-ghost" data-a="baixatodas">Baixar todas (${g.length})</button></div><p class="note" style="margin-top:10px">${g.length-f.length} de ${g.length} já baixadas neste aparelho.${!g.length&&S.quem_baixar==='aptos'&&S.ps.some(p=>p.ficha)?' Aqui só entra quem já foi liberado como apto. Para baixar antes da decisão, toque em <b>Todos com ficha</b>.':''}${mud?` <b>${mud} ${mud===1?'mudou':'mudaram'} depois e ${mud===1?'precisa':'precisam'} ser ${mud===1?'baixada':'baixadas'} de novo.</b>`:''}</p><p class="msg ok" id="prog" role="status" hidden></p></section>`; }
 /* ---------- Números do TOP ---------- */
 const F_=t=>p=>!!p.ficha&&t(p.ficha,p), faixaId=(a,b)=>p=>!!p.nasc&&idade(p)>=a&&idade(p)<=b, NV=n=>F_((f,p)=>pre(p).nivel===n), IM=(a,b)=>F_(f=>imc(f)>=a&&imc(f)<b);
 const GRUPOS=[
@@ -1440,6 +1440,7 @@ let ultima=Date.now(); document.addEventListener('visibilitychange',()=>{ if(doc
 S.espera=true; desenha(); quemSou().catch(x=>{console.warn(x)}).finally(()=>{ S.espera=false; papelDe(); });
 }
 </script>
+<script src="assets/ajuda.js"></script>
 <script>
 /* Guarda o site no aparelho. Se chegar versão nova antes do primeiro toque, recarrega sozinho; depois disso, vale na próxima abertura. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){
