@@ -87,3 +87,20 @@ a { color: var(--orange-2); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
+
+/* Foto do rosto: pré-inscrição e consulta */
+.fotoc { display: flex; align-items: center; gap: 18px; background: #0d0d0c; border: 1px solid var(--line-2); border-radius: var(--radius); padding: 16px; text-align: left; }
+.fotoc .rosto { flex: none; width: 104px; height: 104px; border-radius: 50%; border: 2px dashed var(--line-2); background: #171715 center 30%/cover no-repeat; display: grid; place-items: center; color: var(--dim); }
+.fotoc .rosto svg { width: 46px; height: 46px; }
+.fotoc.tem .rosto { border: 3px solid var(--orange); }
+.fotoc.tem .rosto svg { display: none; }
+.fotoc .txt { flex: 1; min-width: 0; }
+.fotoc .txt p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.fotoc .bts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fotoc .bts label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 15px; border-radius: 9px; border: 1px solid var(--orange); color: var(--text); font-family: var(--body); font-weight: 700; font-size: 14.5px; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.fotoc .bts label.cam { background: var(--orange); color: #fff; }
+.fotoc .bts input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.fotoc .bts label:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.invalid > .fotoc { border-color: var(--danger); }
+@media (hover: hover) and (pointer: fine) { .fotoc .bts label.cam { display: none; } }
+@media (max-width: 430px) { .fotoc { flex-direction: column; text-align: center; } .fotoc .txt { width: 100%; } .fotoc .bts label { flex: 1 1 130px; } }
