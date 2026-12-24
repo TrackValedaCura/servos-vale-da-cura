@@ -503,7 +503,7 @@ create or replace function privado.estado(p_id uuid) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('cad', json_build_object('nascimento', t.nascimento is not null, 'cpf', t.cpf is not null, 'whatsapp', privado.esconde(t.whatsapp), 'email', privado.esconde(t.email), 'contato', nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null),
     'dados', t.tipo = 'leg' or (nullif(t.whatsapp, '') is not null and nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null), 'termo', t.termo,
-    'tipo', t.tipo, 'nome', t.nome, 'area', t.area, 'numero', t.numero, 'aceite', t.aceite_em is not null, 'foto', t.foto is not null, 'perguntas', t.respostas is not null,
+    'tipo', t.tipo, 'nome', t.nome, 'area', t.area, 'numero', t.numero, 'aceite', t.aceite_em is not null, 'foto', t.foto is not null, 'pista', t.tipo = 'par' or exists (select 1 from public.inscricoes i where i.id = t.inscricao_id and i.pista is not null), 'perguntas', t.respostas is not null,
     'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'datas', (select json_object_agg(e.tipo, e.feito_em) from public.exames e where e.pessoa_id = t.id and e.enviado_em is not null),
     'pedidos', (select json_object_agg(e.tipo, e.pedido) from public.exames e where e.pessoa_id = t.id and e.pedido is not null),
     'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null),
@@ -517,6 +517,7 @@ declare v_id uuid; o text := privado.origem(); k text := 'leg:' || public.so_dig
 begin
   if privado.bloqueado(k, 8) or privado.bloqueado(o, 40) then return json_build_object('status', 'bloqueado'); end if;
   perform privado.junta_selecionados();
+  perform privado.preenche_pista();
   select t.id into v_id from privado.todos t where t.tipo = 'leg' and length(public.so_digitos(p_numero)) > 0 and public.so_digitos(t.numero) = public.so_digitos(p_numero) and t.nascimento = p_nascimento limit 1;
   if v_id is null then insert into privado.tentativas (chave) values (k), (o); return json_build_object('status', 'nao_encontrado'); end if;
   return json_build_object('status', 'ok', 'chave', privado.nova_chave(v_id), 'estado', privado.estado(v_id));
@@ -568,6 +569,29 @@ begin
     and not exists (select 1 from public.pessoas where id = v and checkin_em is not null) then raise exception 'Prazo encerrado' using errcode = 'P0001'; end if;
   return v;
 end $$;
+
+/* ---------- Pista em que o legendário se formou ---------- */
+-- Quem já tinha se inscrito: o banco de legendários responde por quem se formou aqui (mesmo número e pelo menos dois nomes iguais).
+-- Quem não consta, ou só serviu aqui, responde quando for enviar os exames. Nunca troca uma resposta já dada.
+create or replace function privado.preenche_pista() returns int language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if to_regclass('public.legendarios') is null then return 0; end if;
+  update public.inscricoes i set pista = 'Vale da Cura, RR' from public.legendarios l
+    where i.pista is null and l.formado_aqui and l.top is not null and l.numero = public.so_digitos(i.numero_legendario) and privado.nomes_iguais(i.nome, l.nome) >= 2;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function privado.preenche_pista() from public, anon, authenticated;
+create or replace function public.pessoa_pista(p_chave text, p_pista text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := privado.pode_enviar(p_chave); t text := regexp_replace(trim(coalesce(p_pista, '')), '\s+', ' ', 'g');
+begin
+  if char_length(t) not between 2 and 80 then raise exception 'Escreva o nome da pista.' using errcode = 'P0001'; end if;
+  update public.inscricoes i set pista = t from public.pessoas p where p.id = v and i.id = p.inscricao_id and i.pista is null;
+  return privado.estado(v);
+end $$;
+
 create or replace function public.pessoa_aceita(p_chave text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin update public.pessoas set aceite_em = coalesce(aceite_em, now()) where id = privado.pode_enviar(p_chave); end $$;
@@ -753,6 +777,8 @@ drop policy if exists "coordenador do movimento lista arquivos" on storage.objec
 create policy "coordenador do movimento lista arquivos" on storage.objects for select to authenticated using (bucket_id = 'triagem' and privado.pode('acessos'));
 
 
+revoke execute on function public.pessoa_pista(text,text) from public;
+grant execute on function public.pessoa_pista(text,text) to anon, authenticated;
 revoke execute on function public.foto_abre_envio(), public.foto_completa(text,date,uuid) from public;
 grant execute on function public.foto_abre_envio(), public.foto_completa(text,date,uuid) to anon, authenticated;
 do $$ declare f text; begin

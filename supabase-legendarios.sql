@@ -242,4 +242,5 @@ do $$ declare f text; begin
   end loop;
 end $$;
 revoke execute on function privado.limpa(text), privado.nomes_iguais(text,text), privado.area_do_ingresso(text) from public, anon, authenticated;
+select privado.preenche_pista(); -- pista de quem já se inscreveu e se formou aqui
 notify pgrst, 'reload schema';
