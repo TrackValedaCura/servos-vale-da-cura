@@ -77,6 +77,8 @@
       r: "São cinco reuniões on-line, de 15 a 19 de março, às 10h, no Google Meet. Em cada dia, a pessoa selecionada marca presença pelo link daquele dia. Com 2 faltas, fica inapta. A aba é só do coordenador do movimento." },
     { id: "autorizar", p: "Como libero o acesso de outra pessoa?", c: "autoriz liber+acesso dar+acesso novo+coordenador cadastr+coordenador acesso+outra acesso+pessoa sub+acesso permiss", ir: "acessos", so: "acessos", mostra: "#a-nome",
       r: "Só o coordenador do movimento libera acessos, na aba Autorizados, com nome, número de legendário, data de nascimento e cargo. Se você precisa de um acesso para alguém, toque em Não resolveu e eu encaminho o pedido." },
+    { id: "legendarios", p: "Onde fica o banco de legendários?", c: "banco+legendar ficha+legendar manada grupo+falta grupo+whatsapp mensagem+todos todos+legendar censo igreja+censo igrejas profissao pastor+quantos", ir: "legendarios", so: "legendarios",
+      r: "Na aba Legendários. Ali ficam as fichas de todos os formados no Track Vale da Cura, as profissões, a área sugerida e quem provavelmente não fez o curso, o censo das igrejas, quem falta no grupo da Manada, as mensagens e os contatos para o celular. Depois de adicionar alguém no WhatsApp, toque em No grupo, ao lado do nome. Só abre para quem o coordenador do movimento autorizou." },
     { id: "entrar", p: "Alguém da equipe não consegue entrar. O que fazer?", c: "consegu+entrar nao+entra login senha bloquead entrar+equipe acesso+nega cadeado codigo+acesso", ir: "",
       r: "A entrada fica no cadeado da página inicial, com o número de legendário e a data de nascimento. Não existe senha. Depois de 5 erros, a entrada trava por 15 minutos. Se os dados estão certos e ainda não entra, o coordenador do movimento precisa conferir o cadastro." },
     { id: "saiu-sozinho", p: "Por que preciso entrar de novo?", c: "entrar+novo saiu+sozinh desconect sess+expir pede+novo caiu", ir: "",
@@ -86,8 +88,8 @@
     { id: "celular", p: "O site não abre ou parece desatualizado. O que faço?", c: "nao+abre tela+branc tela+preta tela+vazi trav+site desatualiz atualiz+site nao+carreg erro+tela nao+funcion", ir: "",
       r: "Abra o site com internet, espere uns 10 segundos, feche e abra de novo. Se continuar, toque em Não resolveu e diga qual é o celular e o que aparece na tela." }
   ];
-  const TELAS = { selecao: "Seleção", santificacao: "Santificação", triagem: "Triagem médica", controle: "Controle do ADM", cronograma: "Cronograma do TOP", acessos: "Autorizados", anotar: "Cronograma do TOP" };
-  const INICIAIS = { selecao: ["selecionar", "falta-equipe", "planilha"], controle: ["adm-lista", "ticket", "checkin"], triagem: ["triagem", "pedir-exame", "fichas-pdf"], cronograma: ["cronograma", "cronometrar", "sem-internet"], acessos: ["autorizar", "entrar", "sem-internet"], santificacao: ["santificacao", "consulta", "falta-equipe"] };
+  const TELAS = { selecao: "Seleção", santificacao: "Santificação", triagem: "Triagem médica", controle: "Controle do ADM", cronograma: "Cronograma do TOP", acessos: "Autorizados", legendarios: "Legendários", anotar: "Cronograma do TOP" };
+  const INICIAIS = { legendarios: ["legendarios", "sem-internet", "entrar"], selecao: ["selecionar", "falta-equipe", "planilha"], controle: ["adm-lista", "ticket", "checkin"], triagem: ["triagem", "pedir-exame", "fichas-pdf"], cronograma: ["cronograma", "cronometrar", "sem-internet"], acessos: ["autorizar", "entrar", "sem-internet"], santificacao: ["santificacao", "consulta", "falta-equipe"] };
   const porId = Object.fromEntries(GUIA.map((g) => [g.id, g]));
 
   /* ---------- Achar a resposta ---------- */

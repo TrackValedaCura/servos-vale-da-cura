@@ -99,6 +99,15 @@
   tbody tr.flash { animation: flash 2.4s ease; }
   @keyframes flash { 0%, 30% { background: rgba(255,77,10,.18); } 100% { background: transparent; } }
   .p-name { font-weight: 600; }
+  .p-id { display: flex; align-items: center; gap: 12px; }
+  .ft { flex: none; position: relative; overflow: hidden; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #242422; color: var(--muted); font-family: var(--display); font-weight: 700; font-size: 16px; }
+  .ft.sem { background: transparent; border: 1.5px dashed var(--line-2); color: var(--dim); font-family: var(--body); font-size: 10.5px; font-weight: 600; line-height: 1.05; text-align: center; }
+  .ft img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  @media (max-width: 640px) { .p-id { flex-direction: column; align-items: flex-start; gap: 7px; } .ft { width: 54px; height: 54px; } }
+  .d-foto { margin-bottom: 26px; }
+  .d-foto img { display: block; width: 100%; max-height: 290px; object-fit: contain; border-radius: 14px; background: #0d0d0c; border: 1px solid var(--line); }
+  .d-foto .semf { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 16px; color: var(--muted); font-size: 14px; }
+  .d-foto .semf a { text-decoration: none; }
   .p-sub { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
   .wa { display: inline-flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; white-space: nowrap; }
   .wa svg { width: 15px; height: 15px; color: #3ec27a; }
@@ -588,6 +597,27 @@ select option{background:#141413;color:#fff}
   }
   const dupTag = (r) => (dupOf(r) ? `<span style="color:var(--orange);font-weight:600" title="${esc(dupOf(r))}">⚠ Repetida</span> · ` : "");
 
+  /* ---------- Foto do inscrito: endereço temporário, pedido só para quem está na tela ---------- */
+  const FOTOS = {}; // caminho -> { grande, mini, em }
+  const VALE_FOTO = 50 * 60e3; let pedindo = false;
+  const fotoDe = (r) => { const f = r.foto && FOTOS[r.foto]; return f && f.grande && Date.now() - f.em < VALE_FOTO ? f : null; };
+  const iniciais = (n) => { const p = String(n || "").split(" ").filter((x) => x.length > 2); return ((p[0] || "")[0] || "") + (p.length > 1 ? p[p.length - 1][0] : ""); };
+  const rosto = (r) => { const f = fotoDe(r);
+    return r.foto ? `<span class="ft">${esc(iniciais(r.nome).toUpperCase())}${f ? `<img src="${esc(f.mini)}" alt="Foto de ${esc(r.nome)}" loading="lazy">` : ""}</span>` : '<span class="ft sem">Sem foto</span>'; };
+  async function carregaFotos() {
+    const quer = rows.map((r) => r.foto).filter((c) => c && !(FOTOS[c] && Date.now() - FOTOS[c].em < VALE_FOTO));
+    if (!quer.length || pedindo || Store.mode !== "supabase" || navigator.onLine === false) return;
+    pedindo = true;
+    try { const u = await Store.fotos(quer), em = Date.now(); quer.forEach((c) => { FOTOS[c] = { ...u[c], em }; }); }
+    catch (e) { console.warn(e); return; }
+    finally { pedindo = false; }
+    render();
+  }
+  document.addEventListener("error", (e) => { if (e.target.tagName === "IMG" && e.target.closest(".ft")) e.target.remove(); }, true);
+  const pedeFoto = (r) => `${waLink(r.whatsapp)}?text=${encodeURIComponent(`Olá, ${r.nome.split(" ")[0]}! Aqui é da coordenação do TOP.\n\nFalta a sua foto na pré-inscrição para servir.\n\n📲 Envie pelo link, entrando com o seu número de legendário e a data de nascimento:\n${new URL("./#consulta", location.href).href}`)}`;
+  const blocoFoto = (r) => { const f = fotoDe(r);
+    return `<div class="d-foto">${f ? `<img src="${esc(f.grande)}" alt="Foto de ${esc(r.nome)}">` : `<div class="semf"><span>${r.foto ? "A foto não abriu agora. Confira a internet." : "Ainda não enviou a foto."}</span>${r.foto ? "" : `<a class="small-btn" href="${esc(pedeFoto(r))}" target="_blank" rel="noopener">Pedir foto no WhatsApp</a>`}</div>`}</div>`; };
+
   /* ---------- Render ---------- */
   const isSelected = (r) => r.status === "selecionado" && !!r.area_selecionada;
   const isOutside = (r, area) => !!area && r.area_1 !== area && r.area_2 !== area && r.area_selecionada !== area;
@@ -599,7 +629,7 @@ select option{background:#141413;color:#fff}
       // Com área filtrada: quem escolheu a área, quem já está nela e, no fim, quem ainda não foi selecionado por ninguém (fora das opções)
       if (state.area && !isInterna(state.area) && !(r.area_1 === state.area || r.area_2 === state.area || r.area_selecionada === state.area || !isSelected(r))) return false;
       if (q) {
-        const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const hay = [r.nome, r.cpf, r.numero_legendario, r.igreja, r.whatsapp, r.pastor, r.pista].join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         if (!hay.includes(q) && !(String(r.whatsapp || "") + " " + String(r.cpf || "")).replace(/[^\d ]/g, "").includes(q.replace(/\D/g, "") || "§")) return false;
       }
       return true;
@@ -614,6 +644,7 @@ select option{background:#141413;color:#fff}
   }
 
   function render() {
+    carregaFotos();
     const total = rows.length;
     const sel = rows.filter((r) => r.status === "selecionado").length;
     const part = rows.reduce((n, r) => n + (r.levando_participante ? (r.participantes || []).length : 0), 0);
@@ -683,7 +714,7 @@ select option{background:#141413;color:#fff}
         else quick = `<button class="qbtn" data-act="sel" data-id="${esc(r.id)}">Selecionar</button>`;
       }
       return sep + `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}${outside ? " outside" : ""}">
-        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${outside ? ` · <span class="avail">Disponível · não escolheu ${esc(areaName(state.area))}</span>` : ""}${state.area && (r.historico_areas || {})[state.area] ? ` · <span style="color:var(--orange-2)">já serviu aqui ${(r.historico_areas || {})[state.area]}x</span>` : ""}</div></td>
+        <td><div class="p-id">${rosto(r)}<div><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${outside ? ` · <span class="avail">Disponível · não escolheu ${esc(areaName(state.area))}</span>` : ""}${state.area && (r.historico_areas || {})[state.area] ? ` · <span style="color:var(--orange-2)">já serviu aqui ${(r.historico_areas || {})[state.area]}x</span>` : ""}</div></div></div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><span class="tag${hl(r.area_1)}"><span class="r r1">1ª</span>${esc(areaName(r.area_1))}${specTag(r, r.area_1)}</span></td>
         <td class="hide-md"><span class="tag${hl(r.area_2)}"><span class="r r2">2ª</span>${esc(areaName(r.area_2))}${specTag(r, r.area_2)}</span></td>
@@ -719,7 +750,7 @@ select option{background:#141413;color:#fff}
     $("tbody").innerHTML = list.map((r) => {
       const docs = r.docs || {}, sp = specOf(r, myArea);
       return `<tr data-id="${esc(r.id)}" class="${flashIds.has(r.id) ? "flash" : ""}">
-        <td><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></td>
+        <td><div class="p-id">${rosto(r)}<div><div class="p-name">${esc(r.nome)}</div><div class="p-sub">${dupTag(r)}Nº ${esc(r.numero_legendario)} · ${age(r.nascimento)} anos${sp ? ` · <span class="spec">${esc(sp)}</span>` : ""}</div></div></div></td>
         <td class="hide-sm"><a class="wa" href="${waLink(r.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(r.whatsapp)}</a></td>
         <td class="hide-md"><div>${esc(r.igreja)}</div><div class="p-sub">${esc(r.pastor)}</div></td>
         <td><div class="dpills">${docsDe(r).map(([k, l]) => `<button class="dpill ${docs[k] ? "on" : ""}" data-doc="${k}" data-id="${esc(r.id)}" title="${esc(l)}">${DOC_SHORT[k]}</button>`).join("")}</div><div class="so-sm">${blocoFalta(r)}</div></td>
@@ -814,6 +845,7 @@ select option{background:#141413;color:#fff}
     if (noteFocused) return; // não atrapalha quem está digitando
 
     body.innerHTML = `
+      ${blocoFoto(r)}
       <div class="d-sec">
         <h4>Selecionar para a área</h4>
         <div class="pick-grid">${AREAS.map((a) => `<button class="pick ${r.area_selecionada === a.id ? "on" : ""}" data-area="${a.id}">
@@ -840,6 +872,7 @@ select option{background:#141413;color:#fff}
           <dt>2ª opção</dt><dd>${esc(areaName(r.area_2))}</dd>
           ${r.titulo_ministerial ? `<dt>Título ministerial</dt><dd>${esc(r.titulo_ministerial)}</dd>` : ""}
           ${r.area_saude ? `<dt>Área na saúde</dt><dd>${esc(r.area_saude)}</dd>` : ""}
+          <dt>Pista em que se formou</dt><dd>${esc(r.pista || "—")}</dd>
           <dt>Já serviu</dt><dd>${esc(TOPS_LABEL[r.tops_servidos] || "—")}</dd>
           <dt>Áreas em que serviu</dt><dd>${esc(histText(r.historico_areas) || "—")}</dd>
           <dt>Training Day</dt><dd>${r.train_day ? "Sim" : "Não"}</dd>
@@ -1068,6 +1101,7 @@ select option{background:#141413;color:#fff}
     obs: ["Observações", (r) => r.observacoes || "", 40],
     op1: ["1ª opção", (r) => areaName(r.area_1), 13],
     op2: ["2ª opção", (r) => areaName(r.area_2), 13],
+    pista: ["Pista em que se formou", (r) => r.pista || "", 24],
     tops: ["Já serviu", (r) => TOPS_LABEL[r.tops_servidos] || "", 15],
     hist: ["Áreas em que já serviu", (r) => histText(r.historico_areas), 26],
     td: ["Fez Training Day", (r) => yesNo(r.train_day), 15],
@@ -1077,9 +1111,9 @@ select option{background:#141413;color:#fff}
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
-  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
-  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
+  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
 
   // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
   const XS = {
