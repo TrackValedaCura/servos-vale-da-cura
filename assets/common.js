@@ -280,6 +280,13 @@
       if (error) throw error;
       return data || {};
     },
+    /* Coordenadores, só para ver. O servidor devolve null para quem não foi autorizado a esta lista. */
+    async coordenadores() {
+      if (!sb) return null;
+      const { data, error } = await sb.rpc("coordenadores_lista");
+      if (error) throw error;
+      return data;
+    },
     async arquivo(nome) {
       const { data, error } = await sb.storage.from("triagem").createSignedUrls([nome], 600);
       if (error || !data[0].signedUrl) throw error || new Error("arquivo");

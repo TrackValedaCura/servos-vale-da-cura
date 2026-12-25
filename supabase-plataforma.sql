@@ -381,6 +381,17 @@ begin
     where t.tipo = 'leg' and t.selecionado and (privado.pode('acessos') or coalesce((select a.area from public.acessos a where a.id = privado.acesso_id()), i.area_selecionada) = i.area_selecionada));
 end $$;
 
+-- A área "Coordenadores" da seleção é só para quem o coordenador do movimento escolheu (coluna ve_coordenadores). Para os outros devolve null.
+alter table public.acessos add column if not exists ve_coordenadores boolean not null default false;
+create or replace function public.coordenadores_lista() returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not coalesce((select a.ativo and a.ve_coordenadores from public.acessos a where a.id = privado.acesso_id()), false) then return null; end if;
+  perform privado.junta_selecionados();
+  return (select coalesce(json_agg(json_build_object('nome', t.nome, 'numero', t.numero, 'cargo', coalesce(t.cargo, 'Coordenador'), 'area', coalesce(t.area_real, ''),
+      'area_nome', (select a.nome from public.areas_internas a where a.id = t.area_real), 'nascimento', t.nascimento, 'whatsapp', t.whatsapp, 'foto', t.foto, 'perguntas', t.respostas is not null, 'termo', t.termo,
+      'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'parecer', t.parecer ->> 'st') order by t.nome), '[]') from privado.todos t where t.coord);
+end $$;
 create or replace function public.controle_lista() returns json
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -834,7 +845,7 @@ grant execute on function public.pessoa_pista(text,text) to anon, authenticated;
 revoke execute on function public.foto_abre_envio(), public.foto_completa(text,date,uuid) from public;
 grant execute on function public.foto_abre_envio(), public.foto_completa(text,date,uuid) to anon, authenticated;
 do $$ declare f text; begin
-  foreach f in array array['meu_acesso()','minha_ficha()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text,text)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
+  foreach f in array array['meu_acesso()','minha_ficha()','coordenadores_lista()','entrar(text,text)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text,text)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
     'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_abre_envio(uuid,text)','controle_conclui_envio(uuid,uuid,date)','controle_familia(uuid,int)','controle_confere(jsonb)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','relatorio_saude_em()','triagem_decide(uuid,text,text,text)',
     'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
