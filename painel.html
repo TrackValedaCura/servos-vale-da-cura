@@ -66,6 +66,7 @@
   .abox { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px 12px; cursor: pointer; transition: border-color .15s, background .15s; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; }
   .abox:hover { border-color: var(--line-2); }
   .abox.active { border-color: var(--orange); background: linear-gradient(160deg, rgba(255,77,10,.13), var(--panel) 70%); }
+  .abox.coordena { border-color: var(--orange); background: linear-gradient(160deg, rgba(255,77,10,.2), var(--panel) 80%); }
   .abox .ico { width: 22px; height: 22px; color: var(--orange); }
   .abox .nm { font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .abox .sel { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -435,6 +436,31 @@ select option{background:#141413;color:#fff}
     if (x.extra) ex.push("Outro exame");
     return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
   };
+  /* Área "Coordenadores": só para ver quem são e o que falta de cada um. Ninguém é selecionado nela. */
+  let COORD = null;
+  const carregaCoord = async () => { try { COORD = await Store.coordenadores(); } catch (e) { console.warn(e); } };
+  const coordPronto = (c) => c.parecer === "apto" || c.parecer === "restricao";
+  const coordSitu = (c) => { const n = coordItens(c).filter((x) => !x[1]).length;
+    return c.parecer === "inapto" ? ["bad", "Inapto para servir"] : coordPronto(c) ? ["ok", c.parecer === "apto" ? "Apto" : "Apto com restrição"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : ["warn", "Aguardando a triagem médica"]; };
+  const coordItens = (c) => [["Foto", !!c.foto], ["Perguntas de saúde", c.perguntas], ...Object.entries(c.exames || {}).map(([k, s]) => [(EX_NOME[k] || "Outro exame") + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""), s === "ok"]), ["Termo", c.termo]];
+  function renderCoord() {
+    const q = normName(state.q), l = COORD.filter((c) => !q || normName([c.nome, c.numero, c.cargo, c.area_nome].join(" ")).includes(q));
+    const ordem = (c) => { const i = AREAS.findIndex((a) => a.id === c.area); return i < 0 ? -1 : i; };
+    l.sort((a, b) => ordem(a) - ordem(b) || /^sub/i.test(a.cargo) - /^sub/i.test(b.cargo) || a.nome.localeCompare(b.nome, "pt-BR"));
+    const ap = COORD.filter(coordPronto).length;
+    $("team-bar").innerHTML = `<div><div class="eyebrow">Só para ver</div><div class="tb-title">Coordenadores</div></div>
+      <div class="tb-stats"><span><b>${COORD.length}</b>coordenadores</span><span class="ok"><b>${ap}</b>liberados</span><span class="warn"><b>${COORD.length - ap}</b>ainda não</span></div>
+      <div class="sp"></div><a class="btn btn-primary" id="tb-fichas" href="./#triagem" target="_top" style="padding:11px 16px;font-size:14px">Abrir as fichas médicas</a>`;
+    $("team-bar").classList.add("show");
+    $("tb-fichas").onclick = () => { try { sessionStorage.setItem("top_sub", "coord"); } catch {} };
+    $("thead-row").innerHTML = `<th>Coordenador</th><th class="hide-sm">WhatsApp</th><th>O que já chegou</th>`;
+    let antes = null;
+    $("tbody").innerHTML = l.map((c) => { const nova = c.area !== antes; antes = c.area; const [k, t] = coordSitu(c);
+      return `${nova ? `<tr class="sep-row"><td colspan="3">${esc(c.area_nome || (AREA_BY_ID[c.area] ? areaName(c.area) : "Coordenação geral"))}</td></tr>` : ""}<tr class="so-ver">
+        <td><div class="p-id">${rosto(c)}<div><div class="p-name">${esc(c.nome)}</div><div class="p-sub"><b style="color:var(--orange-2)">${esc(c.cargo)}</b><br>Nº ${esc(c.numero)}${c.nascimento ? ` · ${age(c.nascimento)} anos` : ""}</div></div></div></td>
+        <td class="hide-sm">${c.whatsapp ? `<a class="wa" href="${waLink(c.whatsapp)}" target="_blank" rel="noopener">${waIcon}${esc(c.whatsapp)}</a>` : '<span class="p-sub">Ainda não informou</span>'}</td>
+        <td><div class="fs"><span class="status ${k}">${t}</span><ul>${coordItens(c).map(([n, ok]) => `<li class="${ok ? "ok" : "no"}"><i aria-label="${ok ? "certo" : "falta"}">${ok ? "✓" : "✕"}</i>${esc(n)}</li>`).join("")}</ul></div></td></tr>`; }).join("") || '<tr><td colspan="3" class="empty"><b>Ninguém neste filtro</b>Ajuste a busca.</td></tr>';
+  }
   const carregaFalta = async () => { try { FALTA = await Store.falta(); } catch (e) { console.warn(e); } };
   /* Santificação em resumo, só para ver: a lista de presença é do coordenador do movimento. */
   const sant = (r) => { const s = (FALTA[r.id] || {}).sant; return s && s.dias ? { ...s, inapto: s.faltas >= s.limite } : null; };
@@ -543,7 +569,7 @@ select option{background:#141413;color:#fff}
   }
   async function reload() {
     try { 
-      const r = await Copia.busca("selecao", async () => { const [lista] = await Promise.all([Store.list(), carregaFalta()]); return { lista, extra: { falta: FALTA, areas: AREAS.filter((a) => a.interna) } }; });
+      const r = await Copia.busca("selecao", async () => { const [lista] = await Promise.all([Store.list(), carregaFalta(), carregaCoord()]); return { lista, extra: { falta: FALTA, areas: AREAS.filter((a) => a.interna) } }; });
       rows = r.lista;
       if (r.em) { FALTA = r.extra.falta || {}; }
       $("semrede").hidden = !r.em; if (r.em) $("semrede").textContent = Copia.aviso(r.em);
@@ -557,7 +583,7 @@ select option{background:#141413;color:#fff}
   addEventListener("online", () => { if (started) reload(); });
   const flashIds = new Set();
   let tFalta;
-  setInterval(() => { if (!document.hidden) carregaFalta().then(render); }, 120000);
+  setInterval(() => { if (!document.hidden) Promise.all([carregaFalta(), carregaCoord()]).then(render); }, 120000);
   function onChange(type, row) {
     if (type === "RELOAD") return reload();
     clearTimeout(tFalta); tFalta = setTimeout(() => carregaFalta().then(render), 1500);
@@ -605,7 +631,7 @@ select option{background:#141413;color:#fff}
   const rosto = (r) => { const f = fotoDe(r);
     return r.foto ? `<span class="ft">${esc(iniciais(r.nome).toUpperCase())}${f ? `<img src="${esc(f.mini)}" alt="Foto de ${esc(r.nome)}" loading="lazy">` : ""}</span>` : '<span class="ft sem">Sem foto</span>'; };
   async function carregaFotos() {
-    const quer = rows.map((r) => r.foto).filter((c) => c && !(FOTOS[c] && Date.now() - FOTOS[c].em < VALE_FOTO));
+    const quer = [...rows, ...(COORD || [])].map((r) => r.foto).filter((c) => c && !(FOTOS[c] && Date.now() - FOTOS[c].em < VALE_FOTO));
     if (!quer.length || pedindo || Store.mode !== "supabase" || navigator.onLine === false) return;
     pedindo = true;
     try { const u = await Store.fotos(quer), em = Date.now(); quer.forEach((c) => { FOTOS[c] = { ...u[c], em }; }); }
@@ -658,7 +684,10 @@ select option{background:#141413;color:#fff}
 
     // Quadro de áreas
     const maxSel = Math.max(1, ...AREAS.map((a) => rows.filter((r) => r.area_selecionada === a.id).length));
-    $("board").innerHTML = AREAS.map((a) => {
+    $("board").innerHTML = (COORD ? `<button class="abox coordena ${state.view === "coord" ? "active" : ""}" data-area="coordenadores">
+        ${iconSvg("adm")}<span class="nm">Coordenadores</span><span class="sel">${COORD.length}</span>
+        <span class="sub"><span>Só para ver</span><span>liberados <b>${COORD.filter(coordPronto).length}</b></span></span>
+        <span class="bar"><i style="width:${COORD.length ? (COORD.filter(coordPronto).length / COORD.length) * 100 : 0}%"></i></span></button>` : "") + AREAS.map((a) => {
       const s = rows.filter((r) => r.area_selecionada === a.id).length;
       const o1 = rows.filter((r) => r.area_1 === a.id).length;
       const o2 = rows.filter((r) => r.area_2 === a.id).length;
@@ -681,9 +710,10 @@ select option{background:#141413;color:#fff}
       return `<button class="ea ${a.id === myArea ? "mine" : ""}" data-exp="area:${a.id}" ${n ? "" : "disabled"}>${esc(a.nome)}${a.id === myArea ? " (minha área)" : ""}<b>${n} ${n === 1 ? "selecionado" : "selecionados"}</b></button>`; }).join("");
     const dlArea = state.area;
     $("export-label").textContent = dlArea && AREA_BY_ID[dlArea] ? `Baixar equipe de ${areaName(dlArea)}` : "Baixar planilha";
-    if (state.view === "equipe" && !aberta) state.view = "todos";
+    if (state.view === "equipe" && !aberta || state.view === "coord" && !COORD) state.view = "todos";
     $("seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === state.view));
     state.status = state.view === "pendente" ? "pendente" : state.view === "selecionado" ? "selecionado" : "todos";
+    if (state.view === "coord") { $("chip-area").classList.add("show"); $("chip-text").textContent = "Coordenadores"; renderCoord(); return; }
     if (state.view === "equipe") { $("chip-area").classList.add("show"); $("chip-text").textContent = "Área: " + areaName(aberta); renderTeam(aberta); flashIds.clear(); if (state.openId) renderDrawer(); return; }
     $("team-bar").classList.remove("show");
     $("thead-row").innerHTML = THEAD_MAIN;
@@ -792,6 +822,11 @@ select option{background:#141413;color:#fff}
 
   $("board").addEventListener("click", (e) => {
     const b = e.target.closest(".abox"); if (!b) return;
+    if (b.dataset.area === "coordenadores") {
+      state.area = null; state.view = state.view === "coord" ? "todos" : "coord"; render();
+      if (state.view === "coord") document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     state.area = state.area === b.dataset.area ? null : b.dataset.area;
     // Na área que a pessoa coordena, abre a equipe com o que cada um já tem e o que falta.
     state.view = state.area && veArea(state.area) ? "equipe" : "todos";
