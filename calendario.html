@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>if(window.top===window)location.replace('./#calendario')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendário · Track Vale da Cura</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="assets/escudo-vale-da-cura.png">
+<link rel="stylesheet" href="assets/fontes/fontes.css">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+:root{color-scheme:dark}
+*{min-width:0}
+h1,h2,h3,p{margin:0}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 90px}
+.input{width:100%;color:var(--text);background:#0d0d0c;border:1px solid var(--line-2);border-radius:9px;padding:11px 14px;font-size:16px;min-height:46px;-webkit-appearance:none;appearance:none}
+textarea.input{min-height:104px;resize:vertical;line-height:1.45}
+select.input{padding-right:34px;background:#0d0d0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+select option{background:#141413}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(36px,6vw,52px);line-height:.95}
+h2{font-family:var(--display);font-weight:800;font-size:27px;line-height:1.1}
+.sub{color:var(--muted);margin-top:8px}
+.topo{display:flex;gap:16px 24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 16px;border:1px solid var(--line-2);border-radius:10px;background:none;font-weight:600;font-size:15px;text-decoration:none;color:var(--text);text-align:center}
+.b:hover{border-color:var(--muted)}
+.b.pri{background:var(--orange);border-color:var(--orange);color:#fff}.b.pri:hover{background:var(--orange-2)}
+.b.mau{border-color:rgba(255,90,79,.55);color:#ffaaa3}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.prox{position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:18px 30px;flex-wrap:wrap;margin-top:24px;min-height:230px;padding:26px clamp(18px,4vw,34px);border-radius:20px;border:1px solid var(--line);background:linear-gradient(90deg,rgba(10,10,10,.93) 25%,rgba(10,10,10,.35)),url(assets/paisagem.jpg) center/cover}
+.prox small{color:#ffb28f;font-weight:600;font-size:16px}
+.prox h2{font-size:clamp(34px,6vw,54px);text-transform:uppercase;line-height:.95;margin:4px 0 10px;overflow-wrap:anywhere}
+.prox p{font-size:17px;color:#e6e2da}
+.falta{text-align:right;font-family:var(--display);font-weight:700;font-size:21px;line-height:1.05}.falta b{display:block;font-weight:800;font-size:84px;line-height:.85;color:var(--orange);font-variant-numeric:tabular-nums}
+.hoje{margin-top:16px;border:2px solid rgba(224,162,59,.55);background:rgba(224,162,59,.1);border-radius:16px;padding:16px 18px}
+.hoje h2{font-size:23px;color:#f1cb87}
+.hoje>div{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px 0 0}.hoje>div span{flex:1 1 220px}.hoje small{display:block;color:var(--muted);font-size:14.5px}
+.duas{display:grid;grid-template-columns:360px 1fr;gap:30px;align-items:start;margin-top:28px}
+.mes{position:sticky;top:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px}
+.mes header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.seta{width:44px;height:44px;border-radius:50%;border:1px solid var(--line-2);background:none;font-size:20px;line-height:1}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.dias i{font-style:normal;color:var(--muted);font-size:13px;padding:4px 0}
+.d{height:45px;border:1px solid transparent;border-radius:9px;background:none;padding:0;font-size:16px;font-variant-numeric:tabular-nums;color:var(--muted)}
+button.d:hover{border-color:var(--line-2)}
+.d.tem{background:var(--c);color:var(--t);font-weight:700}.d.hj{border-color:var(--text)}.d.pas{opacity:.45}
+.dica{color:var(--muted);font-size:14.5px;margin-top:8px}
+.nm{color:var(--muted);font-family:var(--display);font-weight:700;font-size:24px;margin:26px 0 10px}.nm:first-child{margin-top:0}
+.ev{display:grid;grid-template-columns:70px 1fr;gap:4px 16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin-bottom:10px;scroll-margin-top:16px}
+.ev.pas{opacity:.6}.ev.alvo{border-color:var(--orange)}
+.dt{align-self:start;border-radius:11px;background:var(--c);color:var(--t);text-align:center;padding:9px 2px 8px;font-size:14px;font-weight:600;line-height:1.15}
+.dt b{display:block;font-family:var(--display);font-weight:800;font-size:34px;line-height:.95}
+.ev h3{font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.ev p{color:#d5d0c7;overflow-wrap:anywhere}.ev p.m{color:var(--muted);white-space:pre-line;margin-top:4px}
+.ev .acoes{margin-top:12px}.ev .b{min-height:44px;padding:8px 14px}
+.et{display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:3px 9px;border:1px solid var(--line-2);color:var(--muted);margin:6px 6px 0 0}.et.ok{color:#8fe3b2;border-color:rgba(62,194,122,.5)}
+.vazio{padding:48px 20px;text-align:center;color:var(--muted)}
+dialog{border:1px solid var(--line-2);border-radius:18px;background:var(--bg-2);color:var(--text);padding:0;width:min(640px,calc(100vw - 20px));max-height:92vh;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.dl{padding:22px clamp(16px,4vw,26px) 26px}
+.cab{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grade .in{grid-column:1/-1}
+label.l,.l{display:grid;gap:6px;color:var(--muted);font-size:15px;align-content:start;border:0;padding:0;margin:0}.l legend{padding:0;margin-bottom:6px}
+.ck{display:flex;gap:12px;align-items:flex-start;color:var(--text);font-size:15.5px}.ck input{width:22px;height:22px;accent-color:var(--orange);flex:none;margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{position:relative;cursor:pointer}.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.chips span{display:block;border:1px solid var(--line-2);border-radius:10px;padding:10px 14px;color:var(--text);font-size:15px;font-weight:600}.chips input:checked+span{background:var(--orange-soft);border-color:var(--orange)}.chips input:focus-visible+span{outline:2px solid var(--orange);outline-offset:2px}
+.fim{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.fim .pri{flex:1 1 200px}
+.av{border-radius:11px;padding:12px 14px;font-size:15px;margin:14px 0;background:rgba(224,162,59,.13);color:#f1cb87}.av.ok{background:rgba(62,194,122,.12);color:#94e6b7}
+.res{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+.env{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}.env:last-child{border:0}.env b{font-weight:600}.env small{display:block;color:var(--muted);font-size:14px}.env.foi b{color:var(--muted);font-weight:500}
+.barra{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:12px 0}.barra i{display:block;height:100%;background:var(--ok)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#ff8a5c;font-weight:600}
+.previa{white-space:pre-wrap;background:#0d0d0c;border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:15px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;z-index:300;width:max-content;max-width:calc(100vw - 28px)}
+@media(max-width:860px){.duas{grid-template-columns:1fr;gap:26px}.mes{position:static}}
+@media(max-width:560px){.grade{grid-template-columns:1fr}.falta{text-align:left;display:flex;align-items:flex-end;gap:10px}.falta b{font-size:62px}.ev{grid-template-columns:60px 1fr;gap:4px 13px;padding:14px}.topo .acoes,.topo .acoes .b{width:100%}.prox{background:linear-gradient(rgba(10,10,10,.6),rgba(10,10,10,.92)),url(assets/paisagem.jpg) center/cover}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="vazio">Carregando…</p></main>
+<dialog id="dg"><div class="dl" id="dgc"></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="assets/vendor/supabase-2.120.1.js"></script>
+<script src="assets/plataforma.js"></script>
+<script>
+/* Calendário de atividades. Todos veem; quem cuida do banco de legendários cadastra e manda os lembretes. */
+(function(){
+const $=s=>document.querySelector(s), app=$('#app'), dg=$('#dg'), dgc=$('#dgc');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LINK=new URL('./#calendario',location.href).href;
+/* Cada tipo: nome, cor, cor da letra e o recado que já vem escrito no lembrete. */
+const TIPOS={
+  top:['TOP','#ff4d0a','#0d0d0c','É hora de servir. Prepare-se em oração e confira se os seus exames e cursos estão em dia.'],
+  rpm:['RPM','#e0a23b','#0d0d0c','Não fique de fora. É importante que você e a sua esposa estejam junto da família. A família não deixa brecha!'],
+  acao:['Ação social','#3ec27a','#0d0d0c','Contamos com as suas mãos. Venha servir com a gente.'],
+  santificacao:['Santificação','#f3f1ec','#0d0d0c','É um tempo de alinhamento e preparo. A sua presença é importante.'],
+  monte:['Subida ao monte','#74b3dc','#0d0d0c','Vamos subir juntos, em oração. Não fique de fora!'],
+  curso:['Curso','#c79be8','#0d0d0c','Não fique de fora. Vai ser um tempo de alinhamento e crescimento junto da família.'],
+  reuniao:['Reunião','#8d8a83','#0d0d0c','A sua presença é importante.'],
+  outro:['Outro','#8d8a83','#0d0d0c','Não fique de fora. É importante que você esteja junto da família.']};
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const LEMB=[30,15,7,3,1,0], CEDO=400, momTxt=m=>m===CEDO?'Primeiro aviso':m===0?'No dia':m===1?'1 dia antes':m+' dias antes';
+const S={e:[],av:[],edita:false,mes:'',velhos:false,gente:null,datas:1};
+let tt; const avisa=t=>{const e=$('#toast');(dg.open?dg:document.body).append(e);e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},4500)};
+
+/* ---------- Datas, sempre no horário de Boa Vista (UTC-4, sem horário de verão) ---------- */
+const hoje=()=>new Date(Date.now()-4*36e5).toISOString().slice(0,10);
+const D=d=>new Date(d+'T12:00:00Z'), soma=(d,n)=>new Date(D(d).getTime()+n*864e5).toISOString().slice(0,10);
+const dias=d=>Math.round((D(d)-D(hoje()))/864e5), fimDe=e=>e.fim||e.dia, passou=e=>dias(fimDe(e))<0;
+const dm=d=>d.slice(8)+'/'+d.slice(5,7), sem=d=>SEM[D(d).getUTCDay()], hora=h=>{const [a,b]=h.split(':');return +a+'h'+(b==='00'?'':b)};
+const horas=e=>e.hora?(e.hora_fim?`das ${hora(e.hora)} às ${hora(e.hora_fim)}`:`às ${hora(e.hora)}`):'';
+const quando=e=>(e.fim?`De ${dm(e.dia)} a ${dm(e.fim)}`:`${sem(e.dia)[0].toUpperCase()+sem(e.dia).slice(1)}, ${dm(e.dia)}`)+(e.hora?', '+horas(e):'');
+const contagem=e=>{const n=dias(e.dia);return n<0?(passou(e)?'Já aconteceu':'Acontecendo agora'):n===0?'É hoje':n===1?'É amanhã':`Faltam ${n} dias`};
+
+/* ---------- Lembretes ---------- */
+/* Vale o lembrete mais próximo que já chegou: faltando 5 dias, é o de "7 dias antes". */
+const momento=e=>{const n=dias(e.dia),l=e.lembretes.filter(x=>x>=n);return l.length?Math.min(...l):CEDO};
+const avisoDe=(e,m)=>S.av.find(a=>a.evento===e.id&&a.momento===m&&a.dia===e.dia);
+const pessoa=id=>S.gente&&S.gente.m.get(id);
+const destinos=a=>S.gente?a.alvo.map(pessoa).filter(p=>p&&p.ok):a.alvo.map(id=>({id}));
+const feitos=a=>{const s=new Set(a.enviados);return destinos(a).filter(p=>s.has(p.id)).length};
+const pendentes=()=>S.e.filter(e=>{const n=dias(e.dia);if(n<0||!e.lembretes.some(x=>x>=n))return false;const a=avisoDe(e,momento(e));return !a||feitos(a)<destinos(a).length});
+const GRUPOS={nosso:['Todos do Vale da Cura',p=>p.nosso],falta:['Do Vale da Cura, fora do grupo da Manada',p=>p.nosso&&p.grupo!==true],grupo:['Quem está no grupo da Manada',p=>p.grupo===true],nunca:['Do Vale da Cura, nunca serviram',p=>p.nosso&&!p.serviu],todos:['Todos com ficha, até de outras sedes',()=>true]};
+/* Uma mensagem por número de telefone. */
+const doGrupo=g=>{const v=new Set(),l=S.gente.l.filter(GRUPOS[g][1]),vai=l.filter(p=>p.ok&&!v.has(p.ddi+p.tel)&&v.add(p.ddi+p.tel));return {vai,fora:l.length-vai.length}};
+function textoDe(e){
+  const n=dias(e.dia), q=n===0?'é hoje':n===1?'é amanhã':n<0?'está acontecendo':'está chegando';
+  return `Fala, legendário {nome}! Passando para te lembrar: ${q} o nosso próximo compromisso.\n\n*${e.titulo}*\n${quando(e)}${e.local?'\nLocal: '+e.local:''}\n\n${e.mensagem||TIPOS[e.tipo][3]}${e.interno?'':`\n\nVeja o calendário e coloque na sua agenda: ${LINK}`}\n\nAHU!`;
+}
+/* Para o grupo não existe um nome só. */
+const semNome=t=>t.replace(/legendário \{nome\}/gi,'legendários').replace(/,? ?\{nome\}/gi,''), trata=(t,p)=>t.replace(/\{nome\}/gi,p.nome.split(/\s+/)[0]);
+
+/* ---------- Carregar ---------- */
+const COPIA='top_calendario';
+function recebe(r){S.e=r.eventos;S.av=r.avisos;S.edita=r.edita}
+async function carrega(){
+  const r=await P.rpc('calendario'); recebe(r); S.sem=false;
+  /* Guarda no aparelho só o que é aberto a todos, para ver sem internet. */
+  try{localStorage.setItem(COPIA,JSON.stringify(r.eventos.filter(e=>!e.interno).map(e=>({id:e.id,tipo:e.tipo,titulo:e.titulo,dia:e.dia,fim:e.fim,hora:e.hora,hora_fim:e.hora_fim,local:e.local,descricao:e.descricao}))))}catch(x){/* sem armazenamento */}
+}
+async function abre(){
+  try{ await carrega(); }
+  catch(x){ console.error(x); let c=null; try{c=JSON.parse(localStorage.getItem(COPIA))}catch(y){/* sem cópia */}
+    if(!c){app.innerHTML=`<div class="vazio"><p>${x.rede?'Sem internet. Abra uma vez com sinal e o calendário fica guardado neste aparelho.':'Não consegui abrir o calendário.'}</p><button class="b" style="margin-top:16px" data-a="denovo">Tentar de novo</button></div>`;return}
+    recebe({eventos:c,avisos:[],edita:false}); S.sem=true; }
+  desenha();
+}
+async function grava(f,d,msg){
+  try{ const r=await P.rpc(f,d); if(r&&r.status&&r.status!=='ok') throw Object.assign(new Error(r.status),{st:r.status}); await carrega(); desenha(); if(msg)avisa(msg); return r||true; }
+  catch(x){ console.error(x); avisa(x.st==='dados_invalidos'?'Confira os dados: o último dia precisa ser depois do primeiro.':x.st==='nao_encontrado'?'Este evento foi excluído por outra pessoa.':x.rede?'Não salvou: sem conexão. Tente de novo.':x.code==='42501'?'A sua entrada venceu. Entre de novo.':'Não salvou. Tente de novo.'); return false; }
+}
+async function pegaGente(){ if(!S.gente){ const l=await P.rpc('calendario_pessoas'); S.gente={l,m:new Map(l.map(p=>[p.id,p]))}; } }
+
+/* ---------- Tela ---------- */
+const cor=e=>`--c:${TIPOS[e.tipo][1]};--t:${TIPOS[e.tipo][2]}`;
+function desenha(){
+  const fut=S.e.filter(e=>!passou(e)), p=fut[0], n=p?dias(p.dia):0, pen=S.edita?pendentes():[];
+  if(!S.mes) S.mes=(p&&p.dia>hoje()?p.dia:hoje()).slice(0,7);
+  app.innerHTML=`<header class="topo"><div><h1>Calendário</h1><p class="sub">Atividades dos legendários do Vale da Cura, Roraima</p></div>${S.edita?'<div class="acoes"><button class="b pri" data-a="novo">Cadastrar evento</button></div>':''}</header>
+  ${S.sem?'<p class="av">Sem internet. Este é o calendário da última vez que você abriu.</p>':''}
+  ${p?`<section class="prox"><div><small>Próxima atividade</small><h2>${esc(p.titulo)}</h2><p>${quando(p)}</p>${p.local?`<p>${esc(p.local)}</p>`:''}<button class="b pri" style="margin-top:16px" data-agenda="${p.id}">Pôr na minha agenda</button></div><div class="falta">${n>1?`faltam<b>${n}</b>dias`:contagem(p)}</div></section>`:''}
+  ${pen.length?`<section class="hoje"><h2>Lembretes para mandar agora</h2>${pen.map(e=>{const a=avisoDe(e,momento(e));return `<div><span><b>${esc(e.titulo)}</b><small>${contagem(e)}. ${a?`${feitos(a)} de ${destinos(a).length} enviados`:'Ninguém recebeu este lembrete ainda'}</small></span><button class="b pri" data-lembra="${e.id}">${a?'Continuar':'Mandar lembrete'}</button></div>`}).join('')}</section>`:''}
+  <div class="duas"><section class="mes" id="mes" aria-label="Mês">${mes()}</section><section aria-label="Atividades">${lista(fut)}</section></div>`;
+}
+function mes(){
+  const [a,m]=S.mes.split('-').map(Number), pri=S.mes+'-01', vaz=D(pri).getUTCDay(), tot=new Date(Date.UTC(a,m,0)).getUTCDate(), h=hoje();
+  let c=''; for(let i=0;i<vaz;i++)c+='<span></span>';
+  for(let i=1;i<=tot;i++){const d=S.mes+'-'+String(i).padStart(2,'0'),ev=S.e.filter(e=>e.dia<=d&&fimDe(e)>=d),x=`class="d ${ev.length?'tem':''} ${d===h?'hj':''} ${d<h?'pas':''}" ${ev.length?`style="${cor(ev[0])}"`:''}`;
+    c+=ev.length||S.edita?`<button ${x} data-dia="${d}" aria-label="${i} de ${MESES[m-1]}${ev.length?': '+esc(ev.map(e=>e.titulo).join(', ')):', cadastrar evento'}">${i}</button>`:`<span ${x} style="line-height:43px">${i}</span>`}
+  return `<header><button class="seta" data-mes="-1" aria-label="Mês anterior">‹</button><h2>${MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)} ${a}</h2><button class="seta" data-mes="1" aria-label="Próximo mês">›</button></header><div class="dias">${['D','S','T','Q','Q','S','S'].map(x=>`<i aria-hidden="true">${x}</i>`).join('')}${c}</div>${S.edita?'<p class="dica">Toque em um dia vazio para cadastrar.</p>':''}`;
+}
+function cartao(e){
+  const ms=S.edita&&!passou(e)?[CEDO,...LEMB].filter(m=>avisoDe(e,m)||e.lembretes.includes(m)&&(m<=dias(e.dia)||m===momento(e))):[];
+  return `<article class="ev ${passou(e)?'pas':''}" id="ev-${e.id}"><div class="dt" style="${cor(e)}">${sem(e.dia).slice(0,3)}<b>${e.dia.slice(8)}</b>${e.fim?`a ${dm(e.fim)}`:MESES[+e.dia.slice(5,7)-1].slice(0,3)}</div>
+  <div><h3>${esc(e.titulo)}</h3><p>${[TIPOS[e.tipo][0]!==e.titulo?TIPOS[e.tipo][0]:'',horas(e),passou(e)?'':contagem(e).toLowerCase()].filter(Boolean).join(' · ')}</p>${e.local?`<p>${esc(e.local)}</p>`:''}${e.descricao?`<p class="m">${esc(e.descricao)}</p>`:''}
+  ${e.interno?'<span class="et">Só a coordenação vê</span>':''}${ms.map(m=>{const a=avisoDe(e,m),t=a&&destinos(a).length,f=a&&feitos(a);return `<span class="et ${a&&f>=t?'ok':''}">${momTxt(m)}${a?`: ${f} de ${t}`:''}</span>`}).join('')}
+  <div class="acoes">${passou(e)?'':`<button class="b" data-agenda="${e.id}">Pôr na agenda</button>`}${S.edita?`${passou(e)||dias(e.dia)<0?'':`<button class="b" data-lembra="${e.id}">Lembrar os legendários</button>`}<button class="b" data-edita="${e.id}">Editar</button>`:''}</div></div></article>`;
+}
+function lista(fut){
+  const vel=S.e.filter(passou).reverse(); let u='';
+  return `${fut.map(e=>{const k=e.dia.slice(0,7),t=k===u?'':`<h2 class="nm">${MESES[+k.slice(5)-1][0].toUpperCase()+MESES[+k.slice(5)-1].slice(1)} de ${k.slice(0,4)}</h2>`;u=k;return t+cartao(e)}).join('')||`<p class="vazio">Nenhuma atividade marcada.${S.edita?' Toque em “Cadastrar evento” para começar.':''}</p>`}
+  ${fut.length>1?'<button class="b" style="width:100%;margin-top:6px" data-agenda="">Pôr todas na agenda do celular</button>':''}
+  ${vel.length?`<button class="b" style="width:100%;margin-top:10px" data-a="velhos" aria-expanded="${S.velhos}">${S.velhos?'Esconder as que já aconteceram':`Ver as que já aconteceram (${vel.length})`}</button>${S.velhos?`<div style="margin-top:14px">${vel.map(cartao).join('')}</div>`:''}`:''}`;
+}
+function janela(titulo,html){ dgc.innerHTML=`<div class="cab"><h2>${titulo}</h2><button class="seta" data-a="fecha" aria-label="Fechar">✕</button></div>${html}`; if(!dg.open)dg.showModal(); dg.scrollTop=0; }
+
+/* ---------- Agenda do celular ---------- */
+const utc=(d,h)=>new Date(d+'T'+h.slice(0,5)+':00-04:00').toISOString().replace(/[-:]|\.\d+/g,'');
+const junto=d=>d.replace(/-/g,'');
+/* Sem hora de término, conta duas horas. Se termina depois da meia-noite, passa para o dia seguinte. */
+const periodo=e=>{if(!e.hora)return [junto(e.dia),junto(soma(fimDe(e),1))];const i=utc(e.dia,e.hora);let f=e.hora_fim?utc(e.dia,e.hora_fim):null;if(f&&f<=i)f=utc(soma(e.dia,1),e.hora_fim);
+  return [i,f||new Date(new Date(e.dia+'T'+e.hora.slice(0,5)+':00-04:00').getTime()+72e5).toISOString().replace(/[-:]|\.\d+/g,'')]};
+/* Vários dias com hora marcada, como a santificação: repete no mesmo horário a cada dia. */
+const repete=e=>e.hora&&e.fim?`RRULE:FREQ=DAILY;COUNT=${dias(e.fim)-dias(e.dia)+1}`:'';
+const google=e=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.titulo)+'&dates='+periodo(e).join('/')+'&details='+encodeURIComponent(e.descricao||'Legendários Vale da Cura')+'&location='+encodeURIComponent(e.local||'')+'&ctz=America/Boa_Vista'+(repete(e)?'&recur='+encodeURIComponent(repete(e)):'');
+function ics(l){
+  const t=v=>String(v||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n'), agora=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  /* O padrão pede linhas de até 75 bytes. */
+  const dobra=s=>{let r='',n=0;for(const c of s){const b=new Blob([c]).size;if(n+b>73){r+='\r\n ';n=1}r+=c;n+=b}return r};
+  const alarme=x=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Lembrete','TRIGGER:'+x,'END:VALARM'];
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Track Vale da Cura//Calendario//PT','CALSCALE:GREGORIAN','X-WR-CALNAME:Legendários Vale da Cura',...[].concat(...l.map(e=>{const [i,f]=periodo(e),v=e.hora?':':';VALUE=DATE:';
+    return ['BEGIN:VEVENT','UID:'+e.id+'@vale-da-cura','DTSTAMP:'+agora,'DTSTART'+v+i,'DTEND'+v+f,...(repete(e)?[repete(e)]:[]),'SUMMARY:'+t(e.titulo),...(e.local?['LOCATION:'+t(e.local)]:[]),...(e.descricao?['DESCRIPTION:'+t(e.descricao)]:[]),...alarme(e.hora?'-P1D':'-PT12H'),...(e.hora?alarme('-PT2H'):[]),'END:VEVENT']})),'END:VCALENDAR'].map(dobra).join('\r\n')+'\r\n';
+}
+function baixa(nome,conteudo,tipo){const u=URL.createObjectURL(new Blob([conteudo],{type:tipo})),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+function telaAgenda(id){
+  const e=S.e.find(x=>x.id===id); S.ag=e?[e]:S.e.filter(x=>!passou(x));
+  janela(e?esc(e.titulo):'Todas as atividades',`<p>${e?quando(e):`${S.ag.length} atividades`}. O seu celular avisa sozinho quando estiver perto.</p><div style="display:grid;gap:10px;margin-top:18px">${e?`<a class="b pri" target="_blank" rel="noopener" href="${esc(google(e))}">Google Agenda</a>`:''}<button class="b ${e?'':'pri'}" data-a="ics">${e?'Agenda do iPhone ou outra':'Baixar para a agenda'}</button></div><p class="dica">${e?'No Android, use o Google Agenda. ':''}Se o arquivo baixar, toque nele para abrir na agenda. Se a data mudar, coloque de novo.</p>`);
+}
+
+/* ---------- Cadastro ---------- */
+function telaEvento(e,dia){
+  S.ed=e?e.id:null; const v=e||{tipo:'rpm',titulo:'RPM',dia:dia||'',lembretes:[7,1,0]};
+  janela(e?'Editar evento':'Cadastrar evento',`<form id="fe" class="grade">
+  <label class="l in">Tipo<select class="input" name="tipo">${Object.keys(TIPOS).map(k=>`<option value="${k}" ${v.tipo===k?'selected':''}>${TIPOS[k][0]}</option>`).join('')}</select></label>
+  <label class="l in">Nome da atividade<input class="input" name="titulo" required minlength="2" maxlength="80" autocomplete="off" value="${esc(v.titulo)}"></label>
+  <label class="l">Dia<input class="input" name="dia" type="date" required value="${v.dia}"></label>
+  <label class="l">Último dia, se durar mais de um<input class="input" name="fim" type="date" value="${v.fim||''}"></label>
+  ${e?'':'<div class="in" id="mais"></div><button type="button" class="b in" data-a="outradata">Adicionar outra data igual a esta</button>'}
+  <label class="l">Começa às<input class="input" name="hora" type="time" value="${(v.hora||'').slice(0,5)}"></label>
+  <label class="l">Termina às<input class="input" name="hora_fim" type="time" value="${(v.hora_fim||'').slice(0,5)}"></label>
+  <label class="l in">Local<input class="input" name="local" maxlength="160" autocomplete="off" value="${esc(v.local||'')}"></label>
+  <label class="l in">Informações que aparecem no calendário<textarea class="input" name="descricao" maxlength="600" style="min-height:76px" placeholder="Ex.: levar um prato para compartilhar">${esc(v.descricao||'')}</textarea></label>
+  <label class="l in">Recado do lembrete<textarea class="input" name="mensagem" maxlength="1000">${esc(v.mensagem||TIPOS[v.tipo][3])}</textarea><span class="dica" style="margin:0">O nome da pessoa, a data, a hora e o local entram sozinhos.</span></label>
+  <fieldset class="l in"><legend>Quando lembrar</legend><div class="chips">${LEMB.map(n=>`<label><input type="checkbox" name="lembretes" value="${n}" ${v.lembretes.includes(n)?'checked':''}><span>${momTxt(n)}</span></label>`).join('')}</div></fieldset>
+  <label class="ck in"><input type="checkbox" name="interno" ${v.interno?'checked':''}><span>Só a coordenação vê. Sem marcar, qualquer pessoa com o link do site vê a atividade e o local.</span></label></form>
+  <div class="fim"><button class="b pri" data-a="salva">Salvar</button>${e?'<button class="b mau" data-a="apaga">Excluir evento</button>':''}</div>`);
+}
+async function salva(bt){
+  const f=$('#fe'); if(!f.reportValidity()) return; const x=f.elements, d={}, datas=[x.dia.value,...[...f.querySelectorAll('.outra')].map(i=>i.value).filter(Boolean)].filter((v,i,l)=>l.indexOf(v)===i);
+  ['tipo','titulo','fim','hora','hora_fim','local','descricao','mensagem'].forEach(k=>{d[k]=x[k].value});
+  d.interno=x.interno.checked; d.lembretes=[...f.querySelectorAll('[name=lembretes]:checked')].map(i=>+i.value);
+  if(d.fim===x.dia.value) d.fim='';
+  if(d.fim&&d.fim<x.dia.value) return avisa('O último dia precisa ser depois do primeiro.');
+  if(d.fim&&datas.length>1) return avisa('Para mais de uma data, deixe o último dia em branco.');
+  bt.disabled=true; S.mes=datas[0].slice(0,7); const ok=await grava('evento_salvar',{p_id:S.ed,p:d,p_datas:datas},datas.length>1?`${datas.length} datas cadastradas.`:'Evento salvo.'); bt.disabled=false; if(ok)dg.close();
+}
+
+/* ---------- Mandar o lembrete ---------- */
+async function lembra(id){
+  janela('Lembrete','<p class="vazio">Carregando…</p>');
+  try{ await pegaGente(); }catch(x){ console.error(x); dg.close(); return avisa(x.rede?'Sem internet. Os lembretes precisam de sinal.':'Não consegui abrir a lista de legendários.'); }
+  S.ev=id; S.parte='1/1'; const e=S.e.find(x=>x.id===id), a=avisoDe(e,momento(e)); a?telaEnvio():telaTexto();
+}
+function telaTexto(){
+  const e=S.e.find(x=>x.id===S.ev), m=momento(e), a=avisoDe(e,m), antes=S.gr||'nosso';
+  janela('Lembrar os legendários',`<p><b>${esc(e.titulo)}</b>, ${quando(e).toLowerCase()}</p>
+  <div style="display:grid;gap:14px;margin-top:16px"><label class="l">Para quem<select class="input" id="l-gr">${Object.keys(GRUPOS).map(k=>`<option value="${k}" ${k===antes?'selected':''}>${GRUPOS[k][0]} (${doGrupo(k).vai.length})</option>`).join('')}</select><span class="dica" style="margin:0" id="l-fora"></span></label>
+  <label class="l">Texto<textarea class="input" id="l-txt" maxlength="2000" style="min-height:270px">${esc(a?a.texto:textoDe(e))}</textarea><span class="dica" style="margin:0">No lugar de {nome} entra o primeiro nome de cada um.</span></label></div>
+  <div class="fim"><button class="b pri" data-a="comeca">${a?'Salvar e continuar':'Começar a enviar'}</button><button class="b" data-a="grupo">Mandar no grupo</button><button class="b" data-a="copia">Copiar o texto</button></div>
+  <p class="dica">“Mandar no grupo” abre o WhatsApp para você escolher a Manada. “Copiar o texto” serve para colar em uma lista de transmissão do WhatsApp Business. Nos dois, o texto sai sem o nome de cada um.</p>`);
+  contaFora();
+}
+const contaFora=()=>{const n=doGrupo($('#l-gr').value).fora;$('#l-fora').textContent=n?`Ficam de fora ${n}: telefone errado, repetido ou que pediram para não receber.`:''};
+async function comeca(bt){
+  const e=S.e.find(x=>x.id===S.ev), g=$('#l-gr').value, l=doGrupo(g).vai.map(p=>p.id), t=$('#l-txt').value.trim(), a=avisoDe(e,momento(e));
+  if(!t) return avisa('Escreva o texto do lembrete.'); if(!l.length) return avisa('Ninguém nesse grupo tem telefone certo.');
+  S.gr=g; bt.disabled=true;
+  /* Quem já recebeu continua na conta, mesmo que o grupo escolhido mude. */
+  const ok=await grava('evento_lembrete',{p_evento:e.id,p_momento:momento(e),p_texto:t,p_alvo:a?[...new Set([...a.enviados,...l])]:l}); bt.disabled=false; if(ok) telaEnvio();
+}
+const tel=p=>p.ddi==='55'&&p.tel.length===11?`(${p.tel.slice(0,2)}) ${p.tel.slice(2,7)}-${p.tel.slice(7)}`:`+${p.ddi} ${p.tel}`;
+function telaEnvio(){
+  const e=S.e.find(x=>x.id===S.ev), a=e&&avisoDe(e,momento(e)); if(!a) return dg.close();
+  const s=new Set(a.enviados), d=destinos(a), [k,n]=S.parte.split('/').map(Number), falta=d.filter((p,i)=>i%n===k-1&&!s.has(p.id)), foi=d.filter(p=>s.has(p.id)), y=dg.scrollTop, ab=!!dgc.querySelector('details[open]');
+  janela(esc(e.titulo),`<p><b>${foi.length}</b> de <b>${d.length}</b> receberam. Toque em Enviar: o WhatsApp abre com o texto pronto e o nome sai da lista. Dá para parar e continuar depois.</p><div class="barra"><i style="width:${d.length?foi.length/d.length*100:0}%"></i></div>
+  <label class="l">Dividir com a equipe<select class="input" id="l-parte">${['1/1','1/2','2/2','1/3','2/3','3/3'].map(x=>`<option value="${x}" ${x===S.parte?'selected':''}>${x==='1/1'?'Vou mandar para todos':`Vou mandar a parte ${x[0]} de ${x[2]}`}</option>`).join('')}</select></label>
+  ${falta.length?`<div class="res">${falta.slice(0,40).map(p=>`<div class="env"><span><b>${esc(p.nome)}</b><small>${esc(tel(p))}</small></span><a class="b pri" target="_blank" rel="noopener" data-envia="${p.id}" href="https://wa.me/${p.ddi}${p.tel}?text=${encodeURIComponent(trata(a.texto,p))}">Enviar</a></div>`).join('')}</div>${falta.length>40?`<p class="dica">E mais ${falta.length-40} depois destes.</p>`:''}`:`<p class="av ok">${foi.length===d.length?'Todos receberam este lembrete.':'A sua parte terminou.'}</p>`}
+  <p class="dica">Mande aos poucos. Muitas mensagens seguidas para quem não tem o seu número salvo podem bloquear o WhatsApp.</p>
+  ${foi.length?`<details ${ab?'open':''}><summary>Já receberam (${foi.length})</summary><div class="res">${foi.map(p=>`<div class="env foi"><b>${esc(p.nome)}</b><button class="b" data-volta="${p.id}">Desmarcar</button></div>`).join('')}</div></details>`:''}
+  <div class="fim"><button class="b" data-a="texto">Mudar o texto ou o grupo de pessoas</button></div>`);
+  dg.scrollTop=y;
+}
+async function marca(id,sim){
+  const e=S.e.find(x=>x.id===S.ev), a=avisoDe(e,momento(e)), tira=()=>a.enviados.filter(x=>x!==id);
+  a.enviados=sim?[...tira(),id]:tira(); telaEnvio();
+  try{ await P.rpc('legendarios_enviou',{p_aviso:a.id,p_id:id,p_sim:sim}); }
+  catch(x){ console.error(x); a.enviados=sim?tira():[...tira(),id]; if(dg.open)telaEnvio(); avisa('Não consegui registrar o envio. Confira a internet.'); }
+}
+
+/* ---------- Toques ---------- */
+const A={
+  novo:()=>telaEvento(), fecha:()=>dg.close(), denovo:abre, salva, comeca, texto:telaTexto,
+  velhos:()=>{S.velhos=!S.velhos;const y=scrollY;desenha();scrollTo(0,y)},
+  outradata:()=>{const i=document.createElement('input');i.type='date';i.className='input outra';i.style.marginBottom='8px';i.setAttribute('aria-label','Outra data');$('#mais').append(i);i.focus()},
+  ics:()=>{baixa('calendario-vale-da-cura.ics',ics(S.ag),'text/calendar;charset=utf-8');avisa('Arquivo pronto. Abra para salvar na agenda.')},
+  apaga:async bt=>{if(!bt.dataset.certo){bt.dataset.certo=1;bt.textContent='Toque de novo para excluir';return}if(await grava('evento_apaga',{p_id:S.ed},'Evento excluído.'))dg.close()},
+  copia:async()=>{const t=semNome($('#l-txt').value);try{await navigator.clipboard.writeText(t);avisa('Texto copiado. Agora é só colar no WhatsApp.')}catch(x){janela('Copiar o texto',`<p>Segure o dedo no texto para copiar.</p><p class="previa" style="margin-top:14px;user-select:all;-webkit-user-select:all">${esc(t)}</p><div class="fim"><button class="b" data-a="texto">Voltar</button></div>`)}},
+  grupo:()=>{const t=semNome($('#l-txt').value);window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
+};
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button,a'); if(!b) return; const d=b.dataset;
+  if(d.a) return A[d.a](b);
+  if(d.agenda!==undefined) return telaAgenda(d.agenda);
+  if(d.edita) return telaEvento(S.e.find(e=>e.id===d.edita));
+  if(d.lembra) return lembra(d.lembra);
+  if(d.envia) return void setTimeout(()=>marca(d.envia,true),0);
+  if(d.volta) return marca(d.volta,false);
+  if(d.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+ +d.mes,1)).toISOString().slice(0,7);$('#mes').innerHTML=mes();$('#mes').querySelector(`[data-mes="${d.mes}"]`).focus({preventScroll:true});return}
+  if(d.dia){
+    const e=S.e.find(x=>x.dia<=d.dia&&fimDe(x)>=d.dia); if(!e) return telaEvento(null,d.dia);
+    if(passou(e)&&!S.velhos){S.velhos=true;desenha()}
+    document.querySelectorAll('.ev.alvo').forEach(x=>x.classList.remove('alvo')); const c=document.getElementById('ev-'+e.id); c.classList.add('alvo'); c.scrollIntoView({block:'center'});
+  }
+});
+/* Trocar o tipo troca o nome e o recado só enquanto a pessoa não escreveu os dela. */
+let tipoAntes='rpm';
+document.addEventListener('focusin',ev=>{if(ev.target.name==='tipo')tipoAntes=ev.target.value});
+document.addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.name==='tipo'){const x=t.form.elements;if(!x.titulo.value.trim()||x.titulo.value===TIPOS[tipoAntes][0])x.titulo.value=t.value==='outro'?'':TIPOS[t.value][0];if(!x.mensagem.value.trim()||x.mensagem.value===TIPOS[tipoAntes][3])x.mensagem.value=TIPOS[t.value][3];tipoAntes=t.value}
+  if(t.id==='l-gr')contaFora(); if(t.id==='l-parte'){S.parte=t.value;telaEnvio()}
+});
+document.addEventListener('submit',ev=>{ev.preventDefault();const b=dgc.querySelector('[data-a=salva]');if(b)salva(b)});
+dg.addEventListener('close',()=>{document.body.append($('#toast'));const y=scrollY;if(S.e.length)desenha();scrollTo(0,y)});
+abre();
+})();
+</script>
+</body>
+</html>
