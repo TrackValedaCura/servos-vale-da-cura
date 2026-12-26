@@ -87,7 +87,10 @@
   .form-section { position: relative; padding: 20px clamp(16px, 4vw, 56px) 90px; }
   .form-layout { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: start; }
   .aside { position: sticky; top: 24px; }
-  .poster { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); }
+  .poster { display: grid; justify-items: center; gap: 6px; padding: 34px 20px 28px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); background: linear-gradient(180deg, rgba(10,10,10,.45), rgba(10,10,10,.88)), url("assets/paisagem.jpg") center/cover; text-align: center; }
+  .poster img { width: 62%; max-width: 210px; margin-bottom: 12px; }
+  .poster strong { font: 800 46px/1 "Barlow Condensed", sans-serif; color: #fff; }
+  .poster span { font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 14px; color: #f0e9e4; }
   .steps-nav { list-style: none; margin: 26px 0 0; padding: 0; counter-reset: s; }
   .steps-nav li { display: flex; align-items: center; gap: 14px; padding: 11px 0; color: var(--dim); font-family: var(--display); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 15px; transition: color .2s; }
   .steps-nav li .dot { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 14px; transition: all .2s; }
@@ -367,7 +370,7 @@ select option{background:#141413;color:#fff}
 <section class="form-section" id="inscricao">
   <div class="form-layout">
     <aside class="aside">
-      <div class="poster"><img src="assets/poster-top2034.jpg" alt="TOP 2034 · Track Vale da Cura · 25 a 28 de março" data-logo="TOP 2034"></div>
+      <div class="poster"><img src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura · Boa Vista/RR" data-logo="Track Vale da Cura"><strong>TOP 2034</strong><span>25 a 28 de março</span></div>
       <ol class="steps-nav" id="steps-nav">
         <li class="active"><span class="dot">1</span>Identificação</li>
         <li><span class="dot">2</span>Áreas de serviço</li>
