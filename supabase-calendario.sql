@@ -18,6 +18,8 @@ create table if not exists public.eventos (
   criado_em     timestamptz not null default now(),
   atualizado_em timestamptz not null default now(), atualizado_por text
 );
+-- Só o mês está certo: o dia guardado é o último do mês, e o site mostra "data a definir".
+alter table public.eventos add column if not exists so_mes boolean not null default false;
 alter table public.eventos enable row level security;
 revoke all on public.eventos from public, anon, authenticated;
 
@@ -32,7 +34,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare e boolean := coalesce(privado.pode('legendarios'), false);
 begin
   return json_build_object('edita', e,
-    'eventos', (select coalesce(json_agg(case when e then to_jsonb(v) - 'criado_em' else jsonb_build_object('id', v.id, 'tipo', v.tipo, 'titulo', v.titulo, 'dia', v.dia, 'fim', v.fim, 'hora', v.hora, 'hora_fim', v.hora_fim, 'local', v.local, 'descricao', v.descricao) end order by v.dia, v.hora nulls first, v.titulo), '[]')
+    'eventos', (select coalesce(json_agg(case when e then to_jsonb(v) - 'criado_em' else jsonb_build_object('id', v.id, 'tipo', v.tipo, 'titulo', v.titulo, 'dia', v.dia, 'fim', v.fim, 'hora', v.hora, 'hora_fim', v.hora_fim, 'local', v.local, 'descricao', v.descricao, 'so_mes', v.so_mes) end order by v.dia, v.hora nulls first, v.titulo), '[]')
       from public.eventos v where e or not v.interno),
     'avisos', case when e then (select coalesce(json_agg(json_build_object('id', a.id, 'evento', a.evento_id, 'momento', a.momento, 'dia', a.evento_dia, 'texto', a.texto, 'alvo', a.alvo, 'quem', a.quem,
         'enviados', (select coalesce(json_agg(x.legendario_id), '[]') from public.legendarios_envios x where x.aviso_id = a.id))), '[]')
@@ -60,13 +62,14 @@ begin
   if p_id is not null and not exists (select 1 from public.eventos where id = p_id) then return json_build_object('status', 'nao_encontrado'); end if;
   foreach d in array p_datas loop
     v := jsonb_populate_record(null::public.eventos, (select jsonb_object_agg(k, case when jsonb_typeof(x) = 'string' then to_jsonb(nullif(trim(x #>> '{}'), '')) else x end) from jsonb_each(p) j(k, x)
-      where k in ('tipo','fim','hora','hora_fim','local','descricao','mensagem','interno','lembretes')));
+      where k in ('tipo','fim','hora','hora_fim','local','descricao','mensagem','interno','lembretes','so_mes')));
+    if v.so_mes then d := (date_trunc('month', d) + interval '1 month - 1 day')::date; v.fim := null; v.hora := null; v.hora_fim := null; v.lembretes := '{}'; end if;
     if p_id is null then
-      insert into public.eventos (tipo,titulo,dia,fim,hora,hora_fim,local,descricao,mensagem,interno,lembretes,atualizado_por)
-        values (v.tipo,t,d,v.fim,v.hora,v.hora_fim,v.local,v.descricao,v.mensagem,coalesce(v.interno,false),coalesce(v.lembretes,'{}'),privado.eu());
+      insert into public.eventos (tipo,titulo,dia,fim,hora,hora_fim,local,descricao,mensagem,interno,lembretes,so_mes,atualizado_por)
+        values (v.tipo,t,d,v.fim,v.hora,v.hora_fim,v.local,v.descricao,v.mensagem,coalesce(v.interno,false),coalesce(v.lembretes,'{}'),coalesce(v.so_mes,false),privado.eu());
     else
-      update public.eventos set (tipo,titulo,dia,fim,hora,hora_fim,local,descricao,mensagem,interno,lembretes,atualizado_em,atualizado_por)
-        = (v.tipo,t,d,v.fim,v.hora,v.hora_fim,v.local,v.descricao,v.mensagem,coalesce(v.interno,false),coalesce(v.lembretes,'{}'),now(),privado.eu()) where id = p_id;
+      update public.eventos set (tipo,titulo,dia,fim,hora,hora_fim,local,descricao,mensagem,interno,lembretes,so_mes,atualizado_em,atualizado_por)
+        = (v.tipo,t,d,v.fim,v.hora,v.hora_fim,v.local,v.descricao,v.mensagem,coalesce(v.interno,false),coalesce(v.lembretes,'{}'),coalesce(v.so_mes,false),now(),privado.eu()) where id = p_id;
     end if;
   end loop;
   return json_build_object('status', 'ok');

@@ -113,8 +113,9 @@ const D=d=>new Date(d+'T12:00:00Z'), soma=(d,n)=>new Date(D(d).getTime()+n*864e5
 const dias=d=>Math.round((D(d)-D(hoje()))/864e5), fimDe=e=>e.fim||e.dia, passou=e=>dias(fimDe(e))<0;
 const dm=d=>d.slice(8)+'/'+d.slice(5,7), sem=d=>SEM[D(d).getUTCDay()], hora=h=>{const [a,b]=h.split(':');return +a+'h'+(b==='00'?'':b)};
 const horas=e=>e.hora?(e.hora_fim?`das ${hora(e.hora)} às ${hora(e.hora_fim)}`:`às ${hora(e.hora)}`):'';
-const quando=e=>(e.fim?`De ${dm(e.dia)} a ${dm(e.fim)}`:`${sem(e.dia)[0].toUpperCase()+sem(e.dia).slice(1)}, ${dm(e.dia)}`)+(e.hora?', '+horas(e):'');
-const contagem=e=>{const n=dias(e.dia);return n<0?(passou(e)?'Já aconteceu':'Acontecendo agora'):n===0?'É hoje':n===1?'É amanhã':`Faltam ${n} dias`};
+const nomeMes=d=>MESES[+d.slice(5,7)-1], maiu=t=>t[0].toUpperCase()+t.slice(1);
+const quando=e=>e.so_mes?`${maiu(nomeMes(e.dia))} de ${e.dia.slice(0,4)}, data a definir`:(e.fim?`De ${dm(e.dia)} a ${dm(e.fim)}`:`${sem(e.dia)[0].toUpperCase()+sem(e.dia).slice(1)}, ${dm(e.dia)}`)+(e.hora?', '+horas(e):'');
+const contagem=e=>{if(e.so_mes)return passou(e)?'Já aconteceu':'Data a definir';const n=dias(e.dia);return n<0?(passou(e)?'Já aconteceu':'Acontecendo agora'):n===0?'É hoje':n===1?'É amanhã':`Faltam ${n} dias`};
 
 /* ---------- Lembretes ---------- */
 /* Vale o lembrete mais próximo que já chegou: faltando 5 dias, é o de "7 dias antes". */
@@ -123,7 +124,7 @@ const avisoDe=(e,m)=>S.av.find(a=>a.evento===e.id&&a.momento===m&&a.dia===e.dia)
 const pessoa=id=>S.gente&&S.gente.m.get(id);
 const destinos=a=>S.gente?a.alvo.map(pessoa).filter(p=>p&&p.ok):a.alvo.map(id=>({id}));
 const feitos=a=>{const s=new Set(a.enviados);return destinos(a).filter(p=>s.has(p.id)).length};
-const pendentes=()=>S.e.filter(e=>{const n=dias(e.dia);if(n<0||!e.lembretes.some(x=>x>=n))return false;const a=avisoDe(e,momento(e));return !a||feitos(a)<destinos(a).length});
+const pendentes=()=>S.e.filter(e=>{const n=dias(e.dia);if(e.so_mes||n<0||!e.lembretes.some(x=>x>=n))return false;const a=avisoDe(e,momento(e));return !a||feitos(a)<destinos(a).length});
 const GRUPOS={nosso:['Todos do Vale da Cura',p=>p.nosso],falta:['Do Vale da Cura, fora do grupo da Manada',p=>p.nosso&&p.grupo!==true],grupo:['Quem está no grupo da Manada',p=>p.grupo===true],nunca:['Do Vale da Cura, nunca serviram',p=>p.nosso&&!p.serviu],todos:['Todos com ficha, até de outras sedes',()=>true]};
 /* Uma mensagem por número de telefone. */
 const doGrupo=g=>{const v=new Set(),l=S.gente.l.filter(GRUPOS[g][1]),vai=l.filter(p=>p.ok&&!v.has(p.ddi+p.tel)&&v.add(p.ddi+p.tel));return {vai,fora:l.length-vai.length}};
@@ -140,7 +141,7 @@ function recebe(r){S.e=r.eventos;S.av=r.avisos;S.edita=r.edita}
 async function carrega(){
   const r=await P.rpc('calendario'); recebe(r); S.sem=false;
   /* Guarda no aparelho só o que é aberto a todos, para ver sem internet. */
-  try{localStorage.setItem(COPIA,JSON.stringify(r.eventos.filter(e=>!e.interno).map(e=>({id:e.id,tipo:e.tipo,titulo:e.titulo,dia:e.dia,fim:e.fim,hora:e.hora,hora_fim:e.hora_fim,local:e.local,descricao:e.descricao}))))}catch(x){/* sem armazenamento */}
+  try{localStorage.setItem(COPIA,JSON.stringify(r.eventos.filter(e=>!e.interno).map(e=>({id:e.id,tipo:e.tipo,titulo:e.titulo,dia:e.dia,fim:e.fim,hora:e.hora,hora_fim:e.hora_fim,local:e.local,descricao:e.descricao,so_mes:e.so_mes}))))}catch(x){/* sem armazenamento */}
 }
 async function abre(){
   try{ await carrega(); }
@@ -158,7 +159,7 @@ async function pegaGente(){ if(!S.gente){ const l=await P.rpc('calendario_pessoa
 /* ---------- Tela ---------- */
 const cor=e=>`--c:${TIPOS[e.tipo][1]};--t:${TIPOS[e.tipo][2]}`;
 function desenha(){
-  const fut=S.e.filter(e=>!passou(e)), p=fut[0], n=p?dias(p.dia):0, pen=S.edita?pendentes():[];
+  const fut=S.e.filter(e=>!passou(e)), p=fut.filter(e=>!e.so_mes)[0], n=p?dias(p.dia):0, pen=S.edita?pendentes():[];
   if(!S.mes) S.mes=(p&&p.dia>hoje()?p.dia:hoje()).slice(0,7);
   app.innerHTML=`<header class="topo"><div><h1>Calendário</h1><p class="sub">Atividades dos legendários do Vale da Cura, Roraima</p></div>${S.edita?'<div class="acoes"><button class="b pri" data-a="novo">Cadastrar evento</button></div>':''}</header>
   ${S.sem?'<p class="av">Sem internet. Este é o calendário da última vez que você abriu.</p>':''}
@@ -169,21 +170,21 @@ function desenha(){
 function mes(){
   const [a,m]=S.mes.split('-').map(Number), pri=S.mes+'-01', vaz=D(pri).getUTCDay(), tot=new Date(Date.UTC(a,m,0)).getUTCDate(), h=hoje();
   let c=''; for(let i=0;i<vaz;i++)c+='<span></span>';
-  for(let i=1;i<=tot;i++){const d=S.mes+'-'+String(i).padStart(2,'0'),ev=S.e.filter(e=>e.dia<=d&&fimDe(e)>=d),x=`class="d ${ev.length?'tem':''} ${d===h?'hj':''} ${d<h?'pas':''}" ${ev.length?`style="${cor(ev[0])}"`:''}`;
+  for(let i=1;i<=tot;i++){const d=S.mes+'-'+String(i).padStart(2,'0'),ev=S.e.filter(e=>!e.so_mes&&e.dia<=d&&fimDe(e)>=d),x=`class="d ${ev.length?'tem':''} ${d===h?'hj':''} ${d<h?'pas':''}" ${ev.length?`style="${cor(ev[0])}"`:''}`;
     c+=ev.length||S.edita?`<button ${x} data-dia="${d}" aria-label="${i} de ${MESES[m-1]}${ev.length?': '+esc(ev.map(e=>e.titulo).join(', ')):', cadastrar evento'}">${i}</button>`:`<span ${x} style="line-height:43px">${i}</span>`}
   return `<header><button class="seta" data-mes="-1" aria-label="Mês anterior">‹</button><h2>${MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)} ${a}</h2><button class="seta" data-mes="1" aria-label="Próximo mês">›</button></header><div class="dias">${['D','S','T','Q','Q','S','S'].map(x=>`<i aria-hidden="true">${x}</i>`).join('')}${c}</div>${S.edita?'<p class="dica">Toque em um dia vazio para cadastrar.</p>':''}`;
 }
 function cartao(e){
-  const ms=S.edita&&!passou(e)?[CEDO,...LEMB].filter(m=>avisoDe(e,m)||e.lembretes.includes(m)&&(m<=dias(e.dia)||m===momento(e))):[];
-  return `<article class="ev ${passou(e)?'pas':''}" id="ev-${e.id}"><div class="dt" style="${cor(e)}">${sem(e.dia).slice(0,3)}<b>${e.dia.slice(8)}</b>${e.fim?`a ${dm(e.fim)}`:MESES[+e.dia.slice(5,7)-1].slice(0,3)}</div>
+  const ms=S.edita&&!e.so_mes&&!passou(e)?[CEDO,...LEMB].filter(m=>avisoDe(e,m)||e.lembretes.includes(m)&&(m<=dias(e.dia)||m===momento(e))):[];
+  return `<article class="ev ${passou(e)?'pas':''}" id="ev-${e.id}"><div class="dt" style="${cor(e)}">${e.so_mes?`${nomeMes(e.dia).slice(0,3)}<b>?</b>dia`:`${sem(e.dia).slice(0,3)}<b>${e.dia.slice(8)}</b>`}${e.so_mes?'':e.fim?`a ${dm(e.fim)}`:MESES[+e.dia.slice(5,7)-1].slice(0,3)}</div>
   <div><h3>${esc(e.titulo)}</h3><p>${[TIPOS[e.tipo][0]!==e.titulo?TIPOS[e.tipo][0]:'',horas(e),passou(e)?'':contagem(e).toLowerCase()].filter(Boolean).join(' · ')}</p>${e.local?`<p>${esc(e.local)}</p>`:''}${e.descricao?`<p class="m">${esc(e.descricao)}</p>`:''}
   ${e.interno?'<span class="et">Só a coordenação vê</span>':''}${ms.map(m=>{const a=avisoDe(e,m),t=a&&destinos(a).length,f=a&&feitos(a);return `<span class="et ${a&&f>=t?'ok':''}">${momTxt(m)}${a?`: ${f} de ${t}`:''}</span>`}).join('')}
-  <div class="acoes">${passou(e)?'':`<button class="b" data-agenda="${e.id}">Pôr na agenda</button>`}${S.edita?`${passou(e)||dias(e.dia)<0?'':`<button class="b" data-lembra="${e.id}">Lembrar os legendários</button>`}<button class="b" data-edita="${e.id}">Editar</button>`:''}</div></div></article>`;
+  <div class="acoes">${passou(e)||e.so_mes?'':`<button class="b" data-agenda="${e.id}">Pôr na agenda</button>`}${S.edita?`${e.so_mes||dias(e.dia)<0?'':`<button class="b" data-lembra="${e.id}">Lembrar os legendários</button>`}<button class="b" data-edita="${e.id}">Editar</button>`:''}</div></div></article>`;
 }
 function lista(fut){
   const vel=S.e.filter(passou).reverse(); let u='';
   return `${fut.map(e=>{const k=e.dia.slice(0,7),t=k===u?'':`<h2 class="nm">${MESES[+k.slice(5)-1][0].toUpperCase()+MESES[+k.slice(5)-1].slice(1)} de ${k.slice(0,4)}</h2>`;u=k;return t+cartao(e)}).join('')||`<p class="vazio">Nenhuma atividade marcada.${S.edita?' Toque em “Cadastrar evento” para começar.':''}</p>`}
-  ${fut.length>1?'<button class="b" style="width:100%;margin-top:6px" data-agenda="">Pôr todas na agenda do celular</button>':''}
+  ${fut.filter(e=>!e.so_mes).length>1?'<button class="b" style="width:100%;margin-top:6px" data-agenda="">Pôr todas na agenda do celular</button>':''}
   ${vel.length?`<button class="b" style="width:100%;margin-top:10px" data-a="velhos" aria-expanded="${S.velhos}">${S.velhos?'Esconder as que já aconteceram':`Ver as que já aconteceram (${vel.length})`}</button>${S.velhos?`<div style="margin-top:14px">${vel.map(cartao).join('')}</div>`:''}`:''}`;
 }
 function janela(titulo,html){ dgc.innerHTML=`<div class="cab"><h2>${titulo}</h2><button class="seta" data-a="fecha" aria-label="Fechar">✕</button></div>${html}`; if(!dg.open)dg.showModal(); dg.scrollTop=0; }
@@ -207,18 +208,19 @@ function ics(l){
 }
 function baixa(nome,conteudo,tipo){const u=URL.createObjectURL(new Blob([conteudo],{type:tipo})),a=document.createElement('a');a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function telaAgenda(id){
-  const e=S.e.find(x=>x.id===id); S.ag=e?[e]:S.e.filter(x=>!passou(x));
+  const e=S.e.find(x=>x.id===id); S.ag=e?[e]:S.e.filter(x=>!x.so_mes&&!passou(x));
   janela(e?esc(e.titulo):'Todas as atividades',`<p>${e?quando(e):`${S.ag.length} atividades`}. O seu celular avisa sozinho quando estiver perto.</p><div style="display:grid;gap:10px;margin-top:18px">${e?`<a class="b pri" target="_blank" rel="noopener" href="${esc(google(e))}">Google Agenda</a>`:''}<button class="b ${e?'':'pri'}" data-a="ics">${e?'Agenda do iPhone ou outra':'Baixar para a agenda'}</button></div><p class="dica">${e?'No Android, use o Google Agenda. ':''}Se o arquivo baixar, toque nele para abrir na agenda. Se a data mudar, coloque de novo.</p>`);
 }
 
 /* ---------- Cadastro ---------- */
 function telaEvento(e,dia){
-  S.ed=e?e.id:null; const v=e||{tipo:'rpm',titulo:'RPM',dia:dia||'',lembretes:[7,1,0]};
+  S.ed=e?e.id:null; const v=e?{...e,lembretes:e.so_mes?[7,1,0]:e.lembretes}:{tipo:'rpm',titulo:'RPM',dia:dia||'',lembretes:[7,1,0]};
   janela(e?'Editar evento':'Cadastrar evento',`<form id="fe" class="grade">
   <label class="l in">Tipo<select class="input" name="tipo">${Object.keys(TIPOS).map(k=>`<option value="${k}" ${v.tipo===k?'selected':''}>${TIPOS[k][0]}</option>`).join('')}</select></label>
   <label class="l in">Nome da atividade<input class="input" name="titulo" required minlength="2" maxlength="80" autocomplete="off" value="${esc(v.titulo)}"></label>
   <label class="l">Dia<input class="input" name="dia" type="date" required value="${v.dia}"></label>
   <label class="l">Último dia, se durar mais de um<input class="input" name="fim" type="date" value="${v.fim||''}"></label>
+  <label class="ck in"><input type="checkbox" name="so_mes" ${v.so_mes?'checked':''}><span>Ainda não tem dia certo. O calendário mostra só o mês, com “data a definir”, e não manda lembrete. Escolha acima qualquer dia desse mês.</span></label>
   ${e?'':'<div class="in" id="mais"></div><button type="button" class="b in" data-a="outradata">Adicionar outra data igual a esta</button>'}
   <label class="l">Começa às<input class="input" name="hora" type="time" value="${(v.hora||'').slice(0,5)}"></label>
   <label class="l">Termina às<input class="input" name="hora_fim" type="time" value="${(v.hora_fim||'').slice(0,5)}"></label>
@@ -232,7 +234,7 @@ function telaEvento(e,dia){
 async function salva(bt){
   const f=$('#fe'); if(!f.reportValidity()) return; const x=f.elements, d={}, datas=[x.dia.value,...[...f.querySelectorAll('.outra')].map(i=>i.value).filter(Boolean)].filter((v,i,l)=>l.indexOf(v)===i);
   ['tipo','titulo','fim','hora','hora_fim','local','descricao','mensagem'].forEach(k=>{d[k]=x[k].value});
-  d.interno=x.interno.checked; d.lembretes=[...f.querySelectorAll('[name=lembretes]:checked')].map(i=>+i.value);
+  d.interno=x.interno.checked; d.so_mes=x.so_mes.checked; if(d.so_mes)d.fim=''; d.lembretes=[...f.querySelectorAll('[name=lembretes]:checked')].map(i=>+i.value);
   if(d.fim===x.dia.value) d.fim='';
   if(d.fim&&d.fim<x.dia.value) return avisa('O último dia precisa ser depois do primeiro.');
   if(d.fim&&datas.length>1) return avisa('Para mais de uma data, deixe o último dia em branco.');
@@ -301,7 +303,7 @@ document.addEventListener('click',ev=>{
   if(d.volta) return marca(d.volta,false);
   if(d.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+ +d.mes,1)).toISOString().slice(0,7);$('#mes').innerHTML=mes();$('#mes').querySelector(`[data-mes="${d.mes}"]`).focus({preventScroll:true});return}
   if(d.dia){
-    const e=S.e.find(x=>x.dia<=d.dia&&fimDe(x)>=d.dia); if(!e) return telaEvento(null,d.dia);
+    const e=S.e.find(x=>!x.so_mes&&x.dia<=d.dia&&fimDe(x)>=d.dia); if(!e) return telaEvento(null,d.dia);
     if(passou(e)&&!S.velhos){S.velhos=true;desenha()}
     document.querySelectorAll('.ev.alvo').forEach(x=>x.classList.remove('alvo')); const c=document.getElementById('ev-'+e.id); c.classList.add('alvo'); c.scrollIntoView({block:'center'});
   }
