@@ -49,6 +49,8 @@ alter table public.legendarios add column if not exists convite_por text;
 alter table public.legendarios add column if not exists convite_evento text;
 -- Já está no grupo de WhatsApp do curso: fica fora dos envios por enquanto. Não quer dizer que fez o curso.
 alter table public.legendarios add column if not exists grupo_curso boolean not null default false;
+-- Sem número próprio: usa o da esposa. Não entra nos grupos nem nos convites para eles.
+alter table public.legendarios add column if not exists tel_esposa boolean not null default false;
 -- Convite para o curso Training Day, separado do convite para se inscrever.
 alter table public.legendarios add column if not exists chamado_curso_em timestamptz;
 alter table public.legendarios add column if not exists chamado_curso_por text;
@@ -120,17 +122,17 @@ begin
   if p_id is not null then
     select * into v from public.legendarios where id = p_id for update;
     if v.id is null then return json_build_object('status', 'nao_encontrado'); end if;
-  else v.id := gen_random_uuid(); v.ddi := '55'; v.fora_manada := false; v.nao_enviar := false; v.grupo_curso := false; v.formado_aqui := true; v.criado_em := now(); end if;
+  else v.id := gen_random_uuid(); v.ddi := '55'; v.fora_manada := false; v.nao_enviar := false; v.grupo_curso := false; v.tel_esposa := false; v.formado_aqui := true; v.criado_em := now(); end if;
   select jsonb_object_agg(k, case when jsonb_typeof(x) = 'string' then to_jsonb(nullif(trim(x #>> '{}'), '')) else x end) into p from jsonb_each(p) j(k, x)
-    where k in ('numero','nome','top','nascimento','ddi','telefone','email','cidade','estado','igreja','profissao','instagram','marca','fora_manada','nao_enviar','observacoes','no_grupo','contato_nome','contato_tel','contato_email','sede','area_indicada','igreja_grupo','curso','grupo_curso');
+    where k in ('numero','nome','top','nascimento','ddi','telefone','email','cidade','estado','igreja','profissao','instagram','marca','fora_manada','nao_enviar','observacoes','no_grupo','contato_nome','contato_tel','contato_email','sede','area_indicada','igreja_grupo','curso','grupo_curso','tel_esposa');
   n := jsonb_populate_record(v, coalesce(p, '{}'));
   n.atualizado_em := now(); n.atualizado_por := privado.eu();
   if n.no_grupo is distinct from v.no_grupo then n.grupo_em := now();
   -- Telefone novo: o que se sabia do grupo pelo número antigo deixa de valer.
   elsif p_id is not null and (n.ddi, n.telefone) is distinct from (v.ddi, v.telefone) then n.no_grupo := null; n.grupo_em := null; end if;
   if p_id is null then insert into public.legendarios select n.*;
-  else update public.legendarios l set (numero,nome,top,nascimento,ddi,telefone,email,cidade,estado,igreja,profissao,instagram,marca,fora_manada,nao_enviar,observacoes,no_grupo,grupo_em,atualizado_em,atualizado_por,contato_nome,contato_tel,contato_email,sede,area_indicada,igreja_grupo,curso,grupo_curso)
-    = (n.numero,n.nome,n.top,n.nascimento,n.ddi,n.telefone,n.email,n.cidade,n.estado,n.igreja,n.profissao,n.instagram,n.marca,n.fora_manada,n.nao_enviar,n.observacoes,n.no_grupo,n.grupo_em,n.atualizado_em,n.atualizado_por,n.contato_nome,n.contato_tel,n.contato_email,n.sede,n.area_indicada,n.igreja_grupo,n.curso,n.grupo_curso) where l.id = p_id; end if;
+  else update public.legendarios l set (numero,nome,top,nascimento,ddi,telefone,email,cidade,estado,igreja,profissao,instagram,marca,fora_manada,nao_enviar,observacoes,no_grupo,grupo_em,atualizado_em,atualizado_por,contato_nome,contato_tel,contato_email,sede,area_indicada,igreja_grupo,curso,grupo_curso,tel_esposa)
+    = (n.numero,n.nome,n.top,n.nascimento,n.ddi,n.telefone,n.email,n.cidade,n.estado,n.igreja,n.profissao,n.instagram,n.marca,n.fora_manada,n.nao_enviar,n.observacoes,n.no_grupo,n.grupo_em,n.atualizado_em,n.atualizado_por,n.contato_nome,n.contato_tel,n.contato_email,n.sede,n.area_indicada,n.igreja_grupo,n.curso,n.grupo_curso,n.tel_esposa) where l.id = p_id; end if;
   return json_build_object('status', 'ok', 'id', n.id);
 exception when unique_violation then return json_build_object('status', 'ja_existe');
   when check_violation or not_null_violation or datetime_field_overflow or invalid_datetime_format or invalid_text_representation then return json_build_object('status', 'dados_invalidos');

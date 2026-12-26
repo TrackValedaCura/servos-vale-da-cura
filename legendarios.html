@@ -60,7 +60,7 @@ button.linha:hover{background:#1c1c1a}
 .linha b{font-weight:600;overflow-wrap:anywhere}
 .linha small{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
 .et{display:inline-block;font-size:13px;font-weight:600;border-radius:7px;padding:4px 9px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
-.et.ok{color:#8fe3b2;border-color:rgba(62,194,122,.5)}.et.bad{color:#ffaaa3;border-color:rgba(255,90,79,.55)}.et.warn{color:#f1cb87;border-color:rgba(224,162,59,.55)}
+.et.msg{white-space:normal;max-width:150px;text-align:center;line-height:1.3}.et.ok{color:#8fe3b2;border-color:rgba(62,194,122,.5)}.et.bad{color:#ffaaa3;border-color:rgba(255,90,79,.55)}.et.warn{color:#f1cb87;border-color:rgba(224,162,59,.55)}
 .vazio{padding:48px 20px;text-align:center;color:var(--muted)}
 .mais{width:100%;margin-top:10px}
 dialog{border:1px solid var(--line-2);border-radius:18px;background:var(--bg-2);color:var(--text);padding:0;width:min(680px,calc(100vw - 20px));max-height:92vh;max-height:92dvh;overflow:auto}
@@ -119,6 +119,8 @@ let tt; const avisa=(t,volta)=>{const e=$('#toast');(dg.open?dg:document.body).a
 /* ---------- Telefone ---------- */
 /* Vale quando dá para mandar mensagem. O DDD 55 é do Rio Grande do Sul: fora de lá, quase sempre é o 55 do Brasil escrito no lugar do DDD. */
 const telOk=p=>{const t=p.telefone||'';return p.ddi==='55'?/^[1-9][1-9]9\d{8}$/.test(t)&&(t.slice(0,2)!=='55'||norm(p.estado)==='rio grande do sul'):t.length>=6};
+/* A mensagem para este número chega na esposa: avisa antes de enviar. */
+const daEsposa=p=>p.tel_esposa?' <span class="fc">Número da esposa</span>':'';
 const telTxt=p=>{const t=p.telefone||'';if(!t)return 'Sem telefone';return p.ddi==='55'&&t.length===11?`(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}`:`+${p.ddi} ${t}`};
 /* Mesma chave com ou sem o 55 e com ou sem o 9 da frente. */
 const chaveTel=n=>{let d=dig(n).replace(/^0+/,'');if((d.length===12||d.length===13)&&d.startsWith('55'))d=d.slice(2);if(d.length===10||d.length===11&&d[2]==='9')return d.slice(0,2)+d.slice(-8);return d};
@@ -212,16 +214,18 @@ function telaCenso(){
 }
 
 /* ---------- Situação no grupo ---------- */
-const SIT={sim:['No grupo','ok'],nao:['Falta no grupo','bad'],duvida:['Conferir telefone','warn'],conferir:['Ainda não conferido',''],fora:['Fora da conferência','']};
+const SIT={sim:['No grupo','ok'],nao:['Falta no grupo','bad'],duvida:['Conferir telefone','warn'],conferir:['Ainda não conferido',''],fora:['Fora da conferência',''],esposa:['Usa o número da esposa','msg']};
+/* Quem recebeu o convite da Manada e ainda não entrou no grupo. */
+const semResposta=p=>p.sit==='nao'&&!!p.chamado_manada_em, SEMRESP=['Mensagem enviada, sem resposta','warn msg'], sitDe=p=>semResposta(p)?SEMRESP:SIT[p.sit];
 function arruma(){
   igrejas();
   const c={}; S.l.forEach(p=>{if(p.telefone){const k=chaveDe(p);c[k]=(c[k]||0)+1}});
-  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.cur=cursoDe(p);p.falta=semCurso(p);p.semTD=p.falta&&!p.grupo_curso&&(!!p.curso||!p.insc_td);p.semInsc=!!S.ev.abertas&&p.nosso&&!p.fora_manada&&!p.inscrito;p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
-    p.sit=p.fora_manada?'fora':p.no_grupo===true?'sim':!p.tel||p.rep?'duvida':p.no_grupo===false?'nao':'conferir'});
+  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.cur=cursoDe(p);p.falta=semCurso(p);p.semTD=p.falta&&!p.tel_esposa&&!p.grupo_curso&&(!!p.curso||!p.insc_td);p.semInsc=!!S.ev.abertas&&p.nosso&&!p.fora_manada&&!p.inscrito;p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
+    p.sit=p.fora_manada?'fora':p.tel_esposa?'esposa':p.no_grupo===true?'sim':!p.tel||p.rep?'duvida':p.no_grupo===false?'nao':'conferir'});
 }
 const marcas=()=>[...new Set(S.l.map(p=>p.marca).filter(Boolean))].sort(), tops=()=>[...new Set(S.l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
 const GRUPOS={n:['Do Vale da Cura',p=>p.nosso],f:['Formados nos nossos TOPs',p=>p.formado_aqui],s:['Do Vale da Cura, formados em outro TOP',p=>p.nosso&&!p.formado_aqui],o:['De outras sedes, que serviram conosco',p=>!p.nosso],'':['Todos',()=>true]};
-const SERV={'':['Serviço no TOP',()=>true],insc:['Ainda não se inscreveram para servir',p=>p.semInsc],jainsc:['Já se inscreveram para servir',p=>p.inscrito],ja:['Já serviram',p=>p.vez.length>0],nunca:['Nunca serviram',p=>!p.vez.length],curso:['Provavelmente sem o curso',p=>p.falta],disse:['Disseram que fizeram o curso',p=>!p.vez.length&&p.cur==='disse'],aus:['Inscritos que não foram',p=>p.servicos.some(s=>!s.presente)],gcurso:['No grupo do curso',p=>p.grupo_curso],num:['Número para conferir',p=>p.outro]};
+const SERV={'':['Serviço no TOP',()=>true],insc:['Ainda não se inscreveram para servir',p=>p.semInsc],jainsc:['Já se inscreveram para servir',p=>p.inscrito],ja:['Já serviram',p=>p.vez.length>0],nunca:['Nunca serviram',p=>!p.vez.length],curso:['Provavelmente sem o curso',p=>p.falta],disse:['Disseram que fizeram o curso',p=>!p.vez.length&&p.cur==='disse'],aus:['Inscritos que não foram',p=>p.servicos.some(s=>!s.presente)],semresp:['Mensagem da Manada, sem resposta',semResposta],esposa:['Usam o número da esposa',p=>p.tel_esposa],gcurso:['No grupo do curso',p=>p.grupo_curso],num:['Número para conferir',p=>p.outro]};
 const areas=()=>[...new Set([].concat(...S.l.map(p=>p.vez.map(s=>s.area))))].sort();
 const e2=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l[l.length-1], vezes=n=>n===1?'1 vez':n+' vezes';
 /* "Serviu 2 vezes: 1 em Logística e 1 em Segurança" */
@@ -267,7 +271,7 @@ const topNome=()=>(S.ev.nome||'próximo TOP').split('·')[0].trim();
 const daManada=p=>p.sit==='nao'&&p.nosso&&(S.top==='f'||doTop(p));
 function avisoManada(){
   const l=S.l.filter(daManada), on=S.sit==='nao', c=l.filter(p=>p.chamado_manada_em).length; if(!l.length) return '';
-  return `<div class="chama"><button class="curso manada ${on?'on':''}" data-manada aria-pressed="${on}"><b>${l.length}</b><span>Não estão no grupo da Manada<small>${c} já ${c===1?'recebeu':'receberam'} o convite do grupo. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button><button class="b pri" data-a="chamamanada">Chamar para a Manada</button></div>`;
+  return `<div class="chama"><button class="curso manada ${on?'on':''}" data-manada aria-pressed="${on}"><b>${l.length}</b><span>Não estão no grupo da Manada<small>${c} já ${c===1?'recebeu':'receberam'} a mensagem e ainda não ${c===1?'entrou':'entraram'}. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button><button class="b pri" data-a="chamamanada">Chamar para a Manada</button></div>`;
 }
 function avisoInsc(){
   const l=S.l.filter(p=>doTop(p)&&p.semInsc), on=S.serv==='insc'; if(!l.length&&!on) return '';
@@ -303,7 +307,7 @@ const quando=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(
 const faltaOk=p=>p.sit==='nao'||p.sit==='conferir'||p.sit==='duvida';
 function corpo(v){
   return `<div class="conta"><span><b>${v.length}</b> ${v.length===1?'legendário':'legendários'} nesta lista</span><div class="acoes"><button class="b pri" data-a="mensagem" ${v.length?'':'disabled'}>Mandar mensagem</button><button class="b" data-a="vcf" ${v.length?'':'disabled'}>Baixar contatos</button><button class="b" data-a="xlsx" ${v.length?'':'disabled'}>Baixar planilha</button></div></div>
-  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.grupo_curso?'<small class="pf">No grupo do curso</small>':''}${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${S.sit==='nao'&&p.chamado_manada_em?`<small class="pf">Chamado para a Manada em ${quando(p.chamado_manada_em)}</small>`:''}${S.serv==='curso'&&p.chamado_curso_em?`<small class="pf">Chamado para o curso em ${quando(p.chamado_curso_em)}</small>`:''}${S.serv==='insc'&&p.convidado?`<small class="pf">Convidado em ${quando(p.convite_em)}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
+  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.grupo_curso?'<small class="pf">No grupo do curso</small>':''}${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${S.sit==='nao'&&p.chamado_manada_em?`<small class="pf">Mensagem enviada em ${quando(p.chamado_manada_em)}</small>`:''}${S.serv==='curso'&&p.chamado_curso_em?`<small class="pf">Chamado para o curso em ${quando(p.chamado_curso_em)}</small>`:''}${S.serv==='insc'&&p.convidado?`<small class="pf">Convidado em ${quando(p.convite_em)}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${sitDe(p)[1]}">${sitDe(p)[0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
 }
 const redesenhaLista=()=>{$('#corpo').innerHTML=corpo(visiveis())};
 
@@ -331,7 +335,7 @@ function fichaProf(p){
 function ficha(p){
   const v=p||{ddi:'55',cidade:'Boa Vista',estado:'Roraima'};
   S.ed=p?p.id:null;
-  janela(p?esc(p.nome):'Nova ficha',`${p?`<p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span>${p.inscrito?'<span class="et ok">Pré-inscrito para servir no próximo TOP</span>':p.convidado?`<span class="et">Convidado em ${quando(p.convite_em)}</span>`:''}${idade(p)!==null?`<span class="et">${idade(p)} anos</span>`:''}</p>${p.tel?`<p style="margin-bottom:16px"><a class="b" target="_blank" rel="noopener" href="${wa(p)}">Abrir conversa no WhatsApp</a></p>`:''}`:''}
+  janela(p?esc(p.nome):'Nova ficha',`${p?`<p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><span class="et ${sitDe(p)[1]}">${sitDe(p)[0]}</span>${p.inscrito?'<span class="et ok">Pré-inscrito para servir no próximo TOP</span>':p.convidado?`<span class="et">Convidado em ${quando(p.convite_em)}</span>`:''}${idade(p)!==null?`<span class="et">${idade(p)} anos</span>`:''}</p>${p.tel?`<p style="margin-bottom:16px"><a class="b" target="_blank" rel="noopener" href="${wa(p)}">Abrir conversa no WhatsApp</a></p>`:''}`:''}
   ${p&&p.insc_numero?`<p class="av">Na pré-inscrição ele escreveu o número ${esc(p.insc_numero)}, diferente do número desta ficha. O sistema juntou pelo nome e pelo telefone ou nascimento. Confira qual é o certo.</p>`:''}
   ${p&&faltaOk(p)?`<p style="margin-bottom:16px"><button class="b okg" style="margin:0" data-ok="${p.id}">✓ No grupo</button></p>`:p&&p.sit==='sim'?`<p style="margin-bottom:16px"><button class="b" data-sai="${p.id}">Não está mais no grupo</button></p>`:''}
   ${p?fichaServ(p)+fichaProf(p):''}
@@ -341,6 +345,7 @@ function ficha(p){
   <form id="fc" class="grade">${CAMPOS.map(([k,t,c,m])=>`<label class="l ${c||''}">${t}<input class="input" name="${k}" ${k==='nascimento'?'type="date"':k==='email'||k==='contato_email'?'type="email"':''} ${NUMERO.includes(k)||k==='contato_tel'?'inputmode="numeric"':''} maxlength="${m||120}" autocomplete="off" value="${esc(v[k]||'')}" ${k==='nome'||k==='numero'?'required':''}></label>`).join('')}
   <label class="l in">Situação no grupo da Manada<select class="input" name="no_grupo"><option value="">Ainda não conferido</option><option value="sim" ${v.no_grupo===true?'selected':''}>Está no grupo</option><option value="nao" ${v.no_grupo===false?'selected':''}>Não está no grupo</option></select></label>
   <label class="ck in"><input type="checkbox" name="fora_manada" ${v.fora_manada?'checked':''}><span>Deixar fora da conferência do grupo</span></label>
+  <label class="ck in"><input type="checkbox" name="tel_esposa" ${v.tel_esposa?'checked':''}><span>Sem número próprio, usa o da esposa. Não entra nos grupos nem nos convites para eles.</span></label>
   <label class="ck in"><input type="checkbox" name="grupo_curso" ${v.grupo_curso?'checked':''}><span>Já está no grupo do curso no WhatsApp. Fica fora dos envios por enquanto.</span></label>
   <label class="ck in"><input type="checkbox" name="nao_enviar" ${v.nao_enviar?'checked':''}><span>Pediu para não receber mensagens</span></label>
   <label class="l in">Observações<textarea class="input" name="observacoes" maxlength="1000" style="min-height:84px">${esc(v.observacoes||'')}</textarea></label></form>
@@ -350,7 +355,7 @@ async function salvaFicha(bt){
   const f=$('#fc'); if(!f.reportValidity()) return; const d={}, p=S.l.find(x=>x.id===S.ed)||{};
   CAMPOS.forEach(([k])=>{const x=f.elements[k].value.trim();d[k]=NUMERO.includes(k)?dig(x):x});
   if(!d.ddi)d.ddi='55'; if(d.ddi==='55'&&/^55\d{10,11}$/.test(d.telefone))d.telefone=d.telefone.slice(2);
-  d.observacoes=f.elements.observacoes.value; ['area_indicada','igreja_grupo','curso'].forEach(k=>{if(f.elements[k])d[k]=f.elements[k].value}); ['fora_manada','grupo_curso','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
+  d.observacoes=f.elements.observacoes.value; ['area_indicada','igreja_grupo','curso'].forEach(k=>{if(f.elements[k])d[k]=f.elements[k].value}); ['fora_manada','tel_esposa','grupo_curso','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
   const g={sim:true,nao:false}[f.elements.no_grupo.value]; d.no_grupo=g===undefined?null:g;
   bt.disabled=true; const ok=await grava('legendario_salvar',{p_id:S.ed,p:d},'Ficha salva.'); bt.disabled=false; if(ok)dg.close();
 }
@@ -371,7 +376,7 @@ function compara(){
   const nomes=[...new Set(resto.split(/[\n,;\t]+/).map(x=>x.replace(/[~\u2068\u2069\u202a-\u202e]/g,'').trim()).filter(x=>/\p{L}{2}/u.test(x)&&!PULA.test(norm(x))))];
   if(!nums.size&&!nomes.length) return avisa('Não achei nenhum número nem nome nesse texto.');
   /* Fora da comparação: quem foi marcado assim e quem tem telefone repetido ou errado. Esses só entram pelo nome. */
-  const vale=S.l.filter(p=>!p.fora_manada), certo=vale.filter(p=>p.tel&&!p.rep), sim=certo.filter(p=>nums.has(chaveDe(p))), ja=new Set(sim.map(p=>p.id));
+  const vale=S.l.filter(p=>!p.fora_manada&&!p.tel_esposa), certo=vale.filter(p=>p.tel&&!p.rep), sim=certo.filter(p=>nums.has(chaveDe(p))), ja=new Set(sim.map(p=>p.id));
   const usados=new Set(S.l.filter(p=>p.telefone).map(chaveDe)), porNome=[], soltos=[];
   nomes.forEach(n=>{
     const ps=norm(n).split(' ').filter(x=>x.length>1&&!/^(lgnd|leg|legendario|top|de|da|do|dos|das|e|irmao|pr|pastor)$/.test(x)&&!/^\d+$/.test(x));
@@ -414,7 +419,7 @@ function telaMensagem(){
 }
 function telaAviso(id){
   const a=S.avisos.find(x=>x.id===id); if(!a) return dg.close(); S.av=id;
-  const s=new Set(a.enviados), d=destinos(a), falta=d.filter(p=>!s.has(p.id)), foi=d.filter(p=>s.has(p.id)), li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${esc(telTxt(p))}</small></span>${ok?`<button class="b" data-volta="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-envia="${p.id}" href="${esc(linkAv(a,p))}">Enviar</a>`}</div>`;
+  const s=new Set(a.enviados), d=destinos(a), falta=d.filter(p=>!s.has(p.id)), foi=d.filter(p=>s.has(p.id)), li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${esc(telTxt(p))}${daEsposa(p)}</small></span>${ok?`<button class="b" data-volta="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-envia="${p.id}" href="${esc(linkAv(a,p))}">Enviar</a>`}</div>`;
   const y=dg.open?dg.scrollTop:0;
   janela(esc(a.titulo),`<p><b>${foi.length}</b> de <b>${d.length}</b> enviadas. Ao tocar em Enviar, o WhatsApp abre com o texto pronto e o nome sai da lista. Dá para parar e continuar depois.</p><details style="margin:12px 0"><summary style="cursor:pointer;min-height:36px">Ver o texto</summary><p class="previa">${esc(a.texto)}</p></details>
   ${falta.length?`<div class="res">${falta.slice(0,40).map(p=>li(p)).join('')}</div>${falta.length>40?`<p class="dica">E mais ${falta.length-40} depois destes.</p>`:''}`:'<p class="av ok">Todas foram enviadas.</p>'}
@@ -453,7 +458,7 @@ async function telaConvite(b,k){
 function mostraConvite(){
   const c=CV[S.cv], cs=!!c.guarda, trava=cs&&!S.links[S.cv], l=S.l.filter(c.lista||(p=>doTop(p)&&c.l(p))), r=separa(l), falta=r.vai.filter(p=>!c.foi(p)), foi=l.filter(c.foi), aberta=dg.open&&$('#c-txt'), t=aberta?aberta.value:leCv(S.cv), y=aberta?dg.scrollTop:0;
   const fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:'',r.curso?`${r.curso} que já ${r.curso===1?'está':'estão'} no grupo do curso`:''].filter(Boolean);
-  const li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${ok?`Convidado em ${quando(p[c.em])}${p[c.por]?', '+esc(p[c.por]):''}`:esc(telTxt(p))}</small></span>${ok?`<button class="b" data-descv="${p.id}">Desmarcar</button>`:trava?'':`<a class="b pri" target="_blank" rel="noopener" data-cv="${p.id}" href="${esc(linkCv(p,t))}">Enviar</a>`}</div>`;
+  const li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${ok?`Convidado em ${quando(p[c.em])}${p[c.por]?', '+esc(p[c.por]):''}`:esc(telTxt(p))+daEsposa(p)}</small></span>${ok?`<button class="b" data-descv="${p.id}">Desmarcar</button>`:trava?'':`<a class="b pri" target="_blank" rel="noopener" data-cv="${p.id}" href="${esc(linkCv(p,t))}">Enviar</a>`}</div>`;
   janela(c.t,`<p><b>${falta.length}</b> ainda sem convite e <b>${foi.length}</b> já ${foi.length===1?'convidado':'convidados'}. ${cs?c.diz:'Quem se inscreve sai desta lista sozinho.'}${!cs&&S.ev.prazo?` As inscrições fecham em ${new Date(S.ev.prazo).toLocaleDateString('pt-BR',{timeZone:'America/Boa_Vista'})}.`:''}${fora.length?` Ficam de fora do particular: ${fora.join(', ')}.`:''}</p>
   ${cs?`${trava?'<p class="av">Falta o link do grupo. Cole aqui e salve para liberar o envio.</p>':''}<label class="l" style="margin-top:14px">Link de convite do grupo ${c.grupo}<input class="input" id="lk" type="url" maxlength="200" autocomplete="off" placeholder="https://chat.whatsapp.com/…" value="${esc(S.links[S.cv])}"></label><button class="b" style="margin-top:10px" data-a="guardalink">Salvar link</button>`:''}
   <label class="l" style="margin-top:16px">Texto do convite<textarea class="input" id="c-txt" maxlength="2000" style="min-height:250px">${esc(t)}</textarea></label><p class="dica">Onde está {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. ${cs?'Onde está {link}, entra o link do grupo. ':''}Se quiser o primeiro nome de cada um, escreva {nome}.</p>
@@ -484,7 +489,7 @@ const pegaXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=d
 async function xlsx(){
   const l=visiveis(); try{ await pegaXlsx(); }catch(x){ return avisa('Não consegui gerar a planilha. Confira a internet.'); }
   const cab=['Número','Nome','TOP','WhatsApp','Situação no grupo','Nascimento','E-mail','Cidade','Estado','Igreja','Profissão','Instagram','Etiqueta','Esposa ou contato','Telefone do contato','E-mail do contato','Serviço nos nossos TOPs','Área sugerida','Habilidades','Detalhe do serviço','Sede','Observações','Igreja no censo','Pastor','Curso para servir','Pré-inscrição','Convidado em'];
-  const ws=XLSX.utils.aoa_to_sheet([cab,...l.map(p=>[p.numero,p.nome,p.top||'',p.telefone?'+'+p.ddi+' '+p.telefone:'',SIT[p.sit][0],br(p.nascimento),p.email||'',p.cidade||'',p.estado||'',p.igreja||'',p.profissao||'',p.instagram||'',p.marca||'',p.contato_nome||'',p.contato_tel||'',p.contato_email||'',resumoServ(p),p.area||'',p.habilidades||'',p.servicos.map(s=>`TOP ${s.top}: ${s.area}${s.presente?'':' (não compareceu)'}`).join('; '),p.sede||'',p.observacoes||'',p.ig,p.insc_pastor||'',CURSO[p.cur][0],p.inscrito?'Inscrito':'Não inscrito',p.convidado?quando(p.convite_em):''])]);
+  const ws=XLSX.utils.aoa_to_sheet([cab,...l.map(p=>[p.numero,p.nome,p.top||'',p.telefone?'+'+p.ddi+' '+p.telefone:'',sitDe(p)[0],br(p.nascimento),p.email||'',p.cidade||'',p.estado||'',p.igreja||'',p.profissao||'',p.instagram||'',p.marca||'',p.contato_nome||'',p.contato_tel||'',p.contato_email||'',resumoServ(p),p.area||'',p.habilidades||'',p.servicos.map(s=>`TOP ${s.top}: ${s.area}${s.presente?'':' (não compareceu)'}`).join('; '),p.sede||'',p.observacoes||'',p.ig,p.insc_pastor||'',CURSO[p.cur][0],p.inscrito?'Inscrito':'Não inscrito',p.convidado?quando(p.convite_em):''])]);
   ws['!cols']=[10,34,8,20,22,12,30,16,14,28,18,20,20,28,18,28,40,18,34,40,24,40,26,26,34,16,14].map(w=>({wch:w})); ws['!autofilter']={ref:ws['!ref']};
   cab.forEach((_,i)=>{ws[XLSX.utils.encode_cell({r:0,c:i})].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'D93F00'}}}});
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Legendários'); XLSX.writeFile(wb,'legendarios-vale-da-cura.xlsx');
