@@ -11,7 +11,7 @@ create table if not exists public.esposas_areas (
 );
 -- As áreas do formulário de voluntárias do TOP 1908. A coordenação muda pelo painel.
 insert into public.esposas_areas (nome, descr) select x.n, x.d from (values
-  ('Vendas', 'Loja oficial, de quarta a domingo'), ('Recepção', 'Acolhimento e credenciamento'), ('Intercessão', 'Oração antes e durante o TOP e live de 21 dias'), ('Mídia', 'Comunicação, redes sociais, lives, fotos e vídeos'),
+  ('Loja', 'Loja oficial, de quarta a domingo'), ('Recepção', 'Acolhimento e credenciamento'), ('Intercessão', 'Oração antes e durante o TOP e live de 21 dias'), ('Mídia', 'Comunicação, redes sociais, lives, fotos e vídeos'),
   ('Logística', 'Organização, montagem e desmontagem'), ('Relações Públicas', 'Acolhimento das esposas, cronograma, brindes e entrevistas'), ('Cantina', 'Vendas na quinta e no domingo'), ('Ornamentação', 'Decoração e ambientação')
 ) x(n, d) where not exists (select 1 from public.esposas_areas);
 

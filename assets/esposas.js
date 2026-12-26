@@ -188,8 +188,9 @@
   }
 
   /* ---------- Painel da coordenação ---------- */
-  let P = null, fotos = {}, F = { sit: "", q: "", area: "", exp: "" }, relogio = null, apagar = null;
-  const SIT = { "": ["pré-inscritas", () => true], falta: ["faltam no grupo", (e) => !e.no_grupo], grupo: ["já no grupo", (e) => e.no_grupo], aguarda: ["aguardando seleção", (e) => !e.area_selecionada], sel: ["selecionadas", (e) => !!e.area_selecionada] };
+  /* Mesmo modelo do painel de seleção dos legendários: resumo, quadro por área e lista com 1ª e 2ª opção. */
+  let P = null, fotos = {}, F = { v: "todas", q: "", area: "", x: "" }, relogio = null, apagar = null;
+  const FX = { "": ["Todas as situações", () => true], n: ["Nunca serviu", (e) => !soma(e.historico)], s: ["Já serviu", (e) => soma(e.historico) > 0], f: ["Falta no grupo", (e) => !e.no_grupo], g: ["Já no grupo", (e) => e.no_grupo], m: ["Conferir o marido", (e) => e.marido !== "confere"] };
   const areaDe = (i) => (P.areas.find((a) => a.id === i) || {}).nome || (i === "outra" ? "Outra" : "Área antiga");
   const MARIDO = { confere: ["Marido confere", "ok"], diferente: ["Conferir número do marido", "warn"], sem_ficha: ["Marido fora do banco", "warn"] };
   const serviu = (e) => { const n = soma(e.historico); return n ? `Já serviu ${n} ${n === 1 ? "vez" : "vezes"}` : "Nunca serviu"; };
@@ -219,24 +220,63 @@
     catch (e) { if (location.hash !== "#painel") return; if (e.code === "42501") return telaEntrar(); app.innerHTML = `<div class="wrap"><p>${esc(erroTxt(e))}</p><p style="margin-top:16px"><button class="b pri" id="denovo">Tentar de novo</button></p></div>`; $("#denovo").onclick = telaPainel; return; }
     if (location.hash !== "#painel") return;
     $("#canto").innerHTML = '<button class="b" data-a="sair">Sair</button>';
-    app.innerHTML = `<div class="wrap"><div class="topo"><div><h1>Esposas de Legendário</h1><p class="dica" id="oi" style="margin-top:8px"></p></div><div class="acoes" id="acoes"></div></div><div class="nums" id="nums"></div>
-      <div class="filtros"><input class="input" id="q" type="search" placeholder="Buscar por nome, marido, número ou igreja" aria-label="Buscar"><select class="input" id="f-area" aria-label="Área"></select><select class="input" id="f-exp" aria-label="Experiência"><option value="">Toda experiência</option><option value="n">Nunca serviu</option><option value="s">Já serviu</option></select></div><div class="lista" id="lista"></div></div>`;
-    F = { sit: "", q: "", area: P.minha_area || "", exp: "" }; // quem coordena uma área já começa nela
-    $("#q").oninput = (e) => { F.q = e.target.value; desenha(); }; $("#f-area").onchange = (e) => { F.area = e.target.value; desenha(); }; $("#f-exp").onchange = (e) => { F.exp = e.target.value; desenha(); };
-    desenha(); relogio = setInterval(() => { if (!document.hidden && !dg.open) atualiza(); }, 20000);
+    app.innerHTML = `<div class="wrap"><div class="topo"><div><h1>Painel de seleção</h1><p class="dica" id="oi" style="margin-top:8px"></p></div><div class="acoes" id="acoes"></div></div><div class="kpis" id="kpis"></div>
+      <div class="sec"><h2>Equipes por área</h2><small>Número grande = selecionadas. Toque na área para ver quem se inscreveu nela.</small></div><div class="quadro-areas" id="quadro"></div>
+      ${P.minha_area ? "" : '<div class="antigo"><p><b>Pré-cadastro das planilhas antigas.</b> São esposas que ainda não fizeram a pré-inscrição e não entram nos números acima.</p><button class="b" data-a="previa">Abrir pré-cadastro</button></div>'}
+      <div class="barraf" id="barraf"><input class="input" id="q" type="search" placeholder="Buscar por nome, marido, número, igreja ou WhatsApp" aria-label="Buscar"><div class="seg" id="seg"></div><button class="chip" id="chip" data-area="" hidden></button><select class="input" id="f-x" aria-label="Situação">${Object.keys(FX).map((k) => `<option value="${k}">${FX[k][0]}</option>`).join("")}</select>
+        <div class="baixa"><button class="b" id="bt-baixa" data-a="menu" aria-expanded="false" aria-controls="menu"></button><div class="menu" id="menu" hidden></div></div></div>
+      <div class="equipe-topo" id="eq-topo" hidden></div><div class="tabela"><table><thead id="cab"></thead><tbody id="lista"></tbody></table></div></div>`;
+    F = { v: "todas", q: "", area: P.minha_area || "", x: "" }; // quem coordena uma área já começa nela
+    $("#q").oninput = (e) => { F.q = e.target.value; desenha(); }; $("#f-x").onchange = (e) => { F.x = e.target.value; desenha(); };
+    desenha(); relogio = setInterval(() => { if (!document.hidden && !dg.open) atualiza(true); }, 20000);
   }
-  async function atualiza() { try { await busca(); if ($("#lista")) desenha(); } catch (e) { if (e.code === "42501") { if (dg.open) dg.close(); telaEntrar(erroTxt(e)); } } }
+  async function atualiza(sozinha) {
+    const antes = P.lista.map((e) => e.id);
+    try {
+      await busca(); if (!$("#lista")) return; desenha();
+      const n = P.lista.filter((e) => !antes.includes(e.id)); if (sozinha && n.length) avisa(n.length === 1 ? `Nova pré-inscrição: ${n[0].nome}` : `${n.length} novas pré-inscrições`);
+    } catch (e) { if (e.code === "42501") { if (dg.open) dg.close(); telaEntrar(erroTxt(e)); } }
+  }
+  const DES = { loja: '<path d="M4 9.5 5.5 4h13L20 9.5M5 12v8h14v-8M9.5 20v-5h5v5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/>', recepcao: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>', intercessao: '<path d="M12 4v16M7 9h10"/>', midia: '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.6"/><path d="m8 7 1.5-3h5L16 7"/>', logistica: '<path d="M3 6h11v11H3zM14 10h4l3 3.5V17h-7"/><circle cx="7.5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', "relacoes publicas": '<path d="M4 5h16v11H11l-4.5 4v-4H4z"/><path d="M8 9h8M8 12.3h5"/>', cantina: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>', ornamentacao: '<circle cx="12" cy="9" r="2.3"/><path d="M12 6.7c-3-5 3-5 0 0Zm2.3 2.3c5-3 5 3 0 0Zm-4.6 0c-5-3-5 3 0 0ZM12 11.3c3 5-3 5 0 0ZM12 14v7"/>' };
+  const desenhoArea = (n) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DES[norm(n)] || '<circle cx="12" cy="12" r="7"/>'}</svg>`;
+  const areasVivas = () => P.areas.filter((a) => a.ativa || P.lista.some((e) => [e.area_1, e.area_2, e.area_selecionada].includes(a.id)));
+  /* Lugar na lista de uma área: já na equipe, 1ª opção, 2ª opção ou ninguém ainda chamou. */
+  const lugar = (e, a) => (e.area_selecionada === a ? 0 : e.area_1 === a ? 1 : e.area_2 === a ? 2 : e.area_selecionada ? 4 : 3);
+  const na = (e) => !F.area || lugar(e, F.area) < 3;
+  const naAba = { todas: () => true, aguarda: (e) => !e.area_selecionada, sel: (e) => (F.area ? e.area_selecionada === F.area : !!e.area_selecionada) };
+  /* Área do botão Selecionar: a que está aberta. Quem coordena uma área só mexe na própria. */
+  const alvo = () => (P.minha_area ? (!F.area || F.area === P.minha_area ? P.minha_area : "") : F.area);
+  const botaoSel = (e, t) => (e.area_selecionada === t ? `<button class="qb feito-q" data-a="solta" data-id="${e.id}" title="Toque para tirar da equipe">✓ Selecionada</button>`
+    : e.area_selecionada ? (P.minha_area ? "" : `<button class="qb outra-q" data-a="escolhe" data-id="${e.id}" title="Toque para trazer para ${esc(areaDe(t))}">Trazer para cá</button>`) : `<button class="qb" data-a="escolhe" data-id="${e.id}">Selecionar</button>`);
+  const botaoGrupo = (e) => `<button class="qb grupo-q ${e.no_grupo ? "sim" : ""}" data-grupo="${e.id}" aria-pressed="${e.no_grupo}">${e.no_grupo ? "✓ No grupo" : "Marcar no grupo"}</button>`;
+  const opcao = (a, n) => (a ? `<span class="tag ${F.area === a ? "hl" : ""}"><i class="r${n}">${n}ª</i>${esc(areaDe(a))}</span>` : "");
   function desenha() {
-    $("#oi").textContent = `${P.quem.split(" ")[0]}, ${P.minha_area ? `esta é a área de ${areaDe(P.minha_area)}. Para ver todas as esposas, troque o filtro de área.` : "aqui está quem quer servir. A lista se atualiza sozinha."}`;
-    $("#acoes").innerHTML = `<button class="b pri" data-a="link">Copiar link de inscrição</button><button class="b" data-a="planilha">Baixar planilha</button>${P.minha_area ? "" : '<button class="b" data-a="previa">Pré-cadastro</button><button class="b" data-a="areas">Áreas</button>'}${P.geral ? '<button class="b" data-a="equipe">Quem coordena</button>' : ""}${P.minha_area ? "" : `<button class="b ${P.abertas ? "" : "mau"}" data-a="abertas">${P.abertas ? "Fechar inscrições" : "Reabrir inscrições"}</button>`}`;
-    const naArea = (e) => !F.area || (e.area_selecionada ? e.area_selecionada === F.area : [e.area_1, e.area_2].includes(F.area));
-    $("#nums").innerHTML = Object.keys(SIT).map((k) => `<button class="num ${F.sit === k ? "on" : ""}" data-sit="${k}" aria-pressed="${F.sit === k}"><b>${P.lista.filter((e) => naArea(e) && SIT[k][1](e)).length}</b>${SIT[k][0]}</button>`).join("");
-    $("#f-area").innerHTML = '<option value="">Todas as áreas</option>' + P.areas.filter((a) => a.ativa || P.lista.some((e) => [e.area_1, e.area_2, e.area_selecionada].includes(a.id))).map((a) => `<option value="${a.id}" ${F.area === a.id ? "selected" : ""}>${esc(a.nome)}</option>`).join("");
-    const q = norm(F.q).trim(), l = P.lista.filter((e) => SIT[F.sit][1](e) && naArea(e) && (!F.exp || (F.exp === "s") === soma(e.historico) > 0) && (!q || norm([e.nome, e.marido_nome, e.marido_numero, e.igreja, e.pastor, e.whatsapp].join(" ")).includes(q)));
-    $("#lista").innerHTML = l.map((e) => `<article class="pes"><button class="ver" data-ver="${e.id}">${fotoDe(e)}<span><b>${esc(e.nome)}</b><small>Esposa de ${esc(e.marido_nome)}, nº ${esc(e.marido_numero)}</small><small>${serviu(e)}</small>
-      <span class="ets">${e.area_selecionada ? `<span class="et ok">Selecionada: ${esc(areaDe(e.area_selecionada))}</span>` : `<span class="et">1ª ${esc(areaDe(e.area_1))}</span>${e.area_2 ? `<span class="et">2ª ${esc(areaDe(e.area_2))}</span>` : ""}`}${e.marido !== "confere" ? `<span class="et warn">${MARIDO[e.marido][0]}</span>` : ""}</span></span></button>
-      <div class="acoes">${P.minha_area && !e.area_selecionada ? `<button class="b pri" data-a="escolhe" data-id="${e.id}">Selecionar</button>` : ""}<button class="b ${e.no_grupo ? "sim" : ""}" data-grupo="${e.id}" aria-pressed="${e.no_grupo}">${e.no_grupo ? "✓ No grupo" : "Marcar no grupo"}</button><a class="b" href="https://wa.me/55${esc(e.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></div></article>`).join("") ||
-      `<p class="vazio">${P.lista.length ? "Ninguém com esses filtros." : "Ainda não há pré-inscrições. Copie o link e mande no grupo das esposas."}</p>`;
+    const todas = P.lista, sel = todas.filter((e) => e.area_selecionada).length, gr = todas.filter((e) => e.no_grupo).length, conta = (f) => todas.filter(f).length;
+    if (F.area && !areasVivas().some((a) => a.id === F.area)) F.area = "";
+    $("#oi").textContent = `${P.quem.split(" ")[0]}, ${P.minha_area ? `você coordena ${areaDe(P.minha_area)}. Toque em outra área para ver quem se inscreveu nela.` : "aqui está quem quer servir. A lista se atualiza sozinha."}`;
+    $("#acoes").innerHTML = `<button class="b pri" data-a="link">Copiar link de inscrição</button>${P.minha_area ? "" : '<button class="b" data-a="areas">Áreas</button>'}${P.geral ? '<button class="b" data-a="equipe">Quem coordena</button>' : ""}${P.minha_area ? "" : `<button class="b ${P.abertas ? "" : "mau"}" data-a="abertas">${P.abertas ? "Fechar inscrições" : "Reabrir inscrições"}</button>`}`;
+    $("#kpis").innerHTML = [["Pré-inscritas", todas.length, todas.length ? `${conta((e) => !soma(e.historico))} servindo pela 1ª vez` : "nenhuma ainda"], ["Selecionadas", sel, todas.length ? `${Math.round((sel / todas.length) * 100)}% da lista` : "nenhuma ainda", "forte"], ["Aguardando seleção", todas.length - sel, "ainda sem área definida"], ["No grupo das esposas", gr, `faltam ${todas.length - gr}`]].map((k) => `<div class="kpi ${k[3] || ""}"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join("");
+    const vivas = areasVivas(), nSel = (a) => conta((e) => e.area_selecionada === a), maior = Math.max(1, ...vivas.map((a) => nSel(a.id)));
+    $("#quadro").innerHTML = vivas.map((a) => `<button class="abox ${F.area === a.id ? "on" : ""}" data-area="${a.id}" aria-pressed="${F.area === a.id}">${desenhoArea(a.nome)}<span class="nm">${esc(a.nome)}</span><span class="n">${nSel(a.id)}</span><span class="sub"><span>1ª opção <b>${conta((e) => e.area_1 === a.id)}</b></span><span>2ª opção <b>${conta((e) => e.area_2 === a.id)}</b></span></span><span class="bar"><i style="width:${(nSel(a.id) / maior) * 100}%"></i></span></button>`).join("");
+    const nome = F.area ? areaDe(F.area) : "", t = alvo(), time = !!F.area && F.v === "sel";
+    $("#seg").innerHTML = [["todas", F.area ? "Inscritas" : "Todas"], ["aguarda", "Aguardando"], ["sel", F.area ? "Equipe" : "Selecionadas"]].map(([k, n]) => `<button data-v="${k}" class="${F.v === k ? "on" : ""}" aria-pressed="${F.v === k}">${n}<span class="n">${conta((e) => na(e) && naAba[k](e))}</span></button>`).join("");
+    $("#chip").hidden = !F.area; $("#chip").innerHTML = `Área: ${esc(nome)} <span aria-hidden="true">✕</span>`; $("#chip").setAttribute("aria-label", `Área: ${nome}. Tocar para ver todas`);
+    $("#bt-baixa").textContent = F.area ? `Baixar equipe de ${nome} ▾` : "Baixar planilha ▾";
+    $("#menu").innerHTML = `<div class="mh">Equipe selecionada de uma área</div>${vivas.map((a) => `<button data-a="planilha" data-id="${a.id}" class="ea" ${nSel(a.id) ? "" : "disabled"}>${esc(a.nome)}<b>${nSel(a.id)}</b></button>`).join("")}<div class="mh">Outras planilhas</div><button data-a="planilha" data-id="aguarda">Aguardando seleção<small>Quem ainda não está em nenhuma equipe</small></button><button data-a="planilha" data-id="completa">Planilha completa<small>Todas, aguardando e uma aba por área</small></button>${P.minha_area ? "" : '<button data-a="planilha" data-id="previa">Pré-cadastro<small>Planilhas antigas, separado das pré-inscrições</small></button>'}`;
+    $("#eq-topo").hidden = !time;
+    if (time) { const eq = todas.filter((e) => e.area_selecionada === F.area), g = eq.filter((e) => e.no_grupo).length; $("#eq-topo").innerHTML = `<div><small>Equipe selecionada</small><strong>${esc(nome)}</strong></div><p><span><b>${eq.length}</b> ${eq.length === 1 ? "selecionada" : "selecionadas"}</span><span><b>${g}</b> no grupo</span><span><b>${eq.length - g}</b> fora do grupo</span></p>`; }
+    $("#cab").innerHTML = `<tr><th>Esposa</th><th class="some-p">WhatsApp</th>${time ? '<th class="some-m">Igreja e pastor</th>' : '<th class="some-m">1ª opção</th><th class="some-m">2ª opção</th>'}<th class="some-m">Já serviu</th><th class="some-p">No grupo</th>${time ? "" : "<th>Situação</th>"}${t ? `<th>${F.area ? "Seleção" : `Para ${esc(areaDe(t))}`}</th>` : ""}</tr>`;
+    const q = norm(F.q).trim(), qn = dig(F.q), col = 6 + (t ? 1 : 0) + (time ? 0 : 1);
+    const l = todas.filter((e) => (na(e) || (F.v !== "sel" && lugar(e, F.area) === 3)) && naAba[F.v](e) && FX[F.x][1](e) && (!q || norm([e.nome, e.marido_nome, e.marido_numero, e.igreja, e.pastor].join(" ")).includes(q) || (qn.length > 3 && e.whatsapp.includes(qn))));
+    if (F.area) l.sort((a, b) => lugar(a, F.area) - lugar(b, F.area)); if (time) l.sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+    const SEP = [`Já na equipe de ${nome}`, `${nome} como 1ª opção`, `${nome} como 2ª opção`, `Disponíveis de outras áreas: não escolheram ${nome}, mas ninguém selecionou ainda`]; let antes = -1;
+    const nenhuma = F.area && F.v !== "sel" && !F.q && !F.x && l.length && lugar(l[0], F.area) === 3 ? `<tr class="nada"><td colspan="${col}">Ninguém escolheu ${esc(nome)} ainda.</td></tr>` : "";
+    $("#lista").innerHTML = nenhuma + l.map((e) => {
+      const g = F.area && !time ? lugar(e, F.area) : -1, sep = g !== antes ? `<tr class="sep"><td colspan="${col}">${esc(SEP[g])}</td></tr>` : ""; antes = g;
+      return `${sep}<tr data-ficha="${e.id}"><td><div class="p-id">${fotoDe(e)}<div><button class="p-nome" data-ver="${e.id}">${esc(e.nome)}</button><small>Esposa de ${esc(e.marido_nome)}, nº ${esc(e.marido_numero)}</small>${e.marido !== "confere" ? `<span class="et warn">${MARIDO[e.marido][0]}</span>` : ""}${time ? "" : `<span class="so-m">${opcao(e.area_1, 1)}${opcao(e.area_2, 2)}</span>`}<span class="so-p">${botaoGrupo(e)}</span></div></div></td>
+        <td class="some-p"><a class="wa" href="https://wa.me/55${esc(e.whatsapp)}" target="_blank" rel="noopener">${esc(tel(e.whatsapp))}</a></td>${time ? `<td class="some-m">${esc(e.igreja)}<small>${esc(e.pastor)}</small></td>` : `<td class="some-m">${opcao(e.area_1, 1)}</td><td class="some-m">${opcao(e.area_2, 2)}</td>`}
+        <td class="some-m">${soma(e.historico) ? `${soma(e.historico)}x<small>${esc(historico(e))}</small>` : "1ª vez"}</td><td class="some-p">${botaoGrupo(e)}</td>${time ? "" : `<td><span class="sit ${e.area_selecionada ? "sel" : ""}">${e.area_selecionada ? esc(areaDe(e.area_selecionada)) : "Aguardando"}</span></td>`}${t ? `<td>${botaoSel(e, t)}</td>` : ""}</tr>`;
+    }).join("") || `<tr class="nada"><td colspan="${col}">${!todas.length ? "<b>Nenhuma pré-inscrição ainda</b>Assim que uma esposa enviar o formulário, ela aparece aqui. Copie o link e mande no grupo das esposas." : F.q || F.x ? "<b>Ninguém neste filtro</b>Ajuste a busca ou a situação." : time ? `<b>Ninguém na equipe de ${esc(nome)} ainda</b>Abra Inscritas e toque em Selecionar.` : "<b>Ninguém aqui</b>"}</td></tr>`;
   }
   const janela = (t, h) => { document.body.append(recado); dg.innerHTML = `<div class="dt"><h2>${esc(t)}</h2><button class="x" data-a="fecha" aria-label="Fechar">✕</button></div>${h}`; if (!dg.open) dg.showModal(); dg.scrollTop = 0; };
   function ficha(i) {
@@ -259,12 +299,14 @@
   }
   /* Pré-cadastro: quem veio das planilhas e ainda não fez a pré-inscrição. */
   let V = [], fv = "", qv = "", av = "";
+  /* Nas planilhas do TOP 1908 a Loja se chamava Vendas. */
+  const loja = (n) => (n === "Vendas" ? "Loja" : n), previas = async () => (await D.previa()).map((v) => ({ ...v, voluntaria: (v.voluntaria || []).map((t) => ({ ...t, area_1: loja(t.area_1), area_2: loja(t.area_2) })) }));
   const pediu = (v) => (v.voluntaria || []).map((t) => `TOP ${t.top}: queria ${[t.area_1, t.area_2 || t.segunda_texto].filter(Boolean).join(", depois ")}`).join("; ");
   const FV = { "": ["faltam se inscrever", (v) => !v.inscrita], conferir: ["para conferir", (v) => !v.inscrita && !!v.conferir], inscrita: ["já se inscreveram", (v) => v.inscrita] };
   const convite = (v) => `https://wa.me/55${v.whatsapp}?text=${encodeURIComponent(`Olá${v.nome && !v.conferir ? ", " + v.nome.split(" ")[0] : ""}! Aqui é da coordenação das Esposas de Legendário, do Vale da Cura. Faça a sua pré-inscrição para servir: ${location.href.split("#")[0]}`)}`;
   async function telaPrevia() {
-    V = await D.previa(); qv = ""; const nomes = V.reduce((l, v) => l.concat(...(v.voluntaria || []).map((t) => [t.area_1, t.area_2])), []).filter((a, i, l) => a && l.indexOf(a) === i).sort((a, b) => a.localeCompare(b, "pt")); if (!nomes.includes(av)) av = "";
-    janela("Pré-cadastro", `<p class="dica">Quem veio das planilhas. Quando ela faz a pré-inscrição, sai desta lista sozinha.</p><div class="acoes" id="v-nums" style="margin-top:16px"></div><input class="input" id="v-q" type="search" style="margin-top:12px" placeholder="Buscar por nome, marido ou número" aria-label="Buscar no pré-cadastro">${nomes.length ? `<select class="input" id="v-area" style="margin-top:8px" aria-label="Área que pediu"><option value="">Todas, com ou sem área pedida</option>${nomes.map((a) => `<option ${a === av ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>` : ""}<div id="v-lista" style="margin-top:8px"></div>`);
+    V = await previas(); qv = ""; const nomes = V.reduce((l, v) => l.concat(...(v.voluntaria || []).map((t) => [t.area_1, t.area_2])), []).filter((a, i, l) => a && l.indexOf(a) === i).sort((a, b) => a.localeCompare(b, "pt")); if (!nomes.includes(av)) av = "";
+    janela("Pré-cadastro", `<p class="dica">Quem veio das planilhas antigas. A área que aparece aqui é a que ela pediu naquele TOP, não é a pré-inscrição de agora. Quando ela faz a pré-inscrição, sai desta lista sozinha.</p><div class="acoes" id="v-nums" style="margin-top:16px"></div><input class="input" id="v-q" type="search" style="margin-top:12px" placeholder="Buscar por nome, marido ou número" aria-label="Buscar no pré-cadastro">${nomes.length ? `<select class="input" id="v-area" style="margin-top:8px" aria-label="Área que pediu"><option value="">Todas, com ou sem área pedida</option>${nomes.map((a) => `<option ${a === av ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>` : ""}<div id="v-lista" style="margin-top:8px"></div>`);
     if ($("#v-area")) $("#v-area").onchange = (e) => { av = e.target.value; desenhaPrevia(); };
     $("#v-q").oninput = (e) => { qv = e.target.value; desenhaPrevia(); }; desenhaPrevia();
   }
@@ -282,21 +324,26 @@
       <div class="acoes" style="margin-top:14px"><button class="b" data-a="previa">Voltar</button><button class="b mau" data-a="previaapaga" data-id="${v.id}">Tirar da lista</button></div>`);
     $("#v-tel").oninput = (e) => { e.target.value = tel(e.target.value); };
   }
-  async function planilha() {
+  async function planilha(qual) {
     if (window.ESPOSAS_TESTE) return avisa("No teste a planilha não baixa. No site de verdade, sai em Excel.");
     if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "assets/vendor/xlsx-js-style-1.2.0.js"; s.onload = ok; s.onerror = () => no(semRede()); document.head.append(s); });
-    const X = window.XLSX, cab = ["Nome", "WhatsApp", "Marido", "Nº do marido", "Conferência do marido", "Igreja", "Pastor", "WhatsApp do pastor", "Serve na igreja", "1ª opção", "2ª opção", "Vezes que serviu", "Onde já serviu", "Selecionada para", "No grupo", "Observações"];
-    const ws = X.utils.aoa_to_sheet([cab, ...P.lista.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((e) => [e.nome, tel(e.whatsapp), e.marido_nome, e.marido_numero, MARIDO[e.marido][0], e.igreja, e.pastor, tel(e.pastor_whatsapp), e.serve_igreja || "Não", areaDe(e.area_1), e.area_2 ? areaDe(e.area_2) : "", soma(e.historico), historico(e), e.area_selecionada ? areaDe(e.area_selecionada) : "", e.no_grupo ? "Sim" : "Não", e.observacoes || ""])]);
-    ws["!cols"] = [30, 17, 30, 13, 26, 28, 26, 17, 22, 16, 16, 10, 34, 18, 10, 40].map((w) => ({ wch: w })); ws["!autofilter"] = { ref: ws["!ref"] };
-    cab.forEach((_, i) => { ws[X.utils.encode_cell({ r: 0, c: i })].s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "D63384" } } }; });
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Esposas"); 
-    if (!P.minha_area) {
-      const cp = ["Nome", "WhatsApp", "Marido", "Nº do marido", "Situação", "Conferir", "1ª opção pedida", "2ª opção pedida", "Já serviu antes", "TOPs (resposta dela)", "Igreja", "Área na igreja", "Dias", "Horários", "Observação"];
-      const wp = X.utils.aoa_to_sheet([cp, ...(await D.previa()).map((v) => { const t = (v.voluntaria || [])[0] || {}; return [v.nome || "", tel(v.whatsapp), v.marido_nome || "", v.marido_numero || "", v.inscrita ? "Já se inscreveu" : "Falta se inscrever", v.conferir || "", t.area_1 || "", t.area_2 || t.segunda_texto || "", t.top ? (t.ja_serviu ? "Sim" : "Não") : "", t.tops || "", t.igreja || "", t.serve_igreja || "", t.dias || "", t.turnos || "", t.obs || ""]; })]);
-      wp["!cols"] = [30, 17, 30, 13, 20, 36, 18, 18, 14, 22, 26, 26, 30, 18, 40].map((w) => ({ wch: w })); wp["!autofilter"] = { ref: wp["!ref"] };
-      cp.forEach((_, i) => { wp[X.utils.encode_cell({ r: 0, c: i })].s = ws.A1.s; }); X.utils.book_append_sheet(wb, wp, "Pré-cadastro");
-    }
-    X.writeFile(wb, "esposas-vale-da-cura.xlsx");
+    const X = window.XLSX, wb = X.utils.book_new(), usados = [], porNome = (a, b) => a.nome.localeCompare(b.nome, "pt");
+    const aba = (nome, cab, linhas, larg) => {
+      const ws = X.utils.aoa_to_sheet([cab, ...linhas]); ws["!cols"] = larg.map((w) => ({ wch: w })); ws["!autofilter"] = { ref: ws["!ref"] };
+      cab.forEach((_, i) => { ws[X.utils.encode_cell({ r: 0, c: i })].s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "D63384" } } }; });
+      const base = nome.replace(/[\[\]:*?\/\\']/g, " ").slice(0, 27); let n = base, k = 2; while (usados.includes(n.toLowerCase())) n = `${base} ${k++}`; usados.push(n.toLowerCase()); X.utils.book_append_sheet(wb, ws, n);
+    };
+    const inscritas = (nome, l) => aba(nome, ["Nome", "WhatsApp", "Marido", "Nº do marido", "Conferência do marido", "Igreja", "Pastor", "WhatsApp do pastor", "Serve na igreja", "1ª opção", "2ª opção", "Vezes que serviu", "Onde já serviu", "Selecionada para", "No grupo", "Observações"],
+      l.slice().sort(porNome).map((e) => [e.nome, tel(e.whatsapp), e.marido_nome, e.marido_numero, MARIDO[e.marido][0], e.igreja, e.pastor, tel(e.pastor_whatsapp), e.serve_igreja || "Não", areaDe(e.area_1), e.area_2 ? areaDe(e.area_2) : "", soma(e.historico), historico(e), e.area_selecionada ? areaDe(e.area_selecionada) : "", e.no_grupo ? "Sim" : "Não", e.observacoes || ""]), [30, 17, 30, 13, 26, 28, 26, 17, 22, 18, 18, 10, 34, 18, 10, 40]);
+    const espera = P.lista.filter((e) => !e.area_selecionada), da = (a) => P.lista.filter((e) => e.area_selecionada === a); let nome = "esposas-completa";
+    if (qual === "previa") {
+      nome = "esposas-pre-cadastro";
+      aba("Pré-cadastro", ["Nome", "WhatsApp", "Marido", "Nº do marido", "Situação", "Conferir", "1ª opção pedida", "2ª opção pedida", "Já serviu antes", "TOPs (resposta dela)", "Igreja", "Área na igreja", "Dias", "Horários", "Observação"],
+        (await previas()).map((v) => { const t = v.voluntaria[0] || {}; return [v.nome || "", tel(v.whatsapp), v.marido_nome || "", v.marido_numero || "", v.inscrita ? "Já se inscreveu" : "Falta se inscrever", v.conferir || "", t.area_1 || "", t.area_2 || t.segunda_texto || "", t.top ? (t.ja_serviu ? "Sim" : "Não") : "", t.tops || "", t.igreja || "", t.serve_igreja || "", t.dias || "", t.turnos || "", t.obs || ""]; }), [30, 17, 30, 13, 20, 36, 18, 18, 14, 22, 26, 26, 30, 18, 40]);
+    } else if (qual === "aguarda") { nome = "esposas-aguardando"; inscritas("Aguardando", espera); }
+    else if (qual === "completa") { inscritas("Todas", P.lista); inscritas("Aguardando", espera); areasVivas().forEach((a) => { if (da(a.id).length) inscritas(a.nome, da(a.id)); }); }
+    else { nome = "esposas-equipe-" + norm(areaDe(qual)).replace(/[^a-z0-9]+/g, "-"); inscritas(areaDe(qual), da(qual)); }
+    X.writeFile(wb, nome + ".xlsx");
   }
   const ST = { ja_existe: "Já existe.", outra_area: "Ela já está na equipe de outra área.", dados_invalidos: "Confira os dados.", nao_encontrada: "Essa ficha não existe mais." };
   const certo = (r) => { if (r && r.status && r.status !== "ok") { avisa(ST[r.status] || "Não deu certo."); return false; } return true; };
@@ -305,8 +352,10 @@
     if (a === "fecha") return dg.close();
     if (a === "sair") { await D.sai(); return telaEntrar(); }
     if (a === "link") { const u = location.href.split("#")[0]; try { await navigator.clipboard.writeText(u); avisa("Link copiado. Cole no grupo das esposas."); } catch (e) { janela("Link de inscrição", `<p style="overflow-wrap:anywhere">${esc(u)}</p>`); } return; }
-    if (a === "escolhe") { if (certo(await D.marca(i, { area_selecionada: P.minha_area }))) avisa("Está na sua equipe."); return atualiza(); }
-    if (a === "planilha") return planilha();
+    if (a === "escolhe") { const t = alvo(); if (certo(await D.marca(i, { area_selecionada: t }))) avisa(`${P.lista.find((x) => x.id === i).nome.split(" ")[0]} está na equipe de ${areaDe(t)}.`); return atualiza(); }
+    if (a === "solta") { if (certo(await D.marca(i, { area_selecionada: null }))) avisa(`${P.lista.find((x) => x.id === i).nome.split(" ")[0]} voltou para aguardando.`); return atualiza(); }
+    if (a === "menu") return menu($("#menu").hidden);
+    if (a === "planilha") { menu(false); return planilha(i); }
     if (a === "areas") return telaAreas();
     if (a === "previa") return telaPrevia();
     if (a === "previacorrige") return telaCorrige(i);
@@ -319,12 +368,15 @@
     if (a === "tiraarea") { if (P.areas.filter((x) => x.ativa).length < 2) return avisa("Precisa ficar pelo menos uma área."); const x = P.areas.find((y) => y.id === i); if (!certo(await D.area(i, x.nome, x.descr, false))) return; await atualiza(); telaAreas(); return avisa("Área tirada da inscrição."); }
     if (a === "tiraequipe") { await D.equipeTira(i); await telaEquipe(); return avisa("Acesso retirado."); }
   }
+  const menu = (sim) => { const m = $("#menu"); if (!m) return; m.hidden = !sim; $("#bt-baixa").setAttribute("aria-expanded", sim); };
   const protege = async (f, b) => { if (b) b.disabled = true; try { await f(); } catch (e) { console.error(e); if (e.code === "42501") { if (dg.open) dg.close(); telaEntrar(erroTxt(e)); } else avisa(erroTxt(e)); } if (b) b.disabled = false; };
   document.addEventListener("click", (ev) => {
     if (ev.target === dg) return dg.close();
-    const b = ev.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (!ev.target.closest(".baixa")) menu(false);
+    const b = ev.target.closest("button"); if (!b) { const tr = ev.target.closest("tr[data-ficha]"); if (tr && !ev.target.closest("a")) ficha(tr.dataset.ficha); return; } const d = b.dataset;
     if (d.a) return protege(() => acao(b), b);
-    if (d.sit !== undefined) { F.sit = d.sit; return desenha(); }
+    if (d.v) { F.v = d.v; return desenha(); }
+    if (d.area !== undefined && $("#quadro")) { const abre = d.area && F.area !== d.area; F.area = abre ? d.area : ""; F.v = "todas"; desenha(); if (abre) $("#barraf").scrollIntoView({ behavior: calma.matches ? "auto" : "smooth", block: "start" }); return; }
     if (d.fv !== undefined) { fv = d.fv; return desenhaPrevia(); }
     if (d.ver) return ficha(d.ver);
     if (d.grupo) protege(async () => { const e = P.lista.find((x) => x.id === d.grupo); if (certo(await D.marca(e.id, { no_grupo: !e.no_grupo }))) { e.no_grupo = !e.no_grupo; desenha(); avisa(e.no_grupo ? "Marcada no grupo." : "Tirada do grupo."); } }, b);
