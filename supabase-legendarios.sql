@@ -43,6 +43,10 @@ alter table public.legendarios add column if not exists area_indicada text check
 alter table public.legendarios add column if not exists igreja_grupo text check (char_length(igreja_grupo) <= 80);
 -- Curso para servir (Training Day e Global Service). Vazio = o sistema deduz.
 alter table public.legendarios add column if not exists curso text check (curso in ('fez','um','nao'));
+-- Convite para se inscrever: quando, por quem e para qual TOP. No TOP seguinte, o convite antigo deixa de contar.
+alter table public.legendarios add column if not exists convite_em timestamptz;
+alter table public.legendarios add column if not exists convite_por text;
+alter table public.legendarios add column if not exists convite_evento text;
 create table if not exists public.legendarios_servicos (
   legendario_id uuid not null references public.legendarios(id) on delete cascade,
   top text not null check (top ~ '^\d{1,6}$'), area text not null, presente boolean not null,
@@ -72,10 +76,17 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.exige('legendarios');
   return json_build_object(
-    'lista', (select coalesce(json_agg(to_jsonb(l) - 'criado_em' || jsonb_build_object('inscrito', i.numero is not null, 'insc_igreja', i.igreja, 'insc_pastor', i.pastor, 'insc_td', i.train_day, 'insc_gs', i.top_service_global, 'certificados', i.certs, 'servicos',
+    'lista', (with n as materialized (select public.so_digitos(numero_legendario) numero, right(public.so_digitos(whatsapp), 8) tel, split_part(privado.limpa(x.nome), ' ', 1) primeiro,
+        not exists (select 1 from public.legendarios z where z.numero = public.so_digitos(x.numero_legendario)) solto,
+        x.id, x.nome, x.nascimento, x.created_at, x.igreja, x.pastor, x.train_day, x.top_service_global from public.inscricoes x)
+      select coalesce(json_agg(to_jsonb(l) - 'criado_em' || jsonb_build_object('inscrito', i.numero is not null, 'insc_numero', nullif(i.numero, l.numero), 'convidado', l.convite_evento is not distinct from (select evento_nome from public.configuracao limit 1) and l.convite_em is not null, 'insc_igreja', i.igreja, 'insc_pastor', i.pastor, 'insc_td', i.train_day, 'insc_gs', i.top_service_global, 'certificados', i.certs, 'servicos',
         (select coalesce(jsonb_agg(jsonb_build_object('top', s.top, 'area', s.area, 'presente', s.presente, 'outro', s.numero_informado) order by s.top::int), '[]') from public.legendarios_servicos s where s.legendario_id = l.id)) order by lower(l.nome)), '[]')
-      from public.legendarios l left join (select distinct on (1) public.so_digitos(numero_legendario) numero, igreja, pastor, train_day, top_service_global,
-        (select count(*) from public.pessoas x, jsonb_object_keys(x.certificados) where x.inscricao_id = n.id) certs from public.inscricoes n order by 1, created_at desc) i on i.numero = l.numero),
+      -- Vale o número. Se ele foi digitado errado e não é de outra ficha, vale o mesmo telefone ou nascimento com o mesmo nome.
+      from public.legendarios l left join lateral (select n.*, (select count(*) from public.pessoas x, jsonb_object_keys(x.certificados) where x.inscricao_id = n.id) certs from n
+        where n.numero = l.numero or (n.solto and (n.tel = right(l.telefone, 8) or n.nascimento = l.nascimento)
+          and n.primeiro = split_part(privado.limpa(l.nome), ' ', 1) and privado.nomes_iguais(n.nome, l.nome) >= 2)
+        order by n.numero = l.numero desc, n.created_at desc limit 1) i on true),
+    'evento', (select json_build_object('nome', evento_nome, 'data', evento_data, 'prazo', prazo, 'abertas', inscricoes_abertas and (prazo is null or prazo > now())) from public.configuracao limit 1),
     'avisos', (select coalesce(json_agg(json_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'alvo', a.alvo, 'quem', a.quem, 'criado_em', a.criado_em,
       'enviados', (select coalesce(json_agg(e.legendario_id), '[]') from public.legendarios_envios e where e.aviso_id = a.id)) order by a.criado_em desc), '[]')
       from (select * from public.legendarios_avisos order by criado_em desc limit 30) a));
@@ -214,6 +225,15 @@ begin
   update public.legendarios set no_grupo = id = any (p_sim), grupo_em = now() where id = any (p_sim || p_nao);
 end $$;
 
+/* Marca quem já recebeu o convite para se inscrever no TOP aberto. */
+create or replace function public.legendario_convidou(p_id uuid, p_sim boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('legendarios');
+  update public.legendarios set convite_em = case when p_sim then now() end, convite_por = case when p_sim then privado.eu() end,
+    convite_evento = case when p_sim then (select evento_nome from public.configuracao limit 1) end where id = p_id;
+end $$;
+
 create or replace function public.legendarios_aviso(p_titulo text, p_texto text, p_alvo uuid[]) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare i uuid;
@@ -237,7 +257,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['legendarios_lista()','legendario_salvar(uuid,jsonb)','legendario_apaga(uuid)','legendario_servico(uuid,text,text)','legendarios_importa(jsonb)','legendarios_importa_servicos(jsonb)','legendarios_grupo(uuid[],uuid[])','legendarios_aviso(text,text,uuid[])','legendarios_aviso_apaga(uuid)','legendarios_enviou(uuid,uuid,boolean)'] loop
+  foreach f in array array['legendarios_lista()','legendario_salvar(uuid,jsonb)','legendario_apaga(uuid)','legendario_servico(uuid,text,text)','legendarios_importa(jsonb)','legendarios_importa_servicos(jsonb)','legendarios_grupo(uuid[],uuid[])','legendario_convidou(uuid,boolean)','legendarios_aviso(text,text,uuid[])','legendarios_aviso_apaga(uuid)','legendarios_enviou(uuid,uuid,boolean)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
