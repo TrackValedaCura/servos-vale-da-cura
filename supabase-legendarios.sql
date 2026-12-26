@@ -264,6 +264,10 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.exige('legendarios');
   update public.legendarios set chamado_manada_em = case when p_sim then now() end, chamado_manada_por = case when p_sim then privado.eu() end where id = p_id;
+  -- Uma marca só: vale também para a mensagem comum que levou o link da Manada, e o contrário em legendarios_enviou.
+  if p_sim then insert into public.legendarios_envios (aviso_id, legendario_id, quem)
+    select a.id, p_id, privado.eu() from public.legendarios_avisos a, public.legendarios_links k where p_id = any (a.alvo) and position(k.manada in a.texto) > 0 on conflict do nothing;
+  else delete from public.legendarios_envios e using public.legendarios_avisos a, public.legendarios_links k where e.legendario_id = p_id and a.id = e.aviso_id and position(k.manada in a.texto) > 0; end if;
 end $$;
 create or replace function public.legendarios_guarda_link_manada(p_link text) returns json
 language plpgsql security definer set search_path = '' as $$
@@ -304,6 +308,9 @@ begin
   perform privado.exige('legendarios');
   if p_sim then insert into public.legendarios_envios (aviso_id, legendario_id, quem) values (p_aviso, p_id, privado.eu()) on conflict do nothing;
   else delete from public.legendarios_envios where aviso_id = p_aviso and legendario_id = p_id; end if;
+  if exists (select 1 from public.legendarios_avisos a, public.legendarios_links k where a.id = p_aviso and position(k.manada in a.texto) > 0) then
+    update public.legendarios set chamado_manada_em = case when p_sim then now() end, chamado_manada_por = case when p_sim then privado.eu() end where id = p_id;
+  end if;
 end $$;
 
 do $$ declare f text; begin
