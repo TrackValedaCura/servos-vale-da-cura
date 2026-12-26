@@ -6,7 +6,7 @@ const NUCLEO = ["./", "index.html", "inscricao.html", "consulta.html", "painel.h
   "assets/theme.css", "assets/plataforma.js", "assets/ajuda.js", "assets/common.js", "assets/esposas.js", "assets/copia.js", "assets/vendor/supabase-2.120.1.js", "assets/fontes/fontes.css",
   ...["barlow-400", "barlow-500", "barlow-600", "barlow-700", "barlow-condensed-500", "barlow-condensed-600", "barlow-condensed-700", "barlow-condensed-800"].map((n) => `assets/fontes/${n}.woff2`)];
 /* Imagens e o que só serve para gerar arquivos: vem depois, sem atrasar a abertura. */
-const RESTO = ["assets/escudo-vale-da-cura.png", "assets/logo-legendarios.png", "assets/logo-top.png", "assets/hero-bg.jpg", "assets/paisagem.jpg", "assets/capa-top2034.jpg", "assets/legendario.jpg", "assets/participante-top.jpg", "assets/icone-192.png",
+const RESTO = ["assets/escudo-vale-da-cura.png", "assets/logo-legendarios.png", "assets/logo-top.png", "assets/hero-bg.jpg", "assets/paisagem.jpg", "assets/capa-top2034.jpg", "assets/legendario.jpg", "assets/participante-top.jpg", ...[1, 2, 3, 4].map((n) => `assets/casal-${n}.jpg`), "assets/icone-192.png",
   "assets/vendor/xlsx-js-style-1.2.0.js", "assets/jspdf.umd.min.js", "assets/vendor/pdf-lib-1.17.1.js", "assets/relatorio.js", "assets/relatorio-fontes.js",
   "assets/vendor/pdfjs-4.10.38/pdf.min.mjs", "assets/vendor/pdfjs-4.10.38/pdf.worker.min.mjs"];
 const novo = (u) => new Request(u, { cache: "reload" });
