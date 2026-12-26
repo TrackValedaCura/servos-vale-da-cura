@@ -49,7 +49,10 @@
     area: (id, nome, descr, ativa) => rpc("esposas_area", { p_id: id, p_nome: nome, p_descr: descr, p_ativa: ativa }),
     equipe: () => rpc("esposas_equipe_lista"),
     equipePoe: (n, w, d, a) => rpc("esposas_equipe_poe", { p_nome: n, p_whatsapp: w, p_nascimento: d, p_area: a }),
-    equipeTira: (id) => rpc("esposas_equipe_tira", { p_id: id })
+    equipeTira: (id) => rpc("esposas_equipe_tira", { p_id: id }),
+    previa: () => rpc("esposas_previa_lista"),
+    previaCorrige: (id, nome, w) => rpc("esposa_previa_corrige", { p_id: id, p_nome: nome, p_whatsapp: w }),
+    previaApaga: (id) => rpc("esposa_previa_apaga", { p_id: id })
   };
   const D = window.ESPOSAS_TESTE || real; // o teste troca o banco por pessoas inventadas
   const erroTxt = (e) => (e.rede ? e.message : e.code === "42501" ? "A sua entrada venceu. Entre de novo." : "Não deu certo. Tente de novo.");
@@ -203,7 +206,7 @@
   async function atualiza() { try { await busca(); if ($("#lista")) desenha(); } catch (e) { if (e.code === "42501") { if (dg.open) dg.close(); telaEntrar(erroTxt(e)); } } }
   function desenha() {
     $("#oi").textContent = `${P.quem.split(" ")[0]}, ${P.minha_area ? `esta é a área de ${areaDe(P.minha_area)}. Para ver todas as esposas, troque o filtro de área.` : "aqui está quem quer servir. A lista se atualiza sozinha."}`;
-    $("#acoes").innerHTML = `<button class="b pri" data-a="link">Copiar link de inscrição</button><button class="b" data-a="planilha">Baixar planilha</button>${P.minha_area ? "" : '<button class="b" data-a="areas">Áreas</button>'}${P.geral ? '<button class="b" data-a="equipe">Quem coordena</button>' : ""}${P.minha_area ? "" : `<button class="b ${P.abertas ? "" : "mau"}" data-a="abertas">${P.abertas ? "Fechar inscrições" : "Reabrir inscrições"}</button>`}`;
+    $("#acoes").innerHTML = `<button class="b pri" data-a="link">Copiar link de inscrição</button><button class="b" data-a="planilha">Baixar planilha</button>${P.minha_area ? "" : '<button class="b" data-a="previa">Pré-cadastro</button><button class="b" data-a="areas">Áreas</button>'}${P.geral ? '<button class="b" data-a="equipe">Quem coordena</button>' : ""}${P.minha_area ? "" : `<button class="b ${P.abertas ? "" : "mau"}" data-a="abertas">${P.abertas ? "Fechar inscrições" : "Reabrir inscrições"}</button>`}`;
     const naArea = (e) => !F.area || (e.area_selecionada ? e.area_selecionada === F.area : [e.area_1, e.area_2].includes(F.area));
     $("#nums").innerHTML = Object.keys(SIT).map((k) => `<button class="num ${F.sit === k ? "on" : ""}" data-sit="${k}" aria-pressed="${F.sit === k}"><b>${P.lista.filter((e) => naArea(e) && SIT[k][1](e)).length}</b>${SIT[k][0]}</button>`).join("");
     $("#f-area").innerHTML = '<option value="">Todas as áreas</option>' + P.areas.filter((a) => a.ativa || P.lista.some((e) => [e.area_1, e.area_2, e.area_selecionada].includes(a.id))).map((a) => `<option value="${a.id}" ${F.area === a.id ? "selected" : ""}>${esc(a.nome)}</option>`).join("");
@@ -232,6 +235,28 @@
       <form id="f-equipe" class="blc" novalidate><b>Autorizar uma coordenadora</b><input class="input" id="q-nome" maxlength="120" placeholder="Nome completo" aria-label="Nome completo"><input class="input" id="q-tel" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" aria-label="WhatsApp"><input class="input" id="q-nasc" inputmode="numeric" placeholder="Data de nascimento (dia/mês/ano)" aria-label="Data de nascimento"><select class="input" id="q-area" aria-label="Área que coordena"><option value="">Coordena todas as áreas</option>${P.areas.filter((a) => a.ativa).map((a) => `<option value="${a.id}">Coordena ${esc(a.nome)}</option>`).join("")}</select><button class="b pri">Autorizar</button></form>`);
     $("#q-tel").oninput = (e) => { e.target.value = tel(e.target.value); }; $("#q-nasc").oninput = (e) => { e.target.value = data(e.target.value); };
   }
+  /* Pré-cadastro: quem veio das planilhas e ainda não fez a pré-inscrição. */
+  let V = [], fv = "", qv = "";
+  const FV = { "": ["faltam se inscrever", (v) => !v.inscrita], conferir: ["para conferir", (v) => !v.inscrita && !!v.conferir], inscrita: ["já se inscreveram", (v) => v.inscrita] };
+  const convite = (v) => `https://wa.me/55${v.whatsapp}?text=${encodeURIComponent(`Olá${v.nome && !v.conferir ? ", " + v.nome.split(" ")[0] : ""}! Aqui é da coordenação das Esposas de Legendário, do Vale da Cura. Faça a sua pré-inscrição para servir: ${location.href.split("#")[0]}`)}`;
+  async function telaPrevia() {
+    V = await D.previa(); qv = "";
+    janela("Pré-cadastro", `<p class="dica">Quem veio das planilhas. Quando ela faz a pré-inscrição, sai desta lista sozinha.</p><div class="acoes" id="v-nums" style="margin-top:16px"></div><input class="input" id="v-q" type="search" style="margin-top:12px" placeholder="Buscar por nome, marido ou número" aria-label="Buscar no pré-cadastro"><div id="v-lista" style="margin-top:8px"></div>`);
+    $("#v-q").oninput = (e) => { qv = e.target.value; desenhaPrevia(); }; desenhaPrevia();
+  }
+  function desenhaPrevia() {
+    const q = norm(qv).trim(), l = V.filter((v) => FV[fv][1](v) && (!q || norm([v.nome, v.marido_nome, v.marido_numero, v.whatsapp].join(" ")).includes(q)));
+    $("#v-nums").innerHTML = Object.keys(FV).map((k) => `<button class="b ${fv === k ? "pri" : ""}" data-fv="${k}" aria-pressed="${fv === k}">${V.filter(FV[k][1]).length} ${FV[k][0]}</button>`).join("");
+    $("#v-lista").innerHTML = l.map((v) => `<div class="lin" style="flex-wrap:wrap"><span style="flex-basis:220px"><b>${esc(v.nome || "Sem nome")}</b><br><small class="dica">Marido: ${esc(v.marido_nome)}${v.marido_numero ? `, nº ${esc(v.marido_numero)}` : ""}</small>${v.servicos.length ? `<br><small class="dica">Já serviu: ${esc(v.servicos.map((s) => `${s.area}, TOP ${s.top}`).join("; "))}</small>` : ""}${v.conferir && !v.inscrita ? `<br><span class="et warn" style="display:inline-block;margin-top:6px">Conferir: ${esc(v.conferir)}</span>` : ""}</span>
+      ${v.inscrita ? '<span class="et ok" style="flex:none">Inscrita</span>' : `<span class="acoes" style="flex:none"><button class="b" data-a="previacorrige" data-id="${v.id}">Corrigir</button>${v.whatsapp ? `<a class="b" href="${esc(convite(v))}" target="_blank" rel="noopener">Convidar</a>` : ""}</span>`}</div>`).join("") || `<p class="vazio">${V.length ? "Ninguém aqui." : "O pré-cadastro está vazio."}</p>`;
+  }
+  function telaCorrige(i) {
+    const v = V.find((x) => x.id === i); if (!v) return; apagar = null;
+    janela("Corrigir pré-cadastro", `<p class="dica">Marido: ${esc(v.marido_nome)}${v.marido_numero ? `, nº ${esc(v.marido_numero)}` : ""}</p>${v.conferir ? `<p class="av">Conferir: ${esc(v.conferir)}.${v.original ? `<br>Na planilha estava: ${esc(v.original)}` : ""}</p>` : ""}
+      <form id="f-previa" class="blc" data-id="${v.id}" novalidate><b>Nome dela</b><input class="input" id="v-nome" maxlength="120" value="${esc(v.nome || "")}" aria-label="Nome dela"><b>WhatsApp dela</b><input class="input" id="v-tel" type="tel" inputmode="tel" value="${esc(tel(v.whatsapp))}" placeholder="(95) 99999-9999" aria-label="WhatsApp dela"><button class="b pri">Está certo, salvar</button></form>
+      <div class="acoes" style="margin-top:14px"><button class="b" data-a="previa">Voltar</button><button class="b mau" data-a="previaapaga" data-id="${v.id}">Tirar da lista</button></div>`);
+    $("#v-tel").oninput = (e) => { e.target.value = tel(e.target.value); };
+  }
   async function planilha() {
     if (window.ESPOSAS_TESTE) return avisa("No teste a planilha não baixa. No site de verdade, sai em Excel.");
     if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "assets/vendor/xlsx-js-style-1.2.0.js"; s.onload = ok; s.onerror = () => no(semRede()); document.head.append(s); });
@@ -251,6 +276,9 @@
     if (a === "escolhe") { if (certo(await D.marca(i, { area_selecionada: P.minha_area }))) avisa("Está na sua equipe."); return atualiza(); }
     if (a === "planilha") return planilha();
     if (a === "areas") return telaAreas();
+    if (a === "previa") return telaPrevia();
+    if (a === "previacorrige") return telaCorrige(i);
+    if (a === "previaapaga") { if (apagar !== i) { apagar = i; b.textContent = "Toque de novo para tirar"; return; } await D.previaApaga(i); await telaPrevia(); return avisa("Tirada do pré-cadastro."); }
     if (a === "equipe") return telaEquipe();
     if (a === "abertas") { await D.abertas(!P.abertas); await atualiza(); return avisa(P.abertas ? "Inscrições abertas." : "Inscrições fechadas. O link avisa quem abrir."); }
     if (a === "salva") { const s = $("#d-area").value || null, e = P.lista.find((x) => x.id === i), p = { observacoes: $("#d-obs").value, no_grupo: $("#d-grupo").checked }; if (s !== (e.area_selecionada || null)) p.area_selecionada = s; if (!certo(await D.marca(i, p))) return; dg.close(); await atualiza(); return avisa("Ficha salva."); }
@@ -265,13 +293,18 @@
     const b = ev.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.a) return protege(() => acao(b), b);
     if (d.sit !== undefined) { F.sit = d.sit; return desenha(); }
+    if (d.fv !== undefined) { fv = d.fv; return desenhaPrevia(); }
     if (d.ver) return ficha(d.ver);
     if (d.grupo) protege(async () => { const e = P.lista.find((x) => x.id === d.grupo); if (certo(await D.marca(e.id, { no_grupo: !e.no_grupo }))) { e.no_grupo = !e.no_grupo; desenha(); avisa(e.no_grupo ? "Marcada no grupo." : "Tirada do grupo."); } }, b);
   });
   document.addEventListener("submit", (ev) => {
-    const f = ev.target; if (f.id !== "f-area2" && f.id !== "f-equipe") return; ev.preventDefault();
+    const f = ev.target; if (!["f-area2", "f-equipe", "f-previa"].includes(f.id)) return; ev.preventDefault();
     protege(async () => {
       if (f.id === "f-area2") { if (!certo(await D.area(f.dataset.id || null, limpo($("#a-nome").value), limpo($("#a-descr").value), true))) return; await atualiza(); telaAreas(); return avisa("Área salva."); }
+      if (f.id === "f-previa") {
+        const w = $("#v-tel").value; if (dig(w) && !telOk(w)) return avisa("Confira o WhatsApp com DDD.");
+        if (!certo(await D.previaCorrige(f.dataset.id, limpo($("#v-nome").value), dig(w)))) return; await telaPrevia(); return avisa("Pré-cadastro salvo.");
+      }
       if (!telOk($("#q-tel").value)) return avisa("Confira o WhatsApp com DDD.");
       if (!certo(await D.equipePoe(limpo($("#q-nome").value), dig($("#q-tel").value), dig($("#q-nasc").value), $("#q-area").value || null))) return; await telaEquipe(); avisa("Autorizada. Mande para ela o link deste painel.");
     }, $("button:not([type=button])", f));

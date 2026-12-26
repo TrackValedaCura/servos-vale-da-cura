@@ -1,5 +1,5 @@
 -- Pré-inscrição das esposas dos legendários e painel da coordenação delas.
--- Rodar depois de supabase-legendarios.sql. Só acrescenta: não muda nenhuma tabela nem função que já existe.
+-- Rodar depois de supabase-legendarios.sql e de supabase-esposas-previa.sql. Só acrescenta: não muda nenhuma tabela nem função que já existe.
 -- Zerar para o próximo TOP NÃO apaga estas tabelas, e as fotos ficam em uma pasta separada da triagem.
 -- Nenhum dado pessoal pode ficar neste arquivo, que é público.
 
@@ -219,6 +219,31 @@ create or replace function public.esposas_equipe_tira(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin perform privado.esposas_exige(true); delete from public.esposas_equipe where id = p_id; end $$;
 
+/* ---------- Pré-cadastro: quem já conhecemos por planilha e ainda não se inscreveu ---------- */
+-- Só para quem coordena todas as áreas. "inscrita": já fez a pré-inscrição, achada pelo WhatsApp dela ou pelo número do marido.
+create or replace function public.esposas_previa_lista() returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.esposas_exige_todas();
+  return (select coalesce(json_agg(json_build_object('id', v.id, 'nome', v.nome, 'whatsapp', v.whatsapp, 'marido_nome', v.marido_nome, 'marido_numero', v.marido_numero, 'conferir', v.conferir,
+      'original', case when v.conferir is not null then v.original end, 'servicos', v.servicos,
+      'inscrita', exists (select 1 from public.esposas e where e.whatsapp = v.whatsapp or e.marido_numero = v.marido_numero)) order by privado.limpa(v.nome), v.chave), '[]') from public.esposas_previa v);
+end $$;
+/* Corrige nome e WhatsApp. Salvar vale como conferido, desde que os dois estejam preenchidos. */
+create or replace function public.esposa_previa_corrige(p_id uuid, p_nome text, p_whatsapp text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare n text := nullif(trim(p_nome), ''); w text := nullif(public.so_digitos(p_whatsapp), '');
+begin
+  perform privado.esposas_exige_todas();
+  update public.esposas_previa set nome = n, whatsapp = w, atualizado_em = now(), atualizado_por = privado.esposas_quem(),
+    conferir = nullif(concat_ws('; ', case when n is null then 'falta o nome dela' end, case when w is null then 'falta um WhatsApp válido' end), '') where id = p_id;
+  return json_build_object('status', case when found then 'ok' else 'nao_encontrada' end);
+exception when check_violation then return json_build_object('status', 'dados_invalidos');
+end $$;
+create or replace function public.esposa_previa_apaga(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin perform privado.esposas_exige_todas(); delete from public.esposas_previa where id = p_id; end $$;
+
 /* ---------- Fotos: pasta fechada e própria. A pessoa só envia; só o painel das esposas abre. ---------- */
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('esposas', 'esposas', false, 5242880, array['image/jpeg']) on conflict (id) do nothing;
 create or replace function privado.esposas_foto_ok(p_nome text) returns boolean
@@ -237,7 +262,7 @@ do $$ declare f text; begin
   foreach f in array array['esposas_abre()','esposas_foto_abre(text)','esposa_inscreve(jsonb)'] loop
     execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
   end loop;
-  foreach f in array array['esposas_entrar(text,text)','esposas_sair()','esposas_lista()','esposa_marca(uuid,jsonb)','esposa_apaga(uuid)','esposas_abertas(boolean)','esposas_area(uuid,text,text,boolean)','esposas_equipe_lista()','esposas_equipe_poe(text,text,text,uuid)','esposas_equipe_tira(uuid)'] loop
+  foreach f in array array['esposas_entrar(text,text)','esposas_sair()','esposas_lista()','esposa_marca(uuid,jsonb)','esposa_apaga(uuid)','esposas_abertas(boolean)','esposas_area(uuid,text,text,boolean)','esposas_equipe_lista()','esposas_equipe_poe(text,text,text,uuid)','esposas_equipe_tira(uuid)','esposas_previa_lista()','esposa_previa_corrige(uuid,text,text)','esposa_previa_apaga(uuid)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
