@@ -59,7 +59,7 @@
   const campo = (k, rot, attr, erro, cls) => `<div class="c ${cls || ""}"><label for="${k}">${rot}</label><input class="input" id="${k}" ${attr}><span class="err">${erro}</span></div>`;
   const simNao = (k, erro) => `<div class="op" role="radiogroup">${[["sim", "Sim"], ["nao", "Não"]].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join("")}</div><span class="err" style="margin-top:8px">${erro}</span>`;
   const CAPA = `<section class="capa"><div><img class="esc" src="assets/escudo-vale-da-cura.png" alt=""><div><h1 class="display">Esposas de Legendário</h1><p>Enquanto ele sobe a montanha, você também pode servir. Faça a sua pré-inscrição: leva uns 3 minutos.</p></div></div></section>`;
-  const PE = '<p class="pe"><a href="#painel">Entrada da coordenação</a></p>';
+  const PE = '<p class="pe"><a href="#painel">Entrada da coordenação</a><br><a href="./">Ir para a página dos legendários</a></p>';
 
   async function telaInscricao() {
     $("#canto").innerHTML = ""; app.innerHTML = CAPA + '<div class="quadro"><div class="cartao"><p class="dica">Carregando…</p></div></div>' + PE;
