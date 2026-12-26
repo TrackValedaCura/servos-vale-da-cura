@@ -57,9 +57,9 @@ dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 /* Fotos em assets/album/TOP/: 01.jpg é a grande e m01.jpg a miniatura. Para somar fotos, siga a numeração e mude o total.
    "em pé" lista as fotos verticais. */
 const TOPS=[
-  {n:'1908',quando:'12 a 15 de novembro de 2026',total:40,emPe:[20]},
-  {n:'1768',quando:'Agosto de 2026',total:38,emPe:[34,35]},
-  {n:'1722',quando:'Maio de 2026',total:35,emPe:[]}];
+  {n:'1908',quando:'12 a 15 de novembro de 2026',total:44,emPe:[20]},
+  {n:'1768',quando:'Agosto de 2026',total:33,emPe:[9,25]},
+  {n:'1722',quando:'Maio de 2026',total:30,emPe:[]}];
 const $=s=>document.querySelector(s), z=n=>String(n).padStart(2,'0'), end=(t,i,m)=>`assets/album/${t.n}/${m?'m':''}${z(i)}.jpg`;
 $('#abas').innerHTML=TOPS.map(t=>`<a href="#top-${t.n}">${t.n}</a>`).join('');
 $('#app').innerHTML=TOPS.map((t,k)=>`<section id="top-${t.n}"><div class="tit"><h2>TOP ${t.n}</h2><p>${t.quando}</p></div><div class="grade">${
