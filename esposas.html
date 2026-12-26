@@ -91,15 +91,16 @@ select option{background:#141413}
 .pe{text-align:center;padding:0 16px 46px}.pe a{color:var(--muted);font-size:15px;display:inline-block;padding:10px}
 @media(max-width:620px){.g2{grid-template-columns:1fr}.areas{grid-template-columns:1fr}.area{min-height:0}.op{max-width:none}.capa>div{align-items:center}}
 
-/* Fotos ao lado do formulário, só no computador */
+/* Fotos dos dois lados do formulário, só no computador */
 .mural{display:none}
 @media(min-width:1100px){
-.insc.com-mural{padding-left:40vw}.com-mural .capa::before{background:none}.com-mural .capa h1{font-size:clamp(50px,5.4vw,84px)}
-.insc .mural{display:block;position:fixed;top:0;bottom:0;left:0;width:40vw;overflow:hidden;background:#0a0a0a;z-index:2;border-right:3px solid var(--orange)}
+.insc{--meio:clamp(540px,46vw,820px);--lado:calc((100% - var(--meio))/2)}
+.insc.com-mural{padding:0 var(--lado)}.com-mural .capa::before{background:none}.com-mural .capa,.com-mural .quadro{padding-left:22px;padding-right:22px}.com-mural .capa h1{font-size:clamp(48px,4.4vw,76px)}
+.insc .mural{display:block}.mural section{position:fixed;top:0;bottom:0;left:0;width:var(--lado);overflow:hidden;background:#0a0a0a;z-index:2;border-right:3px solid var(--orange)}.mural section+section{left:auto;right:0;border-right:0;border-left:3px solid var(--orange)}
 .mural div{position:absolute;inset:0;background:center 25%/cover;opacity:0;transition:opacity 1.8s ease}
 .mural div.on{opacity:1;animation:perto 9s ease-out both}.mural div.sai{animation:perto 9s ease-out both}
-.mural::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,6,15,.05) 55%,rgba(23,6,15,.62)),linear-gradient(90deg,transparent 78%,rgba(10,10,10,.55));pointer-events:none}
-.mural button{position:absolute;z-index:1;left:18px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(10,10,10,.5);color:#fff;font-size:13px;line-height:1}
+.mural section::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,6,15,.05) 55%,rgba(23,6,15,.55));pointer-events:none}
+.mural button{position:fixed;z-index:3;left:18px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(10,10,10,.5);color:#fff;font-size:13px;line-height:1}
 .mural button:hover,.mural button:focus-visible{border-color:var(--orange-2)}.mural.parada div{animation-play-state:paused}
 }
 @keyframes perto{from{transform:scale(1)}to{transform:scale(1.07)}}
