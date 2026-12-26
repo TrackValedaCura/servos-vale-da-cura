@@ -64,8 +64,29 @@
   const CAPA = `<section class="capa"><div><img class="esc" src="assets/escudo-vale-da-cura.png" alt=""><div><h1 class="display">Esposas de Legendário</h1><p>Enquanto ele sobe a montanha, você também pode servir. Faça a sua pré-inscrição: leva uns 3 minutos.</p></div></div></section>`;
   const PE = '<p class="pe"><a href="#painel">Entrada da coordenação</a><br><a href="./">Ir para a página dos legendários</a></p>';
 
+  /* No computador, fotos passam devagar ao lado do formulário. No celular nem são baixadas. */
+  const FOTOS = 9, larga = window.matchMedia("(min-width:1100px)"), calma = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function mural() {
+    if (!larga.matches || $(".mural")) return;
+    const g = document.createElement("aside"); g.className = "mural"; g.setAttribute("aria-label", "Fotos dos TOPs");
+    g.innerHTML = '<div></div><div></div><button type="button"></button>'; document.body.append(g);
+    const [a, b, bt] = g.children; let n = 0, cima = b, parada = calma.matches, ocupada = false;
+    const rotulo = () => { bt.textContent = parada ? "▶" : "❚❚"; bt.setAttribute("aria-label", parada ? "Passar as fotos" : "Parar as fotos"); g.classList.toggle("parada", parada); };
+    const mostra = () => {
+      if (ocupada) return; ocupada = true;
+      const u = `assets/esposas/${n % FOTOS + 1}.jpg`, i = new Image();
+      i.onload = () => { ocupada = false; n++; const sai = cima; cima = cima === a ? b : a; cima.style.backgroundImage = `url(${u})`; cima.className = "on"; sai.className = "sai"; document.body.classList.add("com-mural"); };
+      i.onerror = () => { ocupada = false; n++; };
+      i.src = u;
+    };
+    bt.onclick = () => { parada = !parada; rotulo(); if (!parada) mostra(); };
+    rotulo(); mostra();
+    setInterval(() => { if (!parada && !document.hidden && larga.matches && document.body.classList.contains("insc")) mostra(); }, 6500);
+  }
+  if (larga.addEventListener) larga.addEventListener("change", () => { if (document.body.classList.contains("insc")) mural(); });
+
   async function telaInscricao() {
-    $("#canto").innerHTML = ""; app.innerHTML = CAPA + '<div class="quadro"><div class="cartao"><p class="dica">Carregando…</p></div></div>' + PE;
+    mural(); $("#canto").innerHTML = ""; app.innerHTML = CAPA + '<div class="quadro"><div class="cartao"><p class="dica">Carregando…</p></div></div>' + PE;
     let c; try { c = await D.abre(); } catch (e) {
       if (location.hash === "#painel") return;
       $(".cartao").innerHTML = `<p>${esc(erroTxt(e))}</p><p style="margin-top:16px"><button class="b pri" id="denovo">Tentar de novo</button></p>`; $("#denovo").onclick = telaInscricao; return;
