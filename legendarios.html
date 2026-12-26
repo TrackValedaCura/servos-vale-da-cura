@@ -221,7 +221,7 @@ function arruma(){
 }
 const marcas=()=>[...new Set(S.l.map(p=>p.marca).filter(Boolean))].sort(), tops=()=>[...new Set(S.l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
 const GRUPOS={n:['Do Vale da Cura',p=>p.nosso],f:['Formados nos nossos TOPs',p=>p.formado_aqui],s:['Do Vale da Cura, formados em outro TOP',p=>p.nosso&&!p.formado_aqui],o:['De outras sedes, que serviram conosco',p=>!p.nosso],'':['Todos',()=>true]};
-const SERV={'':['Serviço no TOP',()=>true],insc:['Ainda não se inscreveram para servir',p=>p.semInsc],jainsc:['Já se inscreveram para servir',p=>p.inscrito],ja:['Já serviram',p=>p.vez.length>0],nunca:['Nunca serviram',p=>!p.vez.length],curso:['Provavelmente sem o curso',p=>p.falta],disse:['Disseram que fizeram o curso',p=>!p.vez.length&&p.cur==='disse'],aus:['Inscritos que não foram',p=>p.servicos.some(s=>!s.presente)],num:['Número para conferir',p=>p.outro]};
+const SERV={'':['Serviço no TOP',()=>true],insc:['Ainda não se inscreveram para servir',p=>p.semInsc],jainsc:['Já se inscreveram para servir',p=>p.inscrito],ja:['Já serviram',p=>p.vez.length>0],nunca:['Nunca serviram',p=>!p.vez.length],curso:['Provavelmente sem o curso',p=>p.falta],disse:['Disseram que fizeram o curso',p=>!p.vez.length&&p.cur==='disse'],aus:['Inscritos que não foram',p=>p.servicos.some(s=>!s.presente)],gcurso:['No grupo do curso',p=>p.grupo_curso],num:['Número para conferir',p=>p.outro]};
 const areas=()=>[...new Set([].concat(...S.l.map(p=>p.vez.map(s=>s.area))))].sort();
 const e2=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l[l.length-1], vezes=n=>n===1?'1 vez':n+' vezes';
 /* "Serviu 2 vezes: 1 em Logística e 1 em Segurança" */
@@ -265,8 +265,8 @@ function botoesTop(){
 const topNome=()=>(S.ev.nome||'próximo TOP').split('·')[0].trim();
 function avisoInsc(){
   const l=S.l.filter(p=>doTop(p)&&p.semInsc), on=S.serv==='insc'; if(!l.length&&!on) return '';
-  const ja=S.l.filter(p=>doTop(p)&&p.nosso&&!p.fora_manada&&p.inscrito).length, c=l.filter(p=>p.convidado).length;
-  return `<div class="chama"><button class="curso insc ${on?'on':''}" data-insc aria-pressed="${on}"><b>${l.length}</b><span>Ainda não se inscreveram para servir no ${esc(topNome())}<small>${ja} já ${ja===1?'se inscreveu':'se inscreveram'}, ${c} já ${c===1?'recebeu':'receberam'} o convite. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button><button class="b pri" data-a="convite" ${l.length?'':'disabled'}>Convidar</button></div>`;
+  const ja=S.l.filter(p=>doTop(p)&&p.nosso&&!p.fora_manada&&p.inscrito).length, c=l.filter(p=>p.convidado).length, g=l.filter(p=>p.grupo_curso).length;
+  return `<div class="chama"><button class="curso insc ${on?'on':''}" data-insc aria-pressed="${on}"><b>${l.length}</b><span>Ainda não se inscreveram para servir no ${esc(topNome())}<small>${ja} já ${ja===1?'se inscreveu':'se inscreveram'}, ${c} já ${c===1?'recebeu':'receberam'} o convite${g?`, ${g} no grupo do curso`:''}. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button><button class="b pri" data-a="convite" ${l.length?'':'disabled'}>Convidar</button></div>`;
 }
 function avisoCurso(){
   const l=S.l.filter(p=>doTop(p)&&p.falta), on=S.serv==='curso'; if(!l.length&&!on) return '';
@@ -297,7 +297,7 @@ const quando=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(
 const faltaOk=p=>p.sit==='nao'||p.sit==='conferir'||p.sit==='duvida';
 function corpo(v){
   return `<div class="conta"><span><b>${v.length}</b> ${v.length===1?'legendário':'legendários'} nesta lista</span><div class="acoes"><button class="b pri" data-a="mensagem" ${v.length?'':'disabled'}>Mandar mensagem</button><button class="b" data-a="vcf" ${v.length?'':'disabled'}>Baixar contatos</button><button class="b" data-a="xlsx" ${v.length?'':'disabled'}>Baixar planilha</button></div></div>
-  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${S.serv==='insc'&&p.convidado?`<small class="pf">Convidado em ${quando(p.convite_em)}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
+  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.grupo_curso?'<small class="pf">No grupo do curso</small>':''}${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${S.serv==='insc'&&p.convidado?`<small class="pf">Convidado em ${quando(p.convite_em)}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
 }
 const redesenhaLista=()=>{$('#corpo').innerHTML=corpo(visiveis())};
 
@@ -335,6 +335,7 @@ function ficha(p){
   <form id="fc" class="grade">${CAMPOS.map(([k,t,c,m])=>`<label class="l ${c||''}">${t}<input class="input" name="${k}" ${k==='nascimento'?'type="date"':k==='email'||k==='contato_email'?'type="email"':''} ${NUMERO.includes(k)||k==='contato_tel'?'inputmode="numeric"':''} maxlength="${m||120}" autocomplete="off" value="${esc(v[k]||'')}" ${k==='nome'||k==='numero'?'required':''}></label>`).join('')}
   <label class="l in">Situação no grupo da Manada<select class="input" name="no_grupo"><option value="">Ainda não conferido</option><option value="sim" ${v.no_grupo===true?'selected':''}>Está no grupo</option><option value="nao" ${v.no_grupo===false?'selected':''}>Não está no grupo</option></select></label>
   <label class="ck in"><input type="checkbox" name="fora_manada" ${v.fora_manada?'checked':''}><span>Deixar fora da conferência do grupo</span></label>
+  <label class="ck in"><input type="checkbox" name="grupo_curso" ${v.grupo_curso?'checked':''}><span>Já está no grupo do curso no WhatsApp. Fica fora dos envios por enquanto.</span></label>
   <label class="ck in"><input type="checkbox" name="nao_enviar" ${v.nao_enviar?'checked':''}><span>Pediu para não receber mensagens</span></label>
   <label class="l in">Observações<textarea class="input" name="observacoes" maxlength="1000" style="min-height:84px">${esc(v.observacoes||'')}</textarea></label></form>
   <div class="fim"><button class="b pri" data-a="salva">Salvar</button>${p?'<button class="b mau" data-a="apaga">Excluir ficha</button>':''}</div>${p&&p.atualizado_em?`<p class="dica">Última mudança: ${esc(p.atualizado_por||'')}, ${quando(p.atualizado_em)}.</p>`:''}`);
@@ -343,7 +344,7 @@ async function salvaFicha(bt){
   const f=$('#fc'); if(!f.reportValidity()) return; const d={}, p=S.l.find(x=>x.id===S.ed)||{};
   CAMPOS.forEach(([k])=>{const x=f.elements[k].value.trim();d[k]=NUMERO.includes(k)?dig(x):x});
   if(!d.ddi)d.ddi='55'; if(d.ddi==='55'&&/^55\d{10,11}$/.test(d.telefone))d.telefone=d.telefone.slice(2);
-  d.observacoes=f.elements.observacoes.value; ['area_indicada','igreja_grupo','curso'].forEach(k=>{if(f.elements[k])d[k]=f.elements[k].value}); ['fora_manada','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
+  d.observacoes=f.elements.observacoes.value; ['area_indicada','igreja_grupo','curso'].forEach(k=>{if(f.elements[k])d[k]=f.elements[k].value}); ['fora_manada','grupo_curso','nao_enviar'].forEach(k=>{d[k]=f.elements[k].checked});
   const g={sim:true,nao:false}[f.elements.no_grupo.value]; d.no_grupo=g===undefined?null:g;
   bt.disabled=true; const ok=await grava('legendario_salvar',{p_id:S.ed,p:d},'Ficha salva.'); bt.disabled=false; if(ok)dg.close();
 }
@@ -388,22 +389,27 @@ function faltaIds(){const s=new Set([...S.cmp.sim.map(p=>p.id),...achadosNome()]
 const contaFalta=()=>{$('#r-falta').textContent=faltaIds().length};
 
 /* ---------- Mensagens ---------- */
-/* Um envio por número de telefone; fica de fora quem pediu e quem está com o número errado. */
-function separa(l){const v=new Set(),r={vai:[],sem:0,rep:0,pediu:0};l.forEach(p=>{if(p.nao_enviar)return r.pediu++;if(!p.tel)return r.sem++;const k=chaveDe(p);if(v.has(k))return r.rep++;v.add(k);r.vai.push(p)});return r}
+/* Um envio por número de telefone; fica de fora quem pediu e quem está com o número errado. Quem já está no grupo do curso só recebe se a lista for a dele. */
+function separa(l){const v=new Set(),r={vai:[],sem:0,rep:0,pediu:0,curso:0};l.forEach(p=>{if(p.nao_enviar)return r.pediu++;if(p.grupo_curso&&S.serv!=='gcurso')return r.curso++;if(!p.tel)return r.sem++;const k=chaveDe(p);if(v.has(k))return r.rep++;v.add(k);r.vai.push(p)});return r}
 const destinos=a=>{const s=new Set(a.alvo);return S.l.filter(p=>s.has(p.id)&&p.tel&&!p.nao_enviar)};
 const feitos=a=>{const s=new Set(a.enviados);return destinos(a).filter(p=>s.has(p.id)).length};
-const trata=(t,p)=>t.replace(/\{nome\}/gi,p.nome.split(/\s+/)[0]);
+/* Bom dia, boa tarde ou boa noite na hora do envio, no horário de Manaus e Boa Vista. */
+const sauda=()=>{const h=new Date(Date.now()-4*36e5).getUTCHours();return h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite'};
+const trocaSauda=t=>t.replace(/\{sauda[çc][ãa]o\}/gi,sauda());
+const linkAv=(a,p)=>wa(p)+'?text='+encodeURIComponent(trata(a.texto,p));
+const trata=(t,p)=>trocaSauda(t).replace(/\{nome\}/gi,p.nome.split(/\s+/)[0]);
 function telaMensagem(){
-  const r=S.vai=separa(visiveis()), fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:''].filter(Boolean);
+  /* Para quem não está na Manada, o convite para servir já vem escrito. */
+  const pronto=S.sit==='nao'&&!!S.ev.abertas, r=S.vai=separa(visiveis()), fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:'',r.curso?`${r.curso} que já ${r.curso===1?'está':'estão'} no grupo do curso`:''].filter(Boolean);
   janela('Mandar mensagem',`<p>Para os <b>${r.vai.length}</b> legendários da lista que está na tela.${fora.length?` Ficam de fora: ${fora.join(', ')}.`:''}</p>
-  <div style="display:grid;gap:14px;margin-top:16px"><label class="l">Nome desta mensagem, só para vocês<input class="input" id="m-tit" maxlength="80" placeholder="Ex.: Convite para o grupo"></label>
-  <label class="l">Texto<textarea class="input" id="m-txt" maxlength="2000" placeholder="AHU, {nome}! …"></textarea></label></div><p class="dica">Onde você escrever {nome}, entra o primeiro nome de cada um. Para chamar ao grupo, cole no texto o link de convite do grupo.</p>
+  <div style="display:grid;gap:14px;margin-top:16px"><label class="l">Nome desta mensagem, só para vocês<input class="input" id="m-tit" maxlength="80" placeholder="Ex.: Convite para o grupo" value="${pronto?`Quem não está na Manada, ${topNome()}`:''}"></label>
+  <label class="l">Texto<textarea class="input" id="m-txt" maxlength="2000" placeholder="AHU, {nome}! …" ${pronto?'style="min-height:250px"':''}>${pronto?esc(leCv()):''}</textarea></label></div><p class="dica">Onde você escrever {nome}, entra o primeiro nome de cada um. Em {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. Para chamar ao grupo, cole no texto o link de convite do grupo.</p>
   <p class="av">Cada mensagem sai do WhatsApp de quem está enviando, uma por uma: o sistema abre a conversa com o texto pronto e você toca em enviar. Mande aos poucos, porque muitas mensagens seguidas para quem não tem o seu número salvo podem bloquear o seu WhatsApp.</p>
   <div class="fim"><button class="b pri" data-a="criaaviso" ${r.vai.length?'':'disabled'}>Criar e começar</button></div>`);
 }
 function telaAviso(id){
   const a=S.avisos.find(x=>x.id===id); if(!a) return dg.close(); S.av=id;
-  const s=new Set(a.enviados), d=destinos(a), falta=d.filter(p=>!s.has(p.id)), foi=d.filter(p=>s.has(p.id)), li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${esc(telTxt(p))}</small></span>${ok?`<button class="b" data-volta="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-envia="${p.id}" href="${wa(p)}?text=${encodeURIComponent(trata(a.texto,p))}">Enviar</a>`}</div>`;
+  const s=new Set(a.enviados), d=destinos(a), falta=d.filter(p=>!s.has(p.id)), foi=d.filter(p=>s.has(p.id)), li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${esc(telTxt(p))}</small></span>${ok?`<button class="b" data-volta="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-envia="${p.id}" href="${esc(linkAv(a,p))}">Enviar</a>`}</div>`;
   const y=dg.open?dg.scrollTop:0;
   janela(esc(a.titulo),`<p><b>${foi.length}</b> de <b>${d.length}</b> enviadas. Ao tocar em Enviar, o WhatsApp abre com o texto pronto e o nome sai da lista. Dá para parar e continuar depois.</p><details style="margin:12px 0"><summary style="cursor:pointer;min-height:36px">Ver o texto</summary><p class="previa">${esc(a.texto)}</p></details>
   ${falta.length?`<div class="res">${falta.slice(0,40).map(p=>li(p)).join('')}</div>${falta.length>40?`<p class="dica">E mais ${falta.length-40} depois destes.</p>`:''}`:'<p class="av ok">Todas foram enviadas.</p>'}
@@ -414,27 +420,29 @@ function telaAviso(id){
 async function marcaEnvio(id,sim){
   const a=S.avisos.find(x=>x.id===S.av); if(!a) return;
   a.enviados=sim?[...a.enviados,id]:a.enviados.filter(x=>x!==id); telaAviso(a.id);
-  try{ await P.rpc('legendarios_enviou',{p_aviso:a.id,p_id:id,p_sim:sim}); }
+  try{ await P.rpc('legendarios_enviou',{p_aviso:a.id,p_id:id,p_sim:sim});
+    /* Se a mensagem chama para a pré-inscrição, conta também como convite, para não convidar duas vezes. */
+    const p=S.l.find(x=>x.id===id); if(p&&p.semInsc&&/pré-inscri/i.test(a.texto)){ await P.rpc('legendario_convidou',{p_id:id,p_sim:sim}); p.convidado=sim; p.convite_em=new Date().toISOString(); p.convite_por=''; } }
   catch(x){ console.error(x); a.enviados=sim?a.enviados.filter(y=>y!==id):[...a.enviados,id]; if(S.av===a.id&&dg.open) telaAviso(a.id); avisa('Não consegui registrar o envio. Confira a internet.'); }
 }
 
 /* ---------- Convite para se inscrever ---------- */
 /* O texto pronto usa o nome e a data do TOP aberto. O que alguém mudar fica só neste aparelho. */
-const LINK='https://trackvaledacura.github.io/servos-vale-da-cura/', chaveCv=()=>'lgnd-convite:'+(S.ev.nome||'');
-const textoCv=()=>`Fala, {nome}! Após se formar um legendário, chegou a hora de servir outros homens e famílias. Você faz parte desta família, e o seu lugar no ${topNome()} está esperando por você.\n\nQueremos você servindo com a gente${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}. Faça a sua pré-inscrição, leva poucos minutos: ${LINK}\n\nUma vez legendário, sempre legendário. AHU!`;
+const LINK='https://trackvaledacura.github.io/servos-vale-da-cura/', chaveCv=()=>'lgnd-convite-2:'+(S.ev.nome||'');
+const textoCv=()=>`{saudação}, meu irmão legendário! Após se formar um legendário, chegou a hora de servir outros homens e famílias. Você faz parte desta família, e o seu lugar no ${topNome()} está esperando por você.\n\nQueremos você servindo com a gente${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}. Faça a sua pré-inscrição, leva poucos minutos: ${LINK}\n\nUma vez legendário, sempre legendário. Família não abandona família. AHU!`;
 const leCv=()=>{try{return localStorage.getItem(chaveCv())||textoCv()}catch(x){return textoCv()}};
 const priNome=p=>{const n=p.nome.trim().split(/\s+/)[0];return n[0].toUpperCase()+n.slice(1).toLowerCase()};
-const linkCv=(p,t)=>wa(p)+'?text='+encodeURIComponent(t.replace(/\{nome\}/gi,priNome(p))), grupoCv=()=>$('#c-txt').value.replace(/\{nome\}/gi,'legendário');
+const linkCv=(p,t)=>wa(p)+'?text='+encodeURIComponent(trocaSauda(t).replace(/\{nome\}/gi,priNome(p))), grupoCv=()=>trocaSauda($('#c-txt').value).replace(/\{nome\}/gi,'legendário');
 async function telaConvite(b){
   b.disabled=true; try{ await carrega(); desenha(); }catch(x){ console.error(x); b.disabled=false; return avisa('Não consegui atualizar a lista. Confira a internet.'); }
   mostraConvite();
 }
 function mostraConvite(){
   const l=S.l.filter(p=>doTop(p)&&p.semInsc), r=separa(l), falta=r.vai.filter(p=>!p.convidado), foi=l.filter(p=>p.convidado), aberta=dg.open&&$('#c-txt'), t=aberta?aberta.value:leCv(), y=aberta?dg.scrollTop:0;
-  const fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:''].filter(Boolean);
+  const fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:'',r.curso?`${r.curso} que já ${r.curso===1?'está':'estão'} no grupo do curso`:''].filter(Boolean);
   const li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${ok?`Convidado em ${quando(p.convite_em)}${p.convite_por?', '+esc(p.convite_por):''}`:esc(telTxt(p))}</small></span>${ok?`<button class="b" data-descv="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-cv="${p.id}" href="${esc(linkCv(p,t))}">Enviar</a>`}</div>`;
-  janela('Convidar para servir',`<p><b>${falta.length}</b> ainda sem convite e <b>${foi.length}</b> já ${foi.length===1?'convidado':'convidados'}. Quem se inscreve sai desta lista sozinho.${S.ev.prazo?` As inscrições fecham em ${new Date(S.ev.prazo).toLocaleDateString('pt-BR',{timeZone:'America/Boa_Vista'})}.`:''}${fora.length?` Não dá para enviar no particular: ${fora.join(', ')}.`:''}</p>
-  <label class="l" style="margin-top:16px">Texto do convite<textarea class="input" id="c-txt" maxlength="2000" style="min-height:250px">${esc(t)}</textarea></label><p class="dica">Onde está {nome}, entra o primeiro nome de cada um. No grupo, entra “legendário”.</p>
+  janela('Convidar para servir',`<p><b>${falta.length}</b> ainda sem convite e <b>${foi.length}</b> já ${foi.length===1?'convidado':'convidados'}. Quem se inscreve sai desta lista sozinho.${S.ev.prazo?` As inscrições fecham em ${new Date(S.ev.prazo).toLocaleDateString('pt-BR',{timeZone:'America/Boa_Vista'})}.`:''}${fora.length?` Ficam de fora do particular: ${fora.join(', ')}.`:''}</p>
+  <label class="l" style="margin-top:16px">Texto do convite<textarea class="input" id="c-txt" maxlength="2000" style="min-height:250px">${esc(t)}</textarea></label><p class="dica">Onde está {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. Se quiser o primeiro nome de cada um, escreva {nome}.</p>
   <h3 style="margin-top:18px">De uma vez, no grupo ou na lista de transmissão</h3><div class="fim" style="margin-top:10px"><button class="b" data-a="cvgrupo">Escolher no WhatsApp</button><button class="b" data-a="cvcopia">Copiar o texto</button></div>
   <h3 style="margin-top:22px">No particular, um por um</h3><p class="dica">O WhatsApp abre com o texto pronto e você toca em enviar. O nome sai da lista. Mande aos poucos: muitas mensagens seguidas podem bloquear o seu WhatsApp.</p>
   ${falta.length?`<div class="res">${falta.slice(0,40).map(p=>li(p)).join('')}</div>${falta.length>40?`<p class="dica">E mais ${falta.length-40} depois destes.</p>`:''}`:'<p class="av ok">Não falta convidar ninguém no particular.</p>'}
@@ -531,7 +539,7 @@ document.addEventListener('click',ev=>{
   else if(d.desfaz) desfaz(d.desfaz);
   else if(d.curso!==undefined){S.serv=S.serv==='curso'?'':'curso';S.sit='';S.mostra=60;desenha()}
   else if(d.insc!==undefined){S.serv=S.serv==='insc'?'':'insc';S.sit='';S.mostra=60;desenha()}
-  else if(d.cv) setTimeout(()=>marcaConvite(d.cv,true),50);
+  else if(d.cv){b.href=linkCv(S.l.find(p=>p.id===d.cv),$('#c-txt').value);setTimeout(()=>marcaConvite(d.cv,true),50)}
   else if(d.descv) marcaConvite(d.descv,false);
   else if(d.censo){S.censo=d.censo;telaCenso()}
   else if(d.ig){Object.assign(S,{ig:d.ig,igs:d.igs||'',top:S.censo==='t'?'':'f',serv:'',prof:'',sug:'',sit:'',q:'',mostra:60});desenha();dg.close();$('#corpo').scrollIntoView({block:'start'})}
@@ -539,7 +547,7 @@ document.addEventListener('click',ev=>{
   else if(d.sit!==undefined){S.sit=d.sit;S.mostra=60;desenha()}
   else if(d.p) ficha(S.l.find(p=>p.id===d.p));
   else if(d.aviso) telaAviso(d.aviso);
-  else if(d.envia) setTimeout(()=>marcaEnvio(d.envia,true),50);   /* deixa o link abrir antes de tirar a linha */
+  else if(d.envia){b.href=linkAv(S.avisos.find(x=>x.id===S.av),S.l.find(p=>p.id===d.envia));setTimeout(()=>marcaEnvio(d.envia,true),50)}   /* deixa o link abrir antes de tirar a linha */
   else if(d.volta) marcaEnvio(d.volta,false);
 });
 document.addEventListener('input',e=>{if(e.target.id==='c-txt'){const t=e.target.value;try{if(t.trim()&&t!==textoCv())localStorage.setItem(chaveCv(),t);else localStorage.removeItem(chaveCv())}catch(x){}dgc.querySelectorAll('[data-cv]').forEach(a=>{a.href=linkCv(S.l.find(p=>p.id===a.dataset.cv),t)})}
