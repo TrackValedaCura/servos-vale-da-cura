@@ -216,7 +216,7 @@ function telaCenso(){
 /* ---------- Situação no grupo ---------- */
 const SIT={sim:['No grupo','ok'],nao:['Falta no grupo','bad'],duvida:['Conferir telefone','warn'],conferir:['Ainda não conferido',''],fora:['Fora da conferência',''],esposa:['Usa o número da esposa','msg']};
 /* Quem recebeu o convite da Manada e ainda não entrou no grupo. */
-const semResposta=p=>p.sit==='nao'&&!!p.chamado_manada_em, SEMRESP=['Mensagem enviada, sem resposta','warn msg'], sitDe=p=>semResposta(p)?SEMRESP:SIT[p.sit];
+const semResposta=p=>(p.sit==='nao'||p.sit==='conferir')&&!!p.chamado_manada_em, SEMRESP=['Mensagem enviada, sem resposta','warn msg'], sitDe=p=>semResposta(p)?SEMRESP:SIT[p.sit];
 function arruma(){
   igrejas();
   const c={}; S.l.forEach(p=>{if(p.telefone){const k=chaveDe(p);c[k]=(c[k]||0)+1}});
