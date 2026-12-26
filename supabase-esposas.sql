@@ -22,6 +22,8 @@ create table if not exists public.esposas (
   whatsapp      text not null unique check (whatsapp ~ '^\d{10,11}$'),
   foto          text,
   igreja        text not null check (char_length(igreja) between 2 and 120),
+  pastor        text not null check (char_length(pastor) between 2 and 120),
+  pastor_whatsapp text not null check (pastor_whatsapp ~ '^\d{10,11}$' and pastor_whatsapp <> whatsapp),
   serve_igreja  text check (char_length(serve_igreja) between 2 and 120),   -- vazio: não serve em nenhuma área da igreja
   marido_nome   text not null check (char_length(marido_nome) between 2 and 120),
   marido_numero text not null check (marido_numero ~ '^\d{1,10}$'),
@@ -39,7 +41,8 @@ create table if not exists public.esposas (
 -- não dá acesso a nada dos legendários e não cria ficha na triagem.
 create table if not exists public.esposas_equipe (
   id uuid primary key default gen_random_uuid(), nome text not null check (char_length(nome) between 2 and 120),
-  whatsapp text not null unique check (whatsapp ~ '^\d{10,11}$'), doc_hash text not null, criado_em timestamptz not null default now()
+  whatsapp text not null unique check (whatsapp ~ '^\d{10,11}$'), doc_hash text not null, criado_em timestamptz not null default now(),
+  area uuid references public.esposas_areas(id)   -- vazia: coordena todas as áreas
 );
 create table if not exists privado.esposas_sessoes (
   sessao text primary key, equipe_id uuid not null references public.esposas_equipe(id) on delete cascade, expira timestamptz not null
@@ -67,6 +70,20 @@ create or replace function privado.esposas_exige(p_geral boolean default false) 
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if privado.esposas_quem() is null or p_geral and not privado.esposas_geral() then raise exception 'Sem permissão' using errcode = '42501'; end if;
+end $$;
+
+-- Área de quem coordena uma só. Vazia: vê e mexe em todas.
+create or replace function privado.esposas_minha_area() returns uuid
+language sql stable security definer set search_path = '' as $$
+  select case when not privado.esposas_geral() then
+    (select e.area from privado.esposas_sessoes s join public.esposas_equipe e on e.id = s.equipe_id where s.expira > now() and s.sessao = auth.jwt() ->> 'session_id') end
+$$;
+-- O que vale para todas (áreas, abrir e fechar, excluir ficha) não é de quem coordena uma área só.
+create or replace function privado.esposas_exige_todas() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.esposas_exige();
+  if privado.esposas_minha_area() is not null then raise exception 'Só a coordenação geral das esposas' using errcode = 'P0001'; end if;
 end $$;
 
 create or replace function public.esposas_entrar(p_whatsapp text, p_nascimento text) returns json
@@ -124,8 +141,8 @@ begin
     or p ->> 'area_2' is not null and not exists (select 1 from public.esposas_areas where ativa and id = (p ->> 'area_2')::uuid) then return json_build_object('status', 'area_mudou'); end if;
   select coalesce(jsonb_object_agg(j.a, least(j.n::int, 99)), '{}') into h from jsonb_each_text(coalesce(p -> 'historico', '{}')) j(a, n)
     where j.n ~ '^[1-9]\d{0,2}$' and (j.a = 'outra' or exists (select 1 from public.esposas_areas x where x.id::text = j.a));
-  insert into public.esposas (id, nome, whatsapp, foto, igreja, serve_igreja, marido_nome, marido_numero, area_1, area_2, historico, historico_outra) values (
-    (p ->> 'id')::uuid, trim(p ->> 'nome'), public.so_digitos(p ->> 'whatsapp'), pasta_foto::text || '/01.jpg', trim(p ->> 'igreja'), nullif(trim(p ->> 'serve_igreja'), ''),
+  insert into public.esposas (id, nome, whatsapp, foto, igreja, pastor, pastor_whatsapp, serve_igreja, marido_nome, marido_numero, area_1, area_2, historico, historico_outra) values (
+    (p ->> 'id')::uuid, trim(p ->> 'nome'), public.so_digitos(p ->> 'whatsapp'), pasta_foto::text || '/01.jpg', trim(p ->> 'igreja'), trim(p ->> 'pastor'), public.so_digitos(p ->> 'pastor_whatsapp'), nullif(trim(p ->> 'serve_igreja'), ''),
     trim(p ->> 'marido_nome'), public.so_digitos(p ->> 'marido_numero'), (p ->> 'area_1')::uuid, (p ->> 'area_2')::uuid, h, case when h ? 'outra' then nullif(trim(p ->> 'historico_outra'), '') end);
   delete from privado.esposas_fotos where pasta = pasta_foto;
   return json_build_object('status', 'ok');
@@ -138,7 +155,7 @@ create or replace function public.esposas_lista() returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.esposas_exige();
-  return json_build_object('quem', privado.esposas_quem(), 'geral', privado.esposas_geral(), 'abertas', (select abertas from public.esposas_config),
+  return json_build_object('quem', privado.esposas_quem(), 'geral', privado.esposas_geral(), 'minha_area', privado.esposas_minha_area(), 'abertas', (select abertas from public.esposas_config),
     'areas', (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'descr', descr, 'ativa', ativa) order by criada_em), '[]') from public.esposas_areas),
     -- Do cadastro do marido sai só o resultado da conferência, nunca os dados dele.
     'lista', (select coalesce(json_agg(to_jsonb(e) || jsonb_build_object('marido', case when m.iguais is null then 'sem_ficha' when m.iguais >= 2 then 'confere' else 'diferente' end) order by e.criado_em desc), '[]')
@@ -149,10 +166,12 @@ end $$;
 /* Só mexe no que veio: no_grupo, observacoes, area_selecionada (nula tira a seleção). */
 create or replace function public.esposa_marca(p_id uuid, p jsonb) returns json
 language plpgsql security definer set search_path = '' as $$
-declare q text := privado.esposas_quem(); a uuid;
+declare q text := privado.esposas_quem(); a uuid; m uuid := privado.esposas_minha_area();
 begin
   perform privado.esposas_exige();
   a := (p ->> 'area_selecionada')::uuid;
+  -- Quem coordena uma área só põe na própria equipe quem está livre, e só tira da própria equipe.
+  if m is not null and p ? 'area_selecionada' and (a is not null and a <> m or exists (select 1 from public.esposas where id = p_id and area_selecionada <> m)) then return json_build_object('status', 'outra_area'); end if;
   update public.esposas e set no_grupo = coalesce((p ->> 'no_grupo')::boolean, e.no_grupo),
     observacoes = case when p ? 'observacoes' then nullif(trim(p ->> 'observacoes'), '') else e.observacoes end,
     area_selecionada = case when p ? 'area_selecionada' then a else e.area_selecionada end,
@@ -164,15 +183,15 @@ exception when check_violation or foreign_key_violation or invalid_text_represen
 end $$;
 create or replace function public.esposa_apaga(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
-begin perform privado.esposas_exige(); delete from public.esposas where id = p_id; end $$;
+begin perform privado.esposas_exige_todas(); delete from public.esposas where id = p_id; end $$;
 create or replace function public.esposas_abertas(p_sim boolean) returns void
 language plpgsql security definer set search_path = '' as $$
-begin perform privado.esposas_exige(); update public.esposas_config set abertas = p_sim where id = 1; end $$;
+begin perform privado.esposas_exige_todas(); update public.esposas_config set abertas = p_sim where id = 1; end $$;
 /* Área nova (sem p_id) ou alterada. Tirar uma área só a esconde: as fichas antigas continuam certas. */
 create or replace function public.esposas_area(p_id uuid, p_nome text, p_descr text, p_ativa boolean) returns json
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform privado.esposas_exige();
+  perform privado.esposas_exige_todas();
   if p_ativa and exists (select 1 from public.esposas_areas where ativa and privado.limpa(nome) = privado.limpa(p_nome) and id is distinct from p_id) then return json_build_object('status', 'ja_existe'); end if;
   if p_id is null then insert into public.esposas_areas (nome, descr) values (trim(p_nome), nullif(trim(p_descr), ''));
   else update public.esposas_areas set nome = trim(p_nome), descr = nullif(trim(p_descr), ''), ativa = p_ativa where id = p_id; end if;
@@ -183,18 +202,18 @@ create or replace function public.esposas_equipe_lista() returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.esposas_exige(true);
-  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'whatsapp', whatsapp) order by criado_em), '[]') from public.esposas_equipe);
+  return (select coalesce(json_agg(json_build_object('id', id, 'nome', nome, 'whatsapp', whatsapp, 'area', area) order by criado_em), '[]') from public.esposas_equipe);
 end $$;
-create or replace function public.esposas_equipe_poe(p_nome text, p_whatsapp text, p_nascimento text) returns json
+create or replace function public.esposas_equipe_poe(p_nome text, p_whatsapp text, p_nascimento text, p_area uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
 declare d text := public.so_digitos(p_nascimento);
 begin
   perform privado.esposas_exige(true);
   if length(d) <> 8 then return json_build_object('status', 'dados_invalidos'); end if;
-  insert into public.esposas_equipe (nome, whatsapp, doc_hash) values (trim(p_nome), public.so_digitos(p_whatsapp), extensions.crypt(d, extensions.gen_salt('bf', 9)));
+  insert into public.esposas_equipe (nome, whatsapp, doc_hash, area) values (trim(p_nome), public.so_digitos(p_whatsapp), extensions.crypt(d, extensions.gen_salt('bf', 9)), p_area);
   return json_build_object('status', 'ok');
 exception when unique_violation then return json_build_object('status', 'ja_existe');
-  when check_violation or not_null_violation then return json_build_object('status', 'dados_invalidos');
+  when check_violation or not_null_violation or foreign_key_violation then return json_build_object('status', 'dados_invalidos');
 end $$;
 create or replace function public.esposas_equipe_tira(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -211,18 +230,18 @@ create policy "envio da foto da esposa" on storage.objects for insert to anon, a
 drop policy if exists "coordenacao das esposas abre fotos" on storage.objects;
 create policy "coordenacao das esposas abre fotos" on storage.objects for select to authenticated using (bucket_id = 'esposas' and privado.esposas_quem() is not null);
 drop policy if exists "coordenacao das esposas apaga fotos" on storage.objects;
-create policy "coordenacao das esposas apaga fotos" on storage.objects for delete to authenticated using (bucket_id = 'esposas' and privado.esposas_quem() is not null);
+create policy "coordenacao das esposas apaga fotos" on storage.objects for delete to authenticated using (bucket_id = 'esposas' and privado.esposas_quem() is not null and privado.esposas_minha_area() is null);
 
 /* ---------- Permissões de execução ---------- */
 do $$ declare f text; begin
   foreach f in array array['esposas_abre()','esposas_foto_abre(text)','esposa_inscreve(jsonb)'] loop
     execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
   end loop;
-  foreach f in array array['esposas_entrar(text,text)','esposas_sair()','esposas_lista()','esposa_marca(uuid,jsonb)','esposa_apaga(uuid)','esposas_abertas(boolean)','esposas_area(uuid,text,text,boolean)','esposas_equipe_lista()','esposas_equipe_poe(text,text,text)','esposas_equipe_tira(uuid)'] loop
+  foreach f in array array['esposas_entrar(text,text)','esposas_sair()','esposas_lista()','esposa_marca(uuid,jsonb)','esposa_apaga(uuid)','esposas_abertas(boolean)','esposas_area(uuid,text,text,boolean)','esposas_equipe_lista()','esposas_equipe_poe(text,text,text,uuid)','esposas_equipe_tira(uuid)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
-revoke execute on function privado.esposas_geral(), privado.esposas_quem(), privado.esposas_exige(boolean), privado.esposas_foto_ok(text) from public, anon, authenticated;
+revoke execute on function privado.esposas_geral(), privado.esposas_quem(), privado.esposas_minha_area(), privado.esposas_exige_todas(), privado.esposas_exige(boolean), privado.esposas_foto_ok(text) from public, anon, authenticated;
 grant execute on function privado.esposas_foto_ok(text) to anon, authenticated;
-grant execute on function privado.esposas_quem() to authenticated;
+grant execute on function privado.esposas_quem(), privado.esposas_minha_area() to authenticated;
 notify pgrst, 'reload schema';
