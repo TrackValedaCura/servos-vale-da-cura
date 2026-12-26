@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Álbum dos TOPs · Track Vale da Cura</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="assets/escudo-vale-da-cura.png">
+<link rel="stylesheet" href="assets/fontes/fontes.css">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+:root{color-scheme:dark}
+h1,h2,p{margin:0}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange-2);outline-offset:2px}
+.capa{position:relative;isolation:isolate;background:#0a0a0a url(assets/album/capa.jpg) center 60%/cover no-repeat;min-height:min(66vh,560px);display:flex;flex-direction:column;justify-content:space-between}
+.capa::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,10,.72),rgba(10,10,10,.12) 34%,rgba(10,10,10,.5) 66%,var(--bg))}
+.faixa,.dentro{width:100%;max-width:1320px;margin:0 auto;padding-inline:clamp(16px,4vw,48px)}
+.faixa{display:flex;align-items:center;justify-content:space-between;padding-block:18px}.faixa img{height:62px;width:auto}
+.volta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,10,.6);color:#fff;text-decoration:none;font-weight:600;font-size:15.5px}.volta:hover{border-color:var(--orange)}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(52px,9vw,108px);line-height:.9;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+.capa p{margin-top:12px;font-size:clamp(17px,1.6vw,20px);max-width:44ch;text-shadow:0 1px 12px #000}
+.abas{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:26px}
+.abas .dentro{display:flex;gap:4px}
+.abas a{flex:0 1 150px;display:grid;place-items:center;min-height:56px;color:var(--muted);text-decoration:none;font-family:var(--display);font-weight:800;font-size:25px;letter-spacing:.03em;border-bottom:4px solid transparent}.abas a:hover{color:var(--text)}.abas a[aria-current]{color:var(--text);border-color:var(--orange)}
+section{padding-top:40px;scroll-margin-top:50px}
+.tit{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;margin-bottom:16px}.tit h2{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(42px,5.5vw,64px);line-height:1}.tit p{color:var(--muted);font-size:17px}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;grid-auto-flow:dense}
+.f{position:relative;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--panel);aspect-ratio:3/2}
+.f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}.f:hover img{transform:scale(1.04)}
+.f.g{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}.f.v{grid-row:span 2;aspect-ratio:auto}
+.fim{text-align:center;padding:64px 18px 56px}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#050505;color:#fff;overflow:hidden}
+dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.topo,.pe{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px}
+.topo b{font-family:var(--display);font-size:21px;font-weight:700;letter-spacing:.03em}.topo span{color:var(--muted);font-weight:500;margin-left:8px;font-variant-numeric:tabular-nums}
+.palco{display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden;touch-action:pan-y pinch-zoom}.palco img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;min-height:0}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line-2);background:none;color:#fff;font-weight:600;font-size:15.5px;text-decoration:none}.bt:hover{border-color:var(--orange)}.pe{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:760px){.grade{grid-template-columns:1fr 1fr;gap:5px}.f.g{grid-row:auto;aspect-ratio:3/2}.abas .dentro{padding-inline:0}.abas a{flex:1}section{padding-top:30px}.faixa img{height:52px}.pe .bt{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="capa">
+  <div class="faixa"><a class="volta" href="./">Página inicial</a><img src="assets/escudo-vale-da-cura.png" alt="Track Vale da Cura"></div>
+  <div class="dentro"><h1>Álbum dos TOPs</h1><p>Quem subiu a montanha e quem serviu nos últimos TOPs em Boa Vista. Toque na foto para ampliar.</p></div>
+</header>
+<nav class="abas" aria-label="Escolha o TOP"><div class="dentro" id="abas"></div></nav>
+<main class="dentro" id="app"></main>
+<p class="fim"><a class="volta" href="./">Voltar para a página inicial</a></p>
+<dialog id="dg" aria-label="Foto ampliada">
+  <div class="topo"><b id="onde"></b><button class="bt" id="fecha">Fechar</button></div>
+  <div class="palco" id="palco"><img id="foto" alt=""></div>
+  <div class="pe"><button class="bt" id="ant">Anterior</button><a class="bt" id="baixa" download>Baixar</a><button class="bt" id="pro">Próxima</button></div>
+</dialog>
+<script>
+/* Fotos em assets/album/TOP/: 01.jpg é a grande e m01.jpg a miniatura. Para somar fotos, siga a numeração e mude o total.
+   "em pé" lista as fotos verticais. */
+const TOPS=[
+  {n:'1908',quando:'12 a 15 de novembro de 2026',total:40,emPe:[20]},
+  {n:'1768',quando:'Agosto de 2026',total:38,emPe:[34,35]},
+  {n:'1722',quando:'Maio de 2026',total:35,emPe:[]}];
+const $=s=>document.querySelector(s), z=n=>String(n).padStart(2,'0'), end=(t,i,m)=>`assets/album/${t.n}/${m?'m':''}${z(i)}.jpg`;
+$('#abas').innerHTML=TOPS.map(t=>`<a href="#top-${t.n}">${t.n}</a>`).join('');
+$('#app').innerHTML=TOPS.map((t,k)=>`<section id="top-${t.n}"><div class="tit"><h2>TOP ${t.n}</h2><p>${t.quando}</p></div><div class="grade">${
+  Array.from({length:t.total},(_,x)=>x+1).map(i=>{const v=t.emPe.includes(i),g=!v&&i%9===1;return `<button class="f${g?' g':v?' v':''}" data-t="${k}" data-i="${i}" aria-label="Ampliar a foto ${i} do TOP ${t.n}"><img src="${end(t,i,!g)}" loading="lazy" decoding="async" alt="TOP ${t.n}, foto ${i}"></button>`}).join('')}</div></section>`).join('');
+
+/* Aba do TOP que está na tela */
+const marca=()=>{let a=0;TOPS.forEach((t,k)=>{if($('#top-'+t.n).getBoundingClientRect().top<innerHeight*.45)a=k});document.querySelectorAll('.abas a').forEach((x,k)=>k===a?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current'))};
+addEventListener('scroll',marca,{passive:true});marca();
+
+/* Foto ampliada. O botão voltar do celular fecha a foto, sem sair do álbum. */
+const dg=$('#dg'),foto=$('#foto');let T=0,I=1;
+function mostra(){const t=TOPS[T],u=end(t,I);foto.src=u;foto.alt=`TOP ${t.n}, foto ${I}`;$('#onde').innerHTML=`TOP ${t.n}<span>${I} de ${t.total}</span>`;$('#baixa').href=u;$('#baixa').download=`TOP-${t.n}-foto-${z(I)}.jpg`;[1,-1].forEach(d=>{const p=new Image();p.src=end(t,roda(d))})}
+const roda=d=>{const n=TOPS[T].total;return(I-1+d+n)%n+1},vai=d=>{I=roda(d);mostra()};
+const some=()=>{if(dg.open)dg.close();document.body.style.overflow=''},fecha=()=>history.state&&history.state.foto?history.back():some();
+$('#app').addEventListener('click',e=>{const b=e.target.closest('.f');if(!b)return;T=+b.dataset.t;I=+b.dataset.i;mostra();dg.showModal();document.body.style.overflow='hidden';history.pushState({foto:1},'')});
+addEventListener('popstate',some);
+dg.addEventListener('cancel',e=>{e.preventDefault();fecha()});
+$('#fecha').onclick=fecha;$('#ant').onclick=()=>vai(-1);$('#pro').onclick=()=>vai(1);
+$('#palco').onclick=e=>{if(e.target.id==='palco')fecha()};
+addEventListener('keydown',e=>{if(!dg.open)return;if(e.key==='ArrowRight')vai(1);if(e.key==='ArrowLeft')vai(-1)});
+let x0=null;$('#palco').addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+$('#palco').addEventListener('touchend',e=>{if(x0===null||(window.visualViewport&&visualViewport.scale>1.05))return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>45)vai(d<0?1:-1);x0=null});
+</script>
+</body>
+</html>
