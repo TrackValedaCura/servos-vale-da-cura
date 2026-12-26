@@ -58,7 +58,7 @@
   let areas = [], pick = [], vezes = {}, foto = null, pasta = null, id = null, passo = 0;
   const campo = (k, rot, attr, erro, cls) => `<div class="c ${cls || ""}"><label for="${k}">${rot}</label><input class="input" id="${k}" ${attr}><span class="err">${erro}</span></div>`;
   const simNao = (k, erro) => `<div class="op" role="radiogroup">${[["sim", "Sim"], ["nao", "Não"]].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join("")}</div><span class="err" style="margin-top:8px">${erro}</span>`;
-  const CAPA = `<section class="capa"><div><img class="esc" src="assets/escudo-vale-da-cura.png" alt=""><div><h1 class="display">Esposas que servem</h1><p>Enquanto ele sobe a montanha, você também pode servir. Faça a sua pré-inscrição: leva uns 3 minutos.</p></div></div></section>`;
+  const CAPA = `<section class="capa"><div><img class="esc" src="assets/escudo-vale-da-cura.png" alt=""><div><h1 class="display">Esposas de Legendário</h1><p>Enquanto ele sobe a montanha, você também pode servir. Faça a sua pré-inscrição: leva uns 3 minutos.</p></div></div></section>`;
   const PE = '<p class="pe"><a href="#painel">Entrada da coordenação</a></p>';
 
   async function telaInscricao() {
@@ -193,7 +193,7 @@
     catch (e) { if (location.hash !== "#painel") return; if (e.code === "42501") return telaEntrar(); app.innerHTML = `<div class="wrap"><p>${esc(erroTxt(e))}</p><p style="margin-top:16px"><button class="b pri" id="denovo">Tentar de novo</button></p></div>`; $("#denovo").onclick = telaPainel; return; }
     if (location.hash !== "#painel") return;
     $("#canto").innerHTML = '<button class="b" data-a="sair">Sair</button>';
-    app.innerHTML = `<div class="wrap"><div class="topo"><div><h1>Esposas</h1><p class="dica" id="oi" style="margin-top:8px"></p></div><div class="acoes" id="acoes"></div></div><div class="nums" id="nums"></div>
+    app.innerHTML = `<div class="wrap"><div class="topo"><div><h1>Esposas de Legendário</h1><p class="dica" id="oi" style="margin-top:8px"></p></div><div class="acoes" id="acoes"></div></div><div class="nums" id="nums"></div>
       <div class="filtros"><input class="input" id="q" type="search" placeholder="Buscar por nome, marido, número ou igreja" aria-label="Buscar"><select class="input" id="f-area" aria-label="Área"></select><select class="input" id="f-exp" aria-label="Experiência"><option value="">Toda experiência</option><option value="n">Nunca serviu</option><option value="s">Já serviu</option></select></div><div class="lista" id="lista"></div></div>`;
     F = { sit: "", q: "", area: "", exp: "" };
     $("#q").oninput = (e) => { F.q = e.target.value; desenha(); }; $("#f-area").onchange = (e) => { F.area = e.target.value; desenha(); }; $("#f-exp").onchange = (e) => { F.exp = e.target.value; desenha(); };
@@ -236,7 +236,7 @@
     const X = window.XLSX, cab = ["Nome", "WhatsApp", "Marido", "Nº do marido", "Conferência do marido", "Igreja", "Serve na igreja", "1ª opção", "2ª opção", "Vezes que serviu", "Onde já serviu", "Selecionada para", "No grupo", "Observações"];
     const ws = X.utils.aoa_to_sheet([cab, ...P.lista.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((e) => [e.nome, tel(e.whatsapp), e.marido_nome, e.marido_numero, MARIDO[e.marido][0], e.igreja, e.serve_igreja || "Não", areaDe(e.area_1), e.area_2 ? areaDe(e.area_2) : "", soma(e.historico), historico(e), e.area_selecionada ? areaDe(e.area_selecionada) : "", e.no_grupo ? "Sim" : "Não", e.observacoes || ""])]);
     ws["!cols"] = [30, 17, 30, 13, 26, 28, 22, 16, 16, 10, 34, 18, 10, 40].map((w) => ({ wch: w })); ws["!autofilter"] = { ref: ws["!ref"] };
-    cab.forEach((_, i) => { ws[X.utils.encode_cell({ r: 0, c: i })].s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "FF4D0A" } } }; });
+    cab.forEach((_, i) => { ws[X.utils.encode_cell({ r: 0, c: i })].s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "D63384" } } }; });
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Esposas"); X.writeFile(wb, "esposas-vale-da-cura.xlsx");
   }
   const ST = { ja_existe: "Já existe.", dados_invalidos: "Confira os dados.", nao_encontrada: "Essa ficha não existe mais." };
