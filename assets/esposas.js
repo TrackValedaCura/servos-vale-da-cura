@@ -236,23 +236,26 @@
     $("#q-tel").oninput = (e) => { e.target.value = tel(e.target.value); }; $("#q-nasc").oninput = (e) => { e.target.value = data(e.target.value); };
   }
   /* Pré-cadastro: quem veio das planilhas e ainda não fez a pré-inscrição. */
-  let V = [], fv = "", qv = "";
+  let V = [], fv = "", qv = "", av = "";
+  const pediu = (v) => (v.voluntaria || []).map((t) => `TOP ${t.top}: queria ${[t.area_1, t.area_2 || t.segunda_texto].filter(Boolean).join(", depois ")}`).join("; ");
   const FV = { "": ["faltam se inscrever", (v) => !v.inscrita], conferir: ["para conferir", (v) => !v.inscrita && !!v.conferir], inscrita: ["já se inscreveram", (v) => v.inscrita] };
   const convite = (v) => `https://wa.me/55${v.whatsapp}?text=${encodeURIComponent(`Olá${v.nome && !v.conferir ? ", " + v.nome.split(" ")[0] : ""}! Aqui é da coordenação das Esposas de Legendário, do Vale da Cura. Faça a sua pré-inscrição para servir: ${location.href.split("#")[0]}`)}`;
   async function telaPrevia() {
-    V = await D.previa(); qv = "";
-    janela("Pré-cadastro", `<p class="dica">Quem veio das planilhas. Quando ela faz a pré-inscrição, sai desta lista sozinha.</p><div class="acoes" id="v-nums" style="margin-top:16px"></div><input class="input" id="v-q" type="search" style="margin-top:12px" placeholder="Buscar por nome, marido ou número" aria-label="Buscar no pré-cadastro"><div id="v-lista" style="margin-top:8px"></div>`);
+    V = await D.previa(); qv = ""; const nomes = V.reduce((l, v) => l.concat(...(v.voluntaria || []).map((t) => [t.area_1, t.area_2])), []).filter((a, i, l) => a && l.indexOf(a) === i).sort((a, b) => a.localeCompare(b, "pt")); if (!nomes.includes(av)) av = "";
+    janela("Pré-cadastro", `<p class="dica">Quem veio das planilhas. Quando ela faz a pré-inscrição, sai desta lista sozinha.</p><div class="acoes" id="v-nums" style="margin-top:16px"></div><input class="input" id="v-q" type="search" style="margin-top:12px" placeholder="Buscar por nome, marido ou número" aria-label="Buscar no pré-cadastro">${nomes.length ? `<select class="input" id="v-area" style="margin-top:8px" aria-label="Área que pediu"><option value="">Todas, com ou sem área pedida</option>${nomes.map((a) => `<option ${a === av ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>` : ""}<div id="v-lista" style="margin-top:8px"></div>`);
+    if ($("#v-area")) $("#v-area").onchange = (e) => { av = e.target.value; desenhaPrevia(); };
     $("#v-q").oninput = (e) => { qv = e.target.value; desenhaPrevia(); }; desenhaPrevia();
   }
   function desenhaPrevia() {
-    const q = norm(qv).trim(), l = V.filter((v) => FV[fv][1](v) && (!q || norm([v.nome, v.marido_nome, v.marido_numero, v.whatsapp].join(" ")).includes(q)));
-    $("#v-nums").innerHTML = Object.keys(FV).map((k) => `<button class="b ${fv === k ? "pri" : ""}" data-fv="${k}" aria-pressed="${fv === k}">${V.filter(FV[k][1]).length} ${FV[k][0]}</button>`).join("");
-    $("#v-lista").innerHTML = l.map((v) => `<div class="lin" style="flex-wrap:wrap"><span style="flex-basis:220px"><b>${esc(v.nome || "Sem nome")}</b><br><small class="dica">Marido: ${esc(v.marido_nome)}${v.marido_numero ? `, nº ${esc(v.marido_numero)}` : ""}</small>${v.servicos.length ? `<br><small class="dica">Já serviu: ${esc(v.servicos.map((s) => `${s.area}, TOP ${s.top}`).join("; "))}</small>` : ""}${v.conferir && !v.inscrita ? `<br><span class="et warn" style="display:inline-block;margin-top:6px">Conferir: ${esc(v.conferir)}</span>` : ""}</span>
-      ${v.inscrita ? '<span class="et ok" style="flex:none">Inscrita</span>' : `<span class="acoes" style="flex:none"><button class="b" data-a="previacorrige" data-id="${v.id}">Corrigir</button>${v.whatsapp ? `<a class="b" href="${esc(convite(v))}" target="_blank" rel="noopener">Convidar</a>` : ""}</span>`}</div>`).join("") || `<p class="vazio">${V.length ? "Ninguém aqui." : "O pré-cadastro está vazio."}</p>`;
+    const q = norm(qv).trim(), naArea = (v) => !av || (v.voluntaria || []).some((t) => t.area_1 === av || t.area_2 === av), l = V.filter((v) => FV[fv][1](v) && naArea(v) && (!q || norm([v.nome, v.marido_nome, v.marido_numero, v.whatsapp].join(" ")).includes(q)));
+    $("#v-nums").innerHTML = Object.keys(FV).map((k) => `<button class="b ${fv === k ? "pri" : ""}" data-fv="${k}" aria-pressed="${fv === k}">${V.filter((v) => naArea(v) && FV[k][1](v)).length} ${FV[k][0]}</button>`).join("");
+    $("#v-lista").innerHTML = l.map((v) => `<div class="lin" style="flex-wrap:wrap"><span style="flex-basis:220px"><b>${esc(v.nome || "Sem nome")}</b><br><small class="dica">Marido: ${esc(v.marido_nome || "não informado")}${v.marido_numero ? `, nº ${esc(v.marido_numero)}` : ""}</small>${v.servicos.length ? `<br><small class="dica">Já serviu: ${esc(v.servicos.map((s) => `${s.area}, TOP ${s.top}`).join("; "))}</small>` : ""}${pediu(v) ? `<br><small class="dica">${esc(pediu(v))}</small>` : ""}${v.conferir && !v.inscrita ? `<br><span class="et warn" style="display:inline-block;margin-top:6px">Conferir: ${esc(v.conferir)}</span>` : ""}</span>
+      ${v.inscrita ? '<span class="et ok" style="flex:none">Inscrita</span>' : `<span class="acoes" style="flex:none"><button class="b" data-a="previacorrige" data-id="${v.id}">Ver ficha</button>${v.whatsapp ? `<a class="b" href="${esc(convite(v))}" target="_blank" rel="noopener">Convidar</a>` : ""}</span>`}</div>`).join("") || `<p class="vazio">${V.length ? "Ninguém aqui." : "O pré-cadastro está vazio."}</p>`;
   }
   function telaCorrige(i) {
     const v = V.find((x) => x.id === i); if (!v) return; apagar = null;
-    janela("Corrigir pré-cadastro", `<p class="dica">Marido: ${esc(v.marido_nome)}${v.marido_numero ? `, nº ${esc(v.marido_numero)}` : ""}</p>${v.conferir ? `<p class="av">Conferir: ${esc(v.conferir)}.${v.original ? `<br>Na planilha estava: ${esc(v.original)}` : ""}</p>` : ""}
+    janela(v.nome || "Sem nome", `<p class="dica">Marido: ${esc(v.marido_nome || "não informado")}${v.marido_numero ? `, nº ${esc(v.marido_numero)}` : ""}</p>${v.conferir ? `<p class="av">Conferir: ${esc(v.conferir)}.${v.original ? `<br>Na planilha estava: ${esc(v.original)}` : ""}</p>` : ""}
+      ${(v.voluntaria || []).map((t) => `<div class="blc"><b>Inscrição no TOP ${esc(t.top)}</b><p class="dica">${[["Queria servir em", [t.area_1, t.area_2 || t.segunda_texto].filter(Boolean).join(", depois ")], ["Já serviu antes", t.ja_serviu ? "Sim" + (t.tops ? `, respondeu: ${t.tops}` : "") : "Não"], ["Igreja", t.igreja], ["Na igreja", t.serve_igreja], ["Dias", t.dias], ["Horários", t.turnos], ["Observação", t.obs]].filter((x) => x[1]).map((x) => `${x[0]}: ${esc(x[1])}`).join("<br>")}</p></div>`).join("")}
       <form id="f-previa" class="blc" data-id="${v.id}" novalidate><b>Nome dela</b><input class="input" id="v-nome" maxlength="120" value="${esc(v.nome || "")}" aria-label="Nome dela"><b>WhatsApp dela</b><input class="input" id="v-tel" type="tel" inputmode="tel" value="${esc(tel(v.whatsapp))}" placeholder="(95) 99999-9999" aria-label="WhatsApp dela"><button class="b pri">Está certo, salvar</button></form>
       <div class="acoes" style="margin-top:14px"><button class="b" data-a="previa">Voltar</button><button class="b mau" data-a="previaapaga" data-id="${v.id}">Tirar da lista</button></div>`);
     $("#v-tel").oninput = (e) => { e.target.value = tel(e.target.value); };
@@ -264,7 +267,14 @@
     const ws = X.utils.aoa_to_sheet([cab, ...P.lista.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt")).map((e) => [e.nome, tel(e.whatsapp), e.marido_nome, e.marido_numero, MARIDO[e.marido][0], e.igreja, e.pastor, tel(e.pastor_whatsapp), e.serve_igreja || "Não", areaDe(e.area_1), e.area_2 ? areaDe(e.area_2) : "", soma(e.historico), historico(e), e.area_selecionada ? areaDe(e.area_selecionada) : "", e.no_grupo ? "Sim" : "Não", e.observacoes || ""])]);
     ws["!cols"] = [30, 17, 30, 13, 26, 28, 26, 17, 22, 16, 16, 10, 34, 18, 10, 40].map((w) => ({ wch: w })); ws["!autofilter"] = { ref: ws["!ref"] };
     cab.forEach((_, i) => { ws[X.utils.encode_cell({ r: 0, c: i })].s = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "D63384" } } }; });
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Esposas"); X.writeFile(wb, "esposas-vale-da-cura.xlsx");
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Esposas"); 
+    if (!P.minha_area) {
+      const cp = ["Nome", "WhatsApp", "Marido", "Nº do marido", "Situação", "Conferir", "1ª opção pedida", "2ª opção pedida", "Já serviu antes", "TOPs (resposta dela)", "Igreja", "Área na igreja", "Dias", "Horários", "Observação"];
+      const wp = X.utils.aoa_to_sheet([cp, ...(await D.previa()).map((v) => { const t = (v.voluntaria || [])[0] || {}; return [v.nome || "", tel(v.whatsapp), v.marido_nome || "", v.marido_numero || "", v.inscrita ? "Já se inscreveu" : "Falta se inscrever", v.conferir || "", t.area_1 || "", t.area_2 || t.segunda_texto || "", t.top ? (t.ja_serviu ? "Sim" : "Não") : "", t.tops || "", t.igreja || "", t.serve_igreja || "", t.dias || "", t.turnos || "", t.obs || ""]; })]);
+      wp["!cols"] = [30, 17, 30, 13, 20, 36, 18, 18, 14, 22, 26, 26, 30, 18, 40].map((w) => ({ wch: w })); wp["!autofilter"] = { ref: wp["!ref"] };
+      cp.forEach((_, i) => { wp[X.utils.encode_cell({ r: 0, c: i })].s = ws.A1.s; }); X.utils.book_append_sheet(wb, wp, "Pré-cadastro");
+    }
+    X.writeFile(wb, "esposas-vale-da-cura.xlsx");
   }
   const ST = { ja_existe: "Já existe.", outra_area: "Ela já está na equipe de outra área.", dados_invalidos: "Confira os dados.", nao_encontrada: "Essa ficha não existe mais." };
   const certo = (r) => { if (r && r.status && r.status !== "ok") { avisa(ST[r.status] || "Não deu certo."); return false; } return true; };

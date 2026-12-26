@@ -9,10 +9,10 @@ create table if not exists public.esposas_areas (
   id uuid primary key default gen_random_uuid(), nome text not null check (char_length(nome) between 2 and 40),
   descr text check (char_length(descr) <= 80), ativa boolean not null default true, criada_em timestamptz not null default clock_timestamp()
 );
--- Áreas provisórias: a coordenação troca pelo painel.
+-- As áreas do formulário de voluntárias do TOP 1908. A coordenação muda pelo painel.
 insert into public.esposas_areas (nome, descr) select x.n, x.d from (values
-  ('Intercessão', 'Oração antes e durante o TOP'), ('Cozinha', 'Preparo e distribuição das refeições'), ('Recepção', 'Acolhimento das famílias'),
-  ('Louvor', 'Música e adoração'), ('Decoração', 'Preparação dos ambientes'), ('Mídias', 'Fotos, vídeos e redes sociais'), ('Apoio', 'Organização e materiais')
+  ('Vendas', 'Loja oficial, de quarta a domingo'), ('Recepção', 'Acolhimento e credenciamento'), ('Intercessão', 'Oração antes e durante o TOP e live de 21 dias'), ('Mídia', 'Comunicação, redes sociais, lives, fotos e vídeos'),
+  ('Logística', 'Organização, montagem e desmontagem'), ('Relações Públicas', 'Acolhimento das esposas, cronograma, brindes e entrevistas'), ('Cantina', 'Vendas na quinta e no domingo'), ('Ornamentação', 'Decoração e ambientação')
 ) x(n, d) where not exists (select 1 from public.esposas_areas);
 
 create table if not exists public.esposas (
@@ -220,14 +220,14 @@ language plpgsql security definer set search_path = '' as $$
 begin perform privado.esposas_exige(true); delete from public.esposas_equipe where id = p_id; end $$;
 
 /* ---------- Pré-cadastro: quem já conhecemos por planilha e ainda não se inscreveu ---------- */
--- Só para quem coordena todas as áreas. "inscrita": já fez a pré-inscrição, achada pelo WhatsApp dela ou pelo número do marido.
+-- Só para quem coordena todas as áreas. "inscrita": já fez a pré-inscrição, achada pelo WhatsApp dela, ou pelo número do marido com o mesmo primeiro nome.
 create or replace function public.esposas_previa_lista() returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.esposas_exige_todas();
   return (select coalesce(json_agg(json_build_object('id', v.id, 'nome', v.nome, 'whatsapp', v.whatsapp, 'marido_nome', v.marido_nome, 'marido_numero', v.marido_numero, 'conferir', v.conferir,
-      'original', case when v.conferir is not null then v.original end, 'servicos', v.servicos,
-      'inscrita', exists (select 1 from public.esposas e where e.whatsapp = v.whatsapp or e.marido_numero = v.marido_numero)) order by privado.limpa(v.nome), v.chave), '[]') from public.esposas_previa v);
+      'original', case when v.conferir is not null then v.original end, 'servicos', v.servicos, 'voluntaria', v.voluntaria,
+      'inscrita', exists (select 1 from public.esposas e where e.whatsapp = v.whatsapp or e.marido_numero = v.marido_numero and (v.nome is null or split_part(privado.limpa(e.nome), ' ', 1) = split_part(privado.limpa(v.nome), ' ', 1)))) order by privado.limpa(v.nome), v.chave), '[]') from public.esposas_previa v);
 end $$;
 /* Corrige nome e WhatsApp. Salvar vale como conferido, desde que os dois estejam preenchidos. */
 create or replace function public.esposa_previa_corrige(p_id uuid, p_nome text, p_whatsapp text) returns json
