@@ -44,6 +44,7 @@ select option{background:#141413}
 .capa>div{max-width:780px;margin:0 auto;display:flex;align-items:center;gap:clamp(18px,4vw,36px)}
 .capa .esc{width:clamp(104px,19vw,170px);flex:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
 .capa h1{font-size:clamp(44px,9vw,84px)}
+.capa h2{margin-top:12px;font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:clamp(24px,3.4vw,34px);line-height:1.05;color:#fff}
 .capa p{margin-top:12px;color:#d7d3cb;font-size:clamp(16px,2vw,18px);max-width:46ch}
 .cartao{position:relative;overflow:hidden;max-width:780px;margin:0 auto 60px;background:linear-gradient(180deg,var(--panel),var(--bg-2));border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,40px)}
 .quadro{padding:0 clamp(12px,4vw,56px)}
@@ -89,13 +90,13 @@ select option{background:#141413}
 .feito h2{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(34px,5vw,46px);line-height:1}
 .feito p{color:var(--muted);margin:14px auto 0;max-width:46ch}
 .pe{text-align:center;padding:0 16px 46px}.pe a{color:var(--muted);font-size:15px;display:inline-block;padding:10px}
-@media(max-width:620px){.g2{grid-template-columns:1fr}.areas{grid-template-columns:1fr}.area{min-height:0}.op{max-width:none}.capa>div{align-items:center}}
+@media(max-width:620px){.capa h1{font-size:clamp(32px,11vw,54px)}.capa h2{font-size:clamp(20px,6.1vw,30px)}.capa .esc{width:88px}.g2{grid-template-columns:1fr}.areas{grid-template-columns:1fr}.area{min-height:0}.op{max-width:none}.capa>div{align-items:center}}
 
 /* Fotos dos dois lados do formulário, só no computador */
 .mural{display:none}
 @media(min-width:1100px){
 .insc{--meio:clamp(540px,46vw,820px);--lado:calc((100% - var(--meio))/2)}
-.insc.com-mural{padding:0 var(--lado)}.com-mural .capa::before{background:none}.com-mural .capa,.com-mural .quadro{padding-left:22px;padding-right:22px}.com-mural .capa h1{font-size:clamp(48px,4.4vw,76px)}
+.insc.com-mural{padding:0 var(--lado)}.com-mural .capa::before{background:none}.com-mural .capa,.com-mural .quadro{padding-left:22px;padding-right:22px}.com-mural .capa h1{font-size:clamp(48px,4.4vw,76px)}.com-mural .capa h2{font-size:clamp(27px,2.5vw,36px)}
 .insc .mural{display:block}.mural section{position:fixed;top:0;bottom:0;left:0;width:var(--lado);overflow:hidden;background:#0a0a0a;z-index:2;border-right:3px solid var(--orange)}.mural section+section{left:auto;right:0;border-right:0;border-left:3px solid var(--orange)}
 .mural div{position:absolute;inset:0;background:center 25%/cover;opacity:0;transition:opacity 1.8s ease}
 .mural div.on{opacity:1;animation:perto 9s ease-out both}.mural div.sai{animation:perto 9s ease-out both}
