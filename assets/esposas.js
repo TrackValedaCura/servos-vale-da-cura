@@ -61,8 +61,9 @@
   let areas = [], pick = [], vezes = {}, foto = null, pasta = null, id = null, passo = 0;
   const campo = (k, rot, attr, erro, cls) => `<div class="c ${cls || ""}"><label for="${k}">${rot}</label><input class="input" id="${k}" ${attr}><span class="err">${erro}</span></div>`;
   const simNao = (k, erro) => `<div class="op" role="radiogroup">${[["sim", "Sim"], ["nao", "Não"]].map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join("")}</div><span class="err" style="margin-top:8px">${erro}</span>`;
-  const CAPA = `<section class="capa"><div><img class="esc" src="assets/escudo-vale-da-cura.png" alt=""><div><h1 class="display">Esposas de Legendário</h1><p>Enquanto ele sobe a montanha, você também pode servir. Faça a sua pré-inscrição: leva uns 3 minutos.</p></div></div></section>`;
-  const PE = '<p class="pe"><a href="#painel">Entrada da coordenação</a><br><a href="./">Ir para a página dos legendários</a></p>';
+  const COORD = '<nav><a class="b coord" href="#painel"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Entrada da coordenação</a></nav>';
+  const CAPA = `<section class="capa">` + COORD + `<div><img class="esc" src="assets/escudo-vale-da-cura.png" alt=""><div><h1 class="display">Esposas de Legendário</h1><p>Enquanto ele sobe a montanha, você também pode servir. Faça a sua pré-inscrição: leva uns 3 minutos.</p></div></div></section>`;
+  const PE = '<p class="pe"><a href="./">Ir para a página dos legendários</a></p>';
 
   /* No computador, fotos passam devagar ao lado do formulário. No celular nem são baixadas. */
   const FOTOS = 9, larga = window.matchMedia("(min-width:1100px)"), calma = window.matchMedia("(prefers-reduced-motion: reduce)");
