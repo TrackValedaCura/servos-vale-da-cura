@@ -216,7 +216,7 @@ const SIT={sim:['No grupo','ok'],nao:['Falta no grupo','bad'],duvida:['Conferir 
 function arruma(){
   igrejas();
   const c={}; S.l.forEach(p=>{if(p.telefone){const k=chaveDe(p);c[k]=(c[k]||0)+1}});
-  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.cur=cursoDe(p);p.falta=semCurso(p);p.semInsc=!!S.ev.abertas&&p.nosso&&!p.fora_manada&&!p.inscrito;p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
+  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.cur=cursoDe(p);p.falta=semCurso(p);p.semTD=p.falta&&!p.grupo_curso&&(!!p.curso||!p.insc_td);p.semInsc=!!S.ev.abertas&&p.nosso&&!p.fora_manada&&!p.inscrito;p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
     p.sit=p.fora_manada?'fora':p.no_grupo===true?'sim':!p.tel||p.rep?'duvida':p.no_grupo===false?'nao':'conferir'});
 }
 const marcas=()=>[...new Set(S.l.map(p=>p.marca).filter(Boolean))].sort(), tops=()=>[...new Set(S.l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
@@ -234,7 +234,7 @@ const idade=p=>{if(!p.nascimento)return null;const [a,m,d]=p.nascimento.split('-
 const menor=p=>{const i=idade(p);return i!==null&&i<18};
 
 async function carrega(){
-  const r=await P.rpc('legendarios_lista'); S.l=r.lista; S.avisos=r.avisos; S.ev=r.evento||{}; arruma();
+  const r=await P.rpc('legendarios_lista'); S.l=r.lista; S.avisos=r.avisos; S.ev=r.evento||{}; S.link=r.link_curso||''; arruma();
 }
 async function abre(){
   try{ await carrega(); desenha(); }
@@ -269,8 +269,8 @@ function avisoInsc(){
   return `<div class="chama"><button class="curso insc ${on?'on':''}" data-insc aria-pressed="${on}"><b>${l.length}</b><span>Ainda não se inscreveram para servir no ${esc(topNome())}<small>${ja} já ${ja===1?'se inscreveu':'se inscreveram'}, ${c} já ${c===1?'recebeu':'receberam'} o convite${g?`, ${g} no grupo do curso`:''}. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button><button class="b pri" data-a="convite" ${l.length?'':'disabled'}>Convidar</button></div>`;
 }
 function avisoCurso(){
-  const l=S.l.filter(p=>doTop(p)&&p.falta), on=S.serv==='curso'; if(!l.length&&!on) return '';
-  return `<button class="curso ${on?'on':''}" data-curso aria-pressed="${on}"><b>${l.length}</b><span>Nunca serviram e provavelmente não fizeram o curso<small>${l.filter(p=>p.sit==='sim').length} no grupo da Manada, ${l.filter(p=>p.sit==='nao').length} fora do grupo. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button>`;
+  const l=S.l.filter(p=>doTop(p)&&p.falta), g=l.filter(p=>p.grupo_curso).length, td=l.filter(p=>p.semTD).length, on=S.serv==='curso'; if(!l.length&&!on) return '';
+  return `<div class="chama"><button class="curso ${on?'on':''}" data-curso aria-pressed="${on}"><b>${l.length}</b><span>Nunca serviram e provavelmente não fizeram o curso<small>${l.filter(p=>p.sit==='sim').length} no grupo da Manada, ${l.filter(p=>p.sit==='nao').length} fora do grupo${g?`, ${g} já no grupo do curso`:''}. ${on?'Toque para voltar a ver todos.':'Toque para ver quem são.'}</small></span></button><button class="b pri" data-a="chamacurso" ${td?'':'disabled'}>Chamar para o curso</button></div>`;
 }
 /* As contas dos dois filtros seguem o TOP e o serviço escolhidos. */
 function filtroProf(){
@@ -297,7 +297,7 @@ const quando=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(
 const faltaOk=p=>p.sit==='nao'||p.sit==='conferir'||p.sit==='duvida';
 function corpo(v){
   return `<div class="conta"><span><b>${v.length}</b> ${v.length===1?'legendário':'legendários'} nesta lista</span><div class="acoes"><button class="b pri" data-a="mensagem" ${v.length?'':'disabled'}>Mandar mensagem</button><button class="b" data-a="vcf" ${v.length?'':'disabled'}>Baixar contatos</button><button class="b" data-a="xlsx" ${v.length?'':'disabled'}>Baixar planilha</button></div></div>
-  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.grupo_curso?'<small class="pf">No grupo do curso</small>':''}${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${S.serv==='insc'&&p.convidado?`<small class="pf">Convidado em ${quando(p.convite_em)}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
+  ${v.length?`<div class="lista">${v.slice(0,S.mostra).map(p=>`<div class="item"><button class="linha" data-p="${p.id}"><span><b>${esc(p.nome)}</b><small>Nº ${esc(p.numero)}${p.top?` · TOP ${esc(p.top)}`:''}${menor(p)?' · menor de idade':''}</small>${profTxt(p)||p.talvezPastor?`<small class="pf">${esc(profTxt(p))}${p.talvezPastor?(profTxt(p)?' · ':'')+'Pode ser pastor':''}</small>`:''}</span><span>${esc(telTxt(p))}<small>${!p.telefone?'':!p.tel?'Número parece errado':p.rep?'Mesmo número em outra ficha':''}</small></span><span><small>${esc(resumoServ(p))}</small>${p.grupo_curso?'<small class="pf">No grupo do curso</small>':''}${p.falta?`<small class="fc">${CURSO[p.cur][0]}</small>`:''}${S.serv==='curso'&&p.chamado_curso_em?`<small class="pf">Chamado para o curso em ${quando(p.chamado_curso_em)}</small>`:''}${S.serv==='insc'&&p.convidado?`<small class="pf">Convidado em ${quando(p.convite_em)}</small>`:''}${p.area?`<small class="pf">${p.area_indicada?'Área indicada':'Sugestão'}: ${esc(p.area)}</small>`:''}${p.outro?'<small>Número para conferir</small>':''}${!p.nosso?`<small>${esc(p.sede||'Outra sede')}</small>`:''}${p.marca?`<small>${esc(p.marca)}</small>`:''}</span><span class="et ${SIT[p.sit][1]}">${SIT[p.sit][0]}</span></button>${faltaOk(p)?`<button class="b okg" data-ok="${p.id}" aria-label="No grupo: marcar ${esc(p.nome)}">✓ No grupo</button>`:''}</div>`).join('')}</div>${v.length>S.mostra?`<button class="b mais" data-a="mais">Mostrar mais ${Math.min(100,v.length-S.mostra)}</button>`:''}`:'<div class="lista"><p class="vazio">Ninguém com esse filtro.</p></div>'}`;
 }
 const redesenhaLista=()=>{$('#corpo').innerHTML=corpo(visiveis())};
 
@@ -403,7 +403,7 @@ function telaMensagem(){
   const pronto=S.sit==='nao'&&!!S.ev.abertas, r=S.vai=separa(visiveis()), fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:'',r.curso?`${r.curso} que já ${r.curso===1?'está':'estão'} no grupo do curso`:''].filter(Boolean);
   janela('Mandar mensagem',`<p>Para os <b>${r.vai.length}</b> legendários da lista que está na tela.${fora.length?` Ficam de fora: ${fora.join(', ')}.`:''}</p>
   <div style="display:grid;gap:14px;margin-top:16px"><label class="l">Nome desta mensagem, só para vocês<input class="input" id="m-tit" maxlength="80" placeholder="Ex.: Convite para o grupo" value="${pronto?`Quem não está na Manada, ${topNome()}`:''}"></label>
-  <label class="l">Texto<textarea class="input" id="m-txt" maxlength="2000" placeholder="AHU, {nome}! …" ${pronto?'style="min-height:250px"':''}>${pronto?esc(leCv()):''}</textarea></label></div><p class="dica">Onde você escrever {nome}, entra o primeiro nome de cada um. Em {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. Para chamar ao grupo, cole no texto o link de convite do grupo.</p>
+  <label class="l">Texto<textarea class="input" id="m-txt" maxlength="2000" placeholder="AHU, {nome}! …" ${pronto?'style="min-height:250px"':''}>${pronto?esc(leCv('insc')):''}</textarea></label></div><p class="dica">Onde você escrever {nome}, entra o primeiro nome de cada um. Em {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. Para chamar ao grupo, cole no texto o link de convite do grupo.</p>
   <p class="av">Cada mensagem sai do WhatsApp de quem está enviando, uma por uma: o sistema abre a conversa com o texto pronto e você toca em enviar. Mande aos poucos, porque muitas mensagens seguidas para quem não tem o seu número salvo podem bloquear o seu WhatsApp.</p>
   <div class="fim"><button class="b pri" data-a="criaaviso" ${r.vai.length?'':'disabled'}>Criar e começar</button></div>`);
 }
@@ -428,30 +428,39 @@ async function marcaEnvio(id,sim){
 
 /* ---------- Convite para se inscrever ---------- */
 /* O texto pronto usa o nome e a data do TOP aberto. O que alguém mudar fica só neste aparelho. */
-const LINK='https://trackvaledacura.github.io/servos-vale-da-cura/', chaveCv=()=>'lgnd-convite-2:'+(S.ev.nome||'');
-const textoCv=()=>`{saudação}, meu irmão legendário! Após se formar um legendário, chegou a hora de servir outros homens e famílias. Você faz parte desta família, e o seu lugar no ${topNome()} está esperando por você.\n\nQueremos você servindo com a gente${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}. Faça a sua pré-inscrição, leva poucos minutos: ${LINK}\n\nUma vez legendário, sempre legendário. Família não abandona família. AHU!`;
-const leCv=()=>{try{return localStorage.getItem(chaveCv())||textoCv()}catch(x){return textoCv()}};
+const LINK='https://trackvaledacura.github.io/servos-vale-da-cura/', chaveCv=k=>(k==='curso'?'lgnd-curso:':'lgnd-convite-2:')+(S.ev.nome||'');
+const FIM_CV='Uma vez legendário, sempre legendário. Família não abandona família. AHU!';
+const textoCv=k=>k==='curso'?`{saudação}, meu irmão legendário! Para servir no ${topNome()}, você precisa do curso Training Day, que é obrigatório. Vamos fazer juntos, e já existe um grupo no WhatsApp para isso.\n\nEntre por aqui: {link}\n\nVocê faz parte desta família e queremos você servindo com a gente.\n\n${FIM_CV}`:`{saudação}, meu irmão legendário! Após se formar um legendário, chegou a hora de servir outros homens e famílias. Você faz parte desta família, e o seu lugar no ${topNome()} está esperando por você.\n\nQueremos você servindo com a gente${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}. Faça a sua pré-inscrição, leva poucos minutos: ${LINK}\n\n${FIM_CV}`;
+const leCv=k=>{try{return localStorage.getItem(chaveCv(k))||textoCv(k)}catch(x){return textoCv(k)}};
+/* Os dois convites usam a mesma janela, cada um com a sua lista e a sua marca de quem já recebeu. */
+const CV={
+  insc:{t:'Convidar para servir',l:p=>p.semInsc,foi:p=>p.convidado,em:'convite_em',por:'convite_por',rpc:'legendario_convidou',muda:(p,v)=>{p.convidado=v}},
+  curso:{t:'Chamar para o Training Day',l:p=>p.semTD,foi:p=>!!p.chamado_curso_em,em:'chamado_curso_em',por:'chamado_curso_por',rpc:'legendario_chamou_curso',muda:()=>{}}};
+S.cv='insc';
+const poeLink=t=>t.replace(/\{link\}/gi,()=>S.link);
 const priNome=p=>{const n=p.nome.trim().split(/\s+/)[0];return n[0].toUpperCase()+n.slice(1).toLowerCase()};
-const linkCv=(p,t)=>wa(p)+'?text='+encodeURIComponent(trocaSauda(t).replace(/\{nome\}/gi,priNome(p))), grupoCv=()=>trocaSauda($('#c-txt').value).replace(/\{nome\}/gi,'legendário');
-async function telaConvite(b){
-  b.disabled=true; try{ await carrega(); desenha(); }catch(x){ console.error(x); b.disabled=false; return avisa('Não consegui atualizar a lista. Confira a internet.'); }
+const linkCv=(p,t)=>wa(p)+'?text='+encodeURIComponent(poeLink(trocaSauda(t)).replace(/\{nome\}/gi,priNome(p))), grupoCv=()=>poeLink(trocaSauda($('#c-txt').value)).replace(/\{nome\}/gi,'legendário');
+async function telaConvite(b,k){
+  S.cv=k;  b.disabled=true; try{ await carrega(); desenha(); }catch(x){ console.error(x); b.disabled=false; return avisa('Não consegui atualizar a lista. Confira a internet.'); }
   mostraConvite();
 }
 function mostraConvite(){
-  const l=S.l.filter(p=>doTop(p)&&p.semInsc), r=separa(l), falta=r.vai.filter(p=>!p.convidado), foi=l.filter(p=>p.convidado), aberta=dg.open&&$('#c-txt'), t=aberta?aberta.value:leCv(), y=aberta?dg.scrollTop:0;
+  const c=CV[S.cv], cs=S.cv==='curso', trava=cs&&!S.link, l=S.l.filter(p=>doTop(p)&&c.l(p)), r=separa(l), falta=r.vai.filter(p=>!c.foi(p)), foi=l.filter(c.foi), aberta=dg.open&&$('#c-txt'), t=aberta?aberta.value:leCv(S.cv), y=aberta?dg.scrollTop:0;
   const fora=[r.sem?`${r.sem} sem telefone certo`:'',r.rep?`${r.rep} com telefone repetido`:'',r.pediu?`${r.pediu} que ${r.pediu===1?'pediu':'pediram'} para não receber`:'',r.curso?`${r.curso} que já ${r.curso===1?'está':'estão'} no grupo do curso`:''].filter(Boolean);
-  const li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${ok?`Convidado em ${quando(p.convite_em)}${p.convite_por?', '+esc(p.convite_por):''}`:esc(telTxt(p))}</small></span>${ok?`<button class="b" data-descv="${p.id}">Desmarcar</button>`:`<a class="b pri" target="_blank" rel="noopener" data-cv="${p.id}" href="${esc(linkCv(p,t))}">Enviar</a>`}</div>`;
-  janela('Convidar para servir',`<p><b>${falta.length}</b> ainda sem convite e <b>${foi.length}</b> já ${foi.length===1?'convidado':'convidados'}. Quem se inscreve sai desta lista sozinho.${S.ev.prazo?` As inscrições fecham em ${new Date(S.ev.prazo).toLocaleDateString('pt-BR',{timeZone:'America/Boa_Vista'})}.`:''}${fora.length?` Ficam de fora do particular: ${fora.join(', ')}.`:''}</p>
-  <label class="l" style="margin-top:16px">Texto do convite<textarea class="input" id="c-txt" maxlength="2000" style="min-height:250px">${esc(t)}</textarea></label><p class="dica">Onde está {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. Se quiser o primeiro nome de cada um, escreva {nome}.</p>
-  <h3 style="margin-top:18px">De uma vez, no grupo ou na lista de transmissão</h3><div class="fim" style="margin-top:10px"><button class="b" data-a="cvgrupo">Escolher no WhatsApp</button><button class="b" data-a="cvcopia">Copiar o texto</button></div>
+  const li=(p,ok)=>`<div class="env ${ok?'foi':''}"><span><b>${esc(p.nome)}</b><small>${ok?`Convidado em ${quando(p[c.em])}${p[c.por]?', '+esc(p[c.por]):''}`:esc(telTxt(p))}</small></span>${ok?`<button class="b" data-descv="${p.id}">Desmarcar</button>`:trava?'':`<a class="b pri" target="_blank" rel="noopener" data-cv="${p.id}" href="${esc(linkCv(p,t))}">Enviar</a>`}</div>`;
+  janela(c.t,`<p><b>${falta.length}</b> ainda sem convite e <b>${foi.length}</b> já ${foi.length===1?'convidado':'convidados'}. ${cs?'São os que nunca serviram e provavelmente não têm o curso. Quem já está no grupo do curso ou informou que já fez não entra.':'Quem se inscreve sai desta lista sozinho.'}${!cs&&S.ev.prazo?` As inscrições fecham em ${new Date(S.ev.prazo).toLocaleDateString('pt-BR',{timeZone:'America/Boa_Vista'})}.`:''}${fora.length?` Ficam de fora do particular: ${fora.join(', ')}.`:''}</p>
+  ${cs?`${trava?'<p class="av">Falta o link do grupo. Cole aqui e salve para liberar o envio.</p>':''}<label class="l" style="margin-top:14px">Link de convite do grupo do curso<input class="input" id="lk" type="url" maxlength="200" autocomplete="off" placeholder="https://chat.whatsapp.com/…" value="${esc(S.link)}"></label><button class="b" style="margin-top:10px" data-a="guardalink">Salvar link</button>`:''}
+  <label class="l" style="margin-top:16px">Texto do convite<textarea class="input" id="c-txt" maxlength="2000" style="min-height:250px">${esc(t)}</textarea></label><p class="dica">Onde está {saudação}, entra bom dia, boa tarde ou boa noite, conforme a hora do envio. ${cs?'Onde está {link}, entra o link do grupo. ':''}Se quiser o primeiro nome de cada um, escreva {nome}.</p>
+  <h3 style="margin-top:18px">De uma vez, no grupo ou na lista de transmissão</h3><div class="fim" style="margin-top:10px"><button class="b" data-a="cvgrupo" ${trava?'disabled':''}>Escolher no WhatsApp</button><button class="b" data-a="cvcopia" ${trava?'disabled':''}>Copiar o texto</button></div>
   <h3 style="margin-top:22px">No particular, um por um</h3><p class="dica">O WhatsApp abre com o texto pronto e você toca em enviar. O nome sai da lista. Mande aos poucos: muitas mensagens seguidas podem bloquear o seu WhatsApp.</p>
   ${falta.length?`<div class="res">${falta.slice(0,40).map(p=>li(p)).join('')}</div>${falta.length>40?`<p class="dica">E mais ${falta.length-40} depois destes.</p>`:''}`:'<p class="av ok">Não falta convidar ninguém no particular.</p>'}
   ${foi.length?`<details><summary style="cursor:pointer;min-height:36px">Já convidados (${foi.length})</summary><div class="res">${foi.map(p=>li(p,true)).join('')}</div></details>`:''}`);
   dg.scrollTop=y;
 }
 async function marcaConvite(id,sim){
-  const p=S.l.find(x=>x.id===id); if(!p) return; const muda=v=>{p.convidado=v;if(v){p.convite_em=new Date().toISOString();p.convite_por=''}desenha();if($('#c-txt')&&dg.open)mostraConvite()};
-  muda(sim); try{ await P.rpc('legendario_convidou',{p_id:id,p_sim:sim}); }
+  const p=S.l.find(x=>x.id===id), c=CV[S.cv]; if(!p) return;
+  const muda=v=>{c.muda(p,v);p[c.em]=v?new Date().toISOString():null;p[c.por]='';desenha();if($('#c-txt')&&dg.open)mostraConvite()};
+  muda(sim); try{ await P.rpc(c.rpc,{p_id:id,p_sim:sim}); }
   catch(x){ console.error(x); muda(!sim); avisa('Não consegui registrar o convite. Confira a internet.'); }
 }
 
@@ -517,7 +526,8 @@ async function leListas(fs){
 let duas=null;
 const confirma=(b,k,t)=>{if(duas===k){duas=null;return true}duas=k;const o=b.textContent;b.textContent=t;setTimeout(()=>{if(duas===k){duas=null;b.textContent=o}},4000);return false};
 const A={
-  denovo:abre, fecha:()=>dg.close(), nova:()=>ficha(null), lista:telaLista, censo:telaCenso, comparar:telaComparar, compara, mensagem:telaMensagem, vcf, xlsx, convite:telaConvite,
+  denovo:abre, fecha:()=>dg.close(), nova:()=>ficha(null), lista:telaLista, censo:telaCenso, comparar:telaComparar, compara, mensagem:telaMensagem, vcf, xlsx, convite:b=>telaConvite(b,'insc'), chamacurso:b=>telaConvite(b,'curso'),
+  async guardalink(b){const v=$('#lk').value.trim();if(v&&!/^https:\/\/chat\.whatsapp\.com\/\S+$/.test(v))return avisa('O link do grupo começa com https://chat.whatsapp.com/');b.disabled=true;if(await grava('legendarios_guarda_link',{p_link:v})){mostraConvite();avisa(v?'Link salvo.':'Link retirado.')}else b.disabled=false},
   cvgrupo(){window.open('https://wa.me/?text='+encodeURIComponent(grupoCv()),'_blank','noopener')},
   async cvcopia(){const t=grupoCv();try{await navigator.clipboard.writeText(t)}catch(x){const a=document.createElement('textarea');a.value=t;dg.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok)return avisa('Não consegui copiar. Use “Escolher no WhatsApp”.')}avisa('Texto copiado. Agora é só colar no WhatsApp.')},
   mais(){S.mostra+=100;redesenhaLista()},
@@ -550,7 +560,7 @@ document.addEventListener('click',ev=>{
   else if(d.envia){b.href=linkAv(S.avisos.find(x=>x.id===S.av),S.l.find(p=>p.id===d.envia));setTimeout(()=>marcaEnvio(d.envia,true),50)}   /* deixa o link abrir antes de tirar a linha */
   else if(d.volta) marcaEnvio(d.volta,false);
 });
-document.addEventListener('input',e=>{if(e.target.id==='c-txt'){const t=e.target.value;try{if(t.trim()&&t!==textoCv())localStorage.setItem(chaveCv(),t);else localStorage.removeItem(chaveCv())}catch(x){}dgc.querySelectorAll('[data-cv]').forEach(a=>{a.href=linkCv(S.l.find(p=>p.id===a.dataset.cv),t)})}
+document.addEventListener('input',e=>{if(e.target.id==='c-txt'){const t=e.target.value;try{if(t.trim()&&t!==textoCv(S.cv))localStorage.setItem(chaveCv(S.cv),t);else localStorage.removeItem(chaveCv(S.cv))}catch(x){}dgc.querySelectorAll('[data-cv]').forEach(a=>{a.href=linkCv(S.l.find(p=>p.id===a.dataset.cv),t)})}
   else if(e.target.id==='q'){S.q=e.target.value;S.mostra=60;redesenhaLista()}});
 document.addEventListener('change',e=>{
   if(['top','serv','prof','sug','ig'].includes(e.target.id)){S[e.target.id]=e.target.value;if(e.target.id==='ig')S.igs='';S.mostra=60;desenha()}

@@ -49,6 +49,17 @@ alter table public.legendarios add column if not exists convite_por text;
 alter table public.legendarios add column if not exists convite_evento text;
 -- Já está no grupo de WhatsApp do curso: fica fora dos envios por enquanto. Não quer dizer que fez o curso.
 alter table public.legendarios add column if not exists grupo_curso boolean not null default false;
+-- Convite para o curso Training Day, separado do convite para se inscrever.
+alter table public.legendarios add column if not exists chamado_curso_em timestamptz;
+alter table public.legendarios add column if not exists chamado_curso_por text;
+-- Link do grupo do curso. É privado: fica só aqui no banco, nunca escrever neste arquivo.
+create table if not exists public.legendarios_links (
+  id int primary key default 1 check (id = 1),
+  training text check (training ~ '^https://chat\.whatsapp\.com/\S+$' and char_length(training) <= 200),
+  atualizado_em timestamptz, atualizado_por text
+);
+alter table public.legendarios_links enable row level security;
+revoke all on public.legendarios_links from public, anon, authenticated;
 create table if not exists public.legendarios_servicos (
   legendario_id uuid not null references public.legendarios(id) on delete cascade,
   top text not null check (top ~ '^\d{1,6}$'), area text not null, presente boolean not null,
@@ -89,6 +100,7 @@ begin
           and n.primeiro = split_part(privado.limpa(l.nome), ' ', 1) and privado.nomes_iguais(n.nome, l.nome) >= 2)
         order by n.numero = l.numero desc, n.created_at desc limit 1) i on true),
     'evento', (select json_build_object('nome', evento_nome, 'data', evento_data, 'prazo', prazo, 'abertas', inscricoes_abertas and (prazo is null or prazo > now())) from public.configuracao limit 1),
+    'link_curso', (select training from public.legendarios_links),
     'avisos', (select coalesce(json_agg(json_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'alvo', a.alvo, 'quem', a.quem, 'criado_em', a.criado_em,
       'enviados', (select coalesce(json_agg(e.legendario_id), '[]') from public.legendarios_envios e where e.aviso_id = a.id)) order by a.criado_em desc), '[]')
       from (select * from public.legendarios_avisos order by criado_em desc limit 30) a));
@@ -236,6 +248,22 @@ begin
     convite_evento = case when p_sim then (select evento_nome from public.configuracao limit 1) end where id = p_id;
 end $$;
 
+create or replace function public.legendario_chamou_curso(p_id uuid, p_sim boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('legendarios');
+  update public.legendarios set chamado_curso_em = case when p_sim then now() end, chamado_curso_por = case when p_sim then privado.eu() end where id = p_id;
+end $$;
+create or replace function public.legendarios_guarda_link(p_link text) returns json
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('legendarios');
+  insert into public.legendarios_links values (1, nullif(trim(p_link), ''), now(), privado.eu())
+    on conflict (id) do update set training = excluded.training, atualizado_em = excluded.atualizado_em, atualizado_por = excluded.atualizado_por;
+  return json_build_object('status', 'ok');
+exception when check_violation then return json_build_object('status', 'dados_invalidos');
+end $$;
+
 create or replace function public.legendarios_aviso(p_titulo text, p_texto text, p_alvo uuid[]) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare i uuid;
@@ -259,7 +287,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['legendarios_lista()','legendario_salvar(uuid,jsonb)','legendario_apaga(uuid)','legendario_servico(uuid,text,text)','legendarios_importa(jsonb)','legendarios_importa_servicos(jsonb)','legendarios_grupo(uuid[],uuid[])','legendario_convidou(uuid,boolean)','legendarios_aviso(text,text,uuid[])','legendarios_aviso_apaga(uuid)','legendarios_enviou(uuid,uuid,boolean)'] loop
+  foreach f in array array['legendarios_lista()','legendario_salvar(uuid,jsonb)','legendario_apaga(uuid)','legendario_servico(uuid,text,text)','legendarios_importa(jsonb)','legendarios_importa_servicos(jsonb)','legendarios_grupo(uuid[],uuid[])','legendario_convidou(uuid,boolean)','legendario_chamou_curso(uuid,boolean)','legendarios_guarda_link(text)','legendarios_aviso(text,text,uuid[])','legendarios_aviso_apaga(uuid)','legendarios_enviou(uuid,uuid,boolean)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
