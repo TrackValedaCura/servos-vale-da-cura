@@ -66,8 +66,9 @@
   const PE = '<p class="pe"><a href="./">Ir para a página dos legendários</a></p>';
 
   /* No computador, fotos passam dos dois lados do formulário, uma de cada vez: os lados nunca mostram a mesma. No celular nem são baixadas. */
-  /* A 2 (duas mulheres) e a 3 (o casal fica nas beiradas e sai do corte estreito) não passam. Número: onde centrar, da esquerda para a direita. */
-  const FOTOS = [[1, 45], [4, 50], [5, 28], [6, 50], [7, 55], [8, 50], [9, 65]], larga = window.matchMedia("(min-width:1100px)"), calma = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* Cada item é o que um lado mostra de cada vez: uma foto em pé, ou três deitadas, uma sobre a outra. [foto, onde centrar da esquerda para a direita]. A 2 (duas mulheres) e a 3 (o casal sai do corte) não passam. */
+  const FOTOS = [[[1, 45]], [[12, 40]], [[4, 50]], [[11, 60]], [[5, 28]], [[13, 40]], [[6, 50]], [[14, 30]], [[8, 50]], [[7, 55]], [[9, 65]]];
+  const larga = window.matchMedia("(min-width:1100px)"), calma = window.matchMedia("(prefers-reduced-motion: reduce)");
   function mural() {
     if (!larga.matches || $(".mural")) return;
     const g = document.createElement("aside"); g.className = "mural"; g.setAttribute("aria-label", "Fotos dos TOPs");
@@ -76,10 +77,11 @@
     const rotulo = () => { bt.textContent = parada ? "▶" : "❚❚"; bt.setAttribute("aria-label", parada ? "Passar as fotos" : "Parar as fotos"); g.classList.toggle("parada", parada); };
     const mostra = (depois) => {
       if (ocupada) return; ocupada = true;
-      const [k, x] = FOTOS[n % FOTOS.length], u = `assets/esposas/${k}.jpg`, i = new Image();
-      i.onload = () => { ocupada = false; n++; const l = lados[vez]; vez = 1 - vez; l.fotos[l.cima].className = "sai"; l.cima = 1 - l.cima; const f = l.fotos[l.cima]; f.style.backgroundImage = `url(${u})`; f.style.backgroundPositionX = `${x}%`; f.className = "on"; document.body.classList.add("com-mural"); if (depois) depois(); };
-      i.onerror = () => { ocupada = false; n++; };
-      i.src = u;
+      const item = FOTOS[n % FOTOS.length].map(([k, x]) => [`assets/esposas/${k}.jpg`, x]);
+      Promise.all(item.map(([u]) => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = u; }))).then(() => {
+        const l = lados[vez]; vez = 1 - vez; l.fotos[l.cima].className = "sai"; l.cima = 1 - l.cima; const f = l.fotos[l.cima];
+        f.innerHTML = item.map(([u, x]) => `<i style="background-image:url(${u});background-position-x:${x}%"></i>`).join(""); f.className = "on"; document.body.classList.add("com-mural");
+      }).catch(() => {}).then(() => { ocupada = false; n++; if (depois) depois(); });
     };
     bt.onclick = () => { parada = !parada; rotulo(); if (!parada) mostra(); };
     rotulo(); mostra(() => mostra());

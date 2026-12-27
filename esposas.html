@@ -98,7 +98,8 @@ select option{background:#141413}
 .insc{--meio:clamp(540px,46vw,820px);--lado:calc((100% - var(--meio))/2)}
 .insc.com-mural{padding:0 var(--lado)}.com-mural .capa::before{background:none}.com-mural .capa,.com-mural .quadro{padding-left:22px;padding-right:22px}.com-mural .capa h1{font-size:clamp(48px,4.4vw,76px)}.com-mural .capa h2{font-size:clamp(27px,2.5vw,36px)}
 .insc .mural{display:block}.mural section{position:fixed;top:0;bottom:0;left:0;width:var(--lado);overflow:hidden;background:#0a0a0a;z-index:2;border-right:3px solid var(--orange)}.mural section+section{left:auto;right:0;border-right:0;border-left:3px solid var(--orange)}
-.mural div{position:absolute;inset:0;background:center 25%/cover;opacity:0;transition:opacity 1.8s ease}
+.mural div{position:absolute;inset:0;display:flex;flex-direction:column;gap:3px;background:var(--orange);opacity:0;transition:opacity 1.8s ease}
+.mural div i{flex:1;background:center 25%/cover}
 .mural div.on{opacity:1;animation:perto 9s ease-out both}.mural div.sai{animation:perto 9s ease-out both}
 .mural section::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,6,15,.05) 55%,rgba(23,6,15,.55));pointer-events:none}
 .mural button{position:fixed;z-index:3;left:18px;bottom:18px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(10,10,10,.5);color:#fff;font-size:13px;line-height:1}
