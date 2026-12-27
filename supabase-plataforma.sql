@@ -369,7 +369,7 @@ begin
   return (with s as (select count(*) dias, count(*) filter (where data < (now() at time zone 'America/Boa_Vista')::date) feitos, min(data) inicio, max(data) fim from public.santificacao_dias),
     p as (select x.inscricao_id, count(*) presencas, count(*) filter (where d.data < (now() at time zone 'America/Boa_Vista')::date) antes from public.santificacao_presencas x join public.santificacao_dias d on d.id = x.dia_id group by 1)
     select coalesce(json_object_agg(t.inscricao_id, json_build_object('foto', t.foto is not null, 'perguntas', t.respostas is not null,
-    'termo', t.termo, 'exames', privado.exames_situacao(t.id, t.nascimento, '{}'),
+    'termo', t.termo, 'isento', t.coord, 'exames', privado.exames_situacao(t.id, t.nascimento, '{}'),
     'extra', coalesce((select bool_or(value <> 'ok') from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras)) where key <> all (array['ecg','laudo','ergo'])), false), 'parecer', t.parecer ->> 'st', 'primeira', t.primeira_vez,
     'certs', (select json_object_agg(key, value -> 'arquivos') from jsonb_each(t.certificados)),
     'sant', json_build_object('dias', s.dias, 'inicio', s.inicio, 'fim', s.fim, 'presencas', coalesce(p.presencas, 0), 'faltas', s.feitos - coalesce(p.antes, 0), 'acabou', s.feitos = s.dias,
@@ -419,7 +419,7 @@ begin
   elsif p_item = 'ok' then
     if p_valor then
       select bool_and(value = 'ok') into ex from json_each_text(privado.exames_situacao(t.id, t.nascimento, t.extras));
-      if t.inapto_desde is not null or not (ex and t.termo and t.foto is not null and t.respostas is not null and (t.tipo = 'par' and t.comprou or t.tipo = 'leg'
+      if t.inapto_desde is not null or not (ex and (t.termo or t.coord) and t.foto is not null and t.respostas is not null and (t.tipo = 'par' and t.comprou or t.tipo = 'leg'
         and t.docs @> '{"audio_pastor":true,"audio_esposa":true}' and (not t.primeira_vez or t.docs @> '{"train_day":true,"tsg":true}'))) then return json_build_object('status', 'falta_algo'); end if;
     end if;
     update public.pessoas set ok_por = case when p_valor then privado.eu() end, ok_em = case when p_valor then now() end where id = p_id;
@@ -550,7 +550,7 @@ $$;
 create or replace function privado.estado(p_id uuid) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('cad', json_build_object('nascimento', t.nascimento is not null, 'cpf', t.cpf is not null, 'whatsapp', privado.esconde(t.whatsapp), 'email', privado.esconde(t.email), 'contato', nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null),
-    'dados', t.inscricao_id is not null or ((t.tipo = 'par' or t.cpf is not null) and nullif(t.whatsapp, '') is not null and nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null), 'termo', t.termo,
+    'dados', t.inscricao_id is not null or ((t.tipo = 'par' or t.cpf is not null) and nullif(t.whatsapp, '') is not null and nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null), 'termo', t.termo, 'isento', t.coord,
     'tipo', t.tipo, 'nome', t.nome, 'area', t.area, 'numero', t.numero, 'aceite', t.aceite_em is not null, 'foto', t.foto is not null, 'proprio', t.inscricao_id is null, 'cargo', case when t.coord then t.cargo end, 'selecionado', t.selecionado, 'pista', t.inscricao_id is null or exists (select 1 from public.inscricoes i where i.id = t.inscricao_id and i.pista is not null), 'perguntas', t.respostas is not null,
     'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'datas', (select json_object_agg(e.tipo, e.feito_em) from public.exames e where e.pessoa_id = t.id and e.enviado_em is not null),
     'pedidos', (select json_object_agg(e.tipo, e.pedido) from public.exames e where e.pessoa_id = t.id and e.pedido is not null),

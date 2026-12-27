@@ -434,7 +434,7 @@ select option{background:#141413;color:#fff}
     if (!x) return { f: ["Foto", "Perguntas de saúde", "Eletro", "Laudo", "Termo"], ex: false, dec: "" };
     const ex = Object.entries(x.exames || {}).filter(([, s]) => s !== "ok").map(([k, s]) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""));
     if (x.extra) ex.push("Outro exame");
-    return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
+    return { f: [...(x.foto ? [] : ["Foto"]), ...(x.perguntas ? [] : ["Perguntas de saúde"]), ...ex, ...(x.termo || x.isento ? [] : ["Termo"])], ex: !ex.length, dec: x.parecer || "" };
   };
   /* Área "Coordenadores": só para ver quem são e o que falta de cada um. Ninguém é selecionado nela. */
   let COORD = null;
@@ -442,7 +442,7 @@ select option{background:#141413;color:#fff}
   const coordPronto = (c) => c.parecer === "apto" || c.parecer === "restricao";
   const coordSitu = (c) => { const n = coordItens(c).filter((x) => !x[1]).length;
     return c.parecer === "inapto" ? ["bad", "Inapto para servir"] : coordPronto(c) ? ["ok", c.parecer === "apto" ? "Apto" : "Apto com restrição"] : n ? ["warn", n === 1 ? "Falta 1 item" : `Faltam ${n} itens`] : ["warn", "Aguardando a triagem médica"]; };
-  const coordItens = (c) => [["Foto", !!c.foto], ["Perguntas de saúde", c.perguntas], ...Object.entries(c.exames || {}).map(([k, s]) => [(EX_NOME[k] || "Outro exame") + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""), s === "ok"]), ["Termo", c.termo]];
+  const coordItens = (c) => [["Foto", !!c.foto], ["Perguntas de saúde", c.perguntas], ...Object.entries(c.exames || {}).map(([k, s]) => [(EX_NOME[k] || "Outro exame") + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : ""), s === "ok"])];
   function renderCoord() {
     const q = normName(state.q), l = COORD.filter((c) => !q || normName([c.nome, c.numero, c.cargo, c.area_nome].join(" ")).includes(q));
     const ordem = (c) => { const i = AREAS.findIndex((a) => a.id === c.area); return i < 0 ? -1 : i; };
@@ -472,7 +472,7 @@ select option{background:#141413;color:#fff}
   /* Item por item: primeiro o que falta, depois o que já está certo. */
   const itens = (r) => {
     const x = FALTA[r.id] || {}, ex = x.exames || { ecg: "falta", laudo: "falta" }, nome = (k, s) => EX_NOME[k] + (s === "vencido" ? " vencido" : s === "pedido" ? ", enviar de novo" : "");
-    const d = x.parecer, s = sant(r), l = [["Termo assinado", x.termo, "Termo"], ["Foto", x.foto], ["Perguntas de saúde", x.perguntas], ...Object.entries(ex).map(([k, v]) => [EX_NOME[k], v === "ok", nome(k, v)]), ...(x.extra ? [["Outro exame", false]] : []),
+    const d = x.parecer, s = sant(r), l = [...(x.isento ? [] : [["Termo assinado", x.termo, "Termo"]]), ["Foto", x.foto], ["Perguntas de saúde", x.perguntas], ...Object.entries(ex).map(([k, v]) => [EX_NOME[k], v === "ok", nome(k, v)]), ...(x.extra ? [["Outro exame", false]] : []),
       ...docsDe(r).map(([k]) => [DOC_SHORT[k], (r.docs || {})[k], null, null, (x.certs || {})[k]]),
       [d === "restricao" ? "Triagem médica: liberado com restrição" : "Triagem médica: liberado", d === "apto" || d === "restricao", d === "inapto" ? "Triagem médica: não liberado" : "Triagem médica: aguardando", d === "inapto" ? "no" : "esp"],
       ...(s ? [[santTexto(s), s.acabou && !s.inapto, santTexto(s), s.inapto ? "no" : "esp"]] : [])];
