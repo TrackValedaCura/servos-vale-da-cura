@@ -52,7 +52,7 @@
     { id: "checkin", p: "Como funciona o check-in?", c: "check checkin chegada+top entrada+top cheg+particip presenc+top", ir: "controle", toca: ['[data-agr="chk"]'], mostra: '[data-agr="chk"]',
       r: "O check-in é feito na Ticket and Go. Depois, a equipe do ADM envia a planilha aqui ou marca a pessoa na aba Check-in, separada por família e por setor. A tela mostra quem pode subir e o que está pendente." },
     { id: "pode-subir", p: "Quem não pode subir a montanha?", c: "pode+subir nao+sobe subir+montanh subir+exame inapto subir+termo impediment liber+subir", ir: "controle", toca: ['[data-agr="chk"]'], mostra: ".sits.seis",
-      r: "O participante só sobe com pagamento, termo, exames, triagem respondida e foto. O legendário precisa de pagamento e termo (coordenador é isento do termo); exame pendente vira aviso para cobrar depois. Quem está inapto não sobe até os Hakunas liberarem." },
+      r: "O participante só sobe com pagamento, termo, exames, triagem respondida e foto. O legendário precisa de pagamento e termo (coordenador é isento dos dois); exame pendente vira aviso para cobrar depois. Quem está inapto não sobe até os Hakunas liberarem." },
     { id: "familia", p: "Como coloco o participante em uma família?", c: "famili divis+famil famili+coloc famili+mudar", ir: "controle", toca: ['[data-agr="par"]'], mostra: "#l-adm",
       r: "Em Controle do ADM, na aba Participantes do TOP, escolha a família no quadro de cada pessoa. A mudança salva na hora." },
     { id: "triagem", p: "Como analiso uma ficha na triagem médica?", c: "triagem analis+ficha analis+exame aprov+exame liber+pessoa apto restric medic hakuna parecer ficha+medic", ir: "triagem", mostra: '[data-a="analisar"]',
