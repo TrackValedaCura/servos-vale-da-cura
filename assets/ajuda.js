@@ -36,7 +36,7 @@
     { id: "exames-prazo", p: "Qual é o prazo e a validade dos exames?", c: "exame+prazo exame+valid exame+venc exame+quando exame+data prazo+envi exame+antig ate+exame exame+pass exame+vale dia+exame", ir: "",
       r: "Os exames precisam ter sido feitos a partir de 28/03/2026, e o envio vai até 22/03/2027. Sem os exames, o participante não sobe a montanha." },
     { id: "exames-enviar", p: "Como a pessoa envia os exames?", c: "envi+exame mand+exame link+exame anex+exame onde+exame foto+envi pergunt+saude ficha+saude respond+pergunt exame+como", ir: "", copia: "#exames",
-      r: "Ela abre o link abaixo e escolhe Sou participante ou Sou legendário. O participante entra com CPF e data de nascimento; o legendário, com o número e a data. Aparece o que já está pronto e o que falta. Vale foto do papel ou PDF." },
+      r: "Quem fez a pré-inscrição já pode enviar, sem esperar a seleção. Ela abre o link abaixo e escolhe Sou participante ou Sou legendário. O participante entra com CPF e data de nascimento; o legendário, com o número e a data. Aparece o que já está pronto e o que falta. Vale foto do papel ou PDF." },
     { id: "exames-ver", p: "Posso ver os exames das pessoas?", c: "ver+exame abr+exame quem+exame exame+equipe resultado+exame ver+saude sigil privacid", ir: "",
       r: "Só a equipe médica abre exames e respostas de saúde. O coordenador da área vê apenas se cada item já chegou ou se falta." },
     { id: "nao-consegue-enviar", p: "A pessoa não consegue enviar o arquivo. E agora?", c: "consegu+envi consegu+anex erro+envi erro+arquivo arquivo+grande arquiv+nao carreg+arquivo foto+carreg foto+abr heic", ir: "controle", so: "controle", mostra: "#f-adm",

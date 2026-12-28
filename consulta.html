@@ -126,6 +126,15 @@
     box.scrollIntoView({ behavior: "smooth", block: "end" });
   }
 
+  /* Todo pré-inscrito já pode adiantar os exames, selecionado ou não. */
+  function pedeExames(num, dia, sel) {
+    const box = document.createElement("div");
+    box.className = "result falta";
+    box.innerHTML = `<div class="eyebrow">Exames e ficha de saúde</div><p style="margin-bottom:16px">${sel ? "Envie os seus exames e responda às perguntas de saúde. O que você já enviou aparece pronto." : "Você não precisa esperar a seleção: já pode enviar os seus exames e responder às perguntas de saúde. Isso adianta a sua parte, mas não garante a seleção."}</p><a class="btn btn-primary" href="./#legendario" target="_top">Enviar meus exames</a>`;
+    box.querySelector("a").addEventListener("click", () => { try { sessionStorage.setItem("top_entra", JSON.stringify({ p_numero: num, p_nascimento: dia })); } catch {} });
+    out.appendChild(box);
+  }
+
   f.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     msg.hidden = true; out.innerHTML = "";
@@ -146,6 +155,7 @@
         show("none", "Não encontrada", "Nenhuma pré-inscrição",
           "Não encontramos pré-inscrição com este número e esta data de nascimento. Confira os dados ou fale com a coordenação.");
       }
+      if (r.status === "selecionado" || r.status === "aguardando") pedeExames(numero.value.trim(), d, r.status === "selecionado");
       if (r.foto === false) pedeFoto(numero.value.trim(), d);
     } catch (e) {
       console.error(e);

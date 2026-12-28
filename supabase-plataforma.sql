@@ -278,7 +278,9 @@ alter table public.pessoas add column if not exists acesso_id uuid unique refere
 create or replace function privado.e_coordenador(a public.acessos) returns boolean language sql immutable set search_path = '' as $$
   select coalesce(a.id is not null and (a.cargo ~* 'coordenador' or 'selecao' = any (a.pode)), false)
 $$;
-create or replace view privado.todos as
+-- fichas: todo mundo que pode enviar exames, também o pré-inscrito que ainda aguarda a seleção.
+-- todos: só quem é do TOP (participante, selecionado ou equipe). Controle do ADM, seleção e check-in usam esta.
+create or replace view privado.fichas as
   select p.id, p.tipo, p.inscricao_id, coalesce(i.nome, p.nome, a.nome) nome, coalesce(i.nascimento, p.nascimento) nascimento,
     coalesce(nullif(public.so_digitos(i.cpf), ''), p.cpf) cpf, coalesce(i.whatsapp, p.whatsapp) whatsapp, p.email, coalesce(i.numero_legendario, a.numero) numero,
     case when x.area in (select id from public.areas_internas) then null else x.area end area,
@@ -289,7 +291,9 @@ create or replace view privado.todos as
   from public.pessoas p left join public.inscricoes i on i.id = p.inscricao_id left join public.acessos a on a.id = p.acesso_id and a.ativo
   -- a área de quem coordena vale mais que a da pré-inscrição ainda não selecionada; quem só tem o controle é do ADM
   cross join lateral (select coalesce(case when i.status = 'selecionado' then i.area_selecionada end, a.area, case when 'controle' = any (a.pode) and not 'acessos' = any (a.pode) then 'adm' end) area) x
-  where p.tipo = 'par' or (i.status = 'selecionado' and i.area_selecionada is not null) or a.id is not null;
+  where p.tipo = 'par' or i.id is not null or a.id is not null;
+create or replace view privado.todos as
+  select * from privado.fichas f where f.tipo = 'par' or f.selecionado or f.acesso_id is not null;
 -- Cargo que pode aparecer na triagem: o nome das áreas internas não sai do banco.
 create or replace function privado.cargo_publico(t privado.todos) returns text language sql stable security definer set search_path = '' as $$
   select case when not t.coord then null when t.area is distinct from t.area_real then 'Coordenador' else coalesce(t.cargo, 'Coordenador') end
@@ -479,10 +483,12 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.exige('triagem');
   perform privado.junta_selecionados();
-  return (select coalesce(json_agg(json_build_object('id', t.id, 'tipo', t.tipo, 'nome', t.nome, 'nascimento', t.nascimento, 'cpf', t.cpf, 'whatsapp', t.whatsapp, 'numero', t.numero, 'area', t.area, 'coord', t.coord, 'cargo', privado.cargo_publico(t), 'propria', coalesce(t.acesso_id = privado.acesso_id(), false), 'familia', t.familia,
+  return (select coalesce(json_agg(json_build_object('id', t.id, 'tipo', t.tipo, 'nome', t.nome, 'nascimento', t.nascimento, 'cpf', t.cpf, 'whatsapp', t.whatsapp, 'numero', t.numero, 'area', t.area, 'coord', t.coord, 'cargo', case when t.coord then (select privado.cargo_publico(c) from privado.todos c where c.id = t.id) end, 'aguarda', t.tipo = 'leg' and not t.selecionado and t.acesso_id is null, 'propria', coalesce(t.acesso_id = privado.acesso_id(), false), 'familia', t.familia,
     'contato_nome', t.contato_nome, 'contato_tel', t.contato_tel, 'foto', t.foto, 'respostas', t.respostas, 'extras', t.extras, 'parecer', t.parecer, 'veio', t.checkin_em is not null, 'inapto', t.inapto_desde is not null,
     'decisoes', (select count(*) from public.triagem_registro g where g.pessoa_id = t.id and g.oque in ('decidiu: apto','decidiu: restricao','decidiu: inapto')), 'pediu', (select count(*) from public.triagem_registro g where g.pessoa_id = t.id and g.oque = 'pediu exame'),
-    'exames', (select coalesce(json_object_agg(e.tipo, json_build_object('data', e.feito_em, 'arquivos', e.arquivos, 'pedido', e.pedido, 'enviado_em', e.enviado_em, 'titulo', e.titulo)), '{}') from public.exames e where e.pessoa_id = t.id)) order by t.nome), '[]') from privado.todos t);
+    'exames', (select coalesce(json_object_agg(e.tipo, json_build_object('data', e.feito_em, 'arquivos', e.arquivos, 'pedido', e.pedido, 'enviado_em', e.enviado_em, 'titulo', e.titulo)), '{}') from public.exames e where e.pessoa_id = t.id)) order by t.nome), '[]') from privado.fichas t
+    -- quem aguarda a seleção só entra na lista depois de enviar alguma coisa
+    where t.tipo = 'par' or t.selecionado or t.acesso_id is not null or t.respostas is not null or exists (select 1 from public.exames e where e.pessoa_id = t.id and e.enviado_em is not null));
 end $$;
 create or replace function public.triagem_registra(p_id uuid, p_oque text) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -490,7 +496,7 @@ begin perform privado.exige('triagem'); insert into public.triagem_registro (que
 create or replace function public.triagem_registros() returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin perform privado.exige('decide');
-  return (select coalesce(json_agg(r), '[]') from (select g.quando, g.quem, g.oque, t.nome from public.triagem_registro g left join privado.todos t on t.id = g.pessoa_id order by g.id desc limit 100) r); end $$;
+  return (select coalesce(json_agg(r), '[]') from (select g.quando, g.quem, g.oque, t.nome from public.triagem_registro g left join privado.fichas t on t.id = g.pessoa_id order by g.id desc limit 100) r); end $$;
 -- Quando o relatório de saúde foi gerado pela última vez. Zerar apaga o que ele usa.
 create or replace function public.relatorio_saude_em() returns timestamptz
 language plpgsql stable security definer set search_path = '' as $$
@@ -500,7 +506,7 @@ language plpgsql security definer set search_path = '' as $$
 declare t privado.todos; ex boolean;
 begin
   perform privado.exige('decide');
-  select * into t from privado.todos where id = p_id;
+  select * into t from privado.fichas where id = p_id;
   if t.id is null then return json_build_object('status', 'nao_encontrado'); end if;
   if t.acesso_id = privado.acesso_id() then return json_build_object('status', 'propria'); end if; -- ninguém aprova a si mesmo
   if p_st is null then update public.pessoas set parecer = null, inapto_desde = null where id = p_id;
@@ -533,7 +539,7 @@ begin perform privado.exige('decide');
 /* ---------- A própria pessoa: envia, mas nunca lê de volta respostas ou exames ---------- */
 create or replace function privado.dono(p_chave text) returns uuid
 language sql stable security definer set search_path = '' as $$
-  select c.pessoa_id from privado.chaves c join privado.todos t on t.id = c.pessoa_id
+  select c.pessoa_id from privado.chaves c join privado.fichas t on t.id = c.pessoa_id
   where c.hash = encode(extensions.digest(p_chave, 'sha256'), 'hex') and c.expira > now()
 $$;
 create or replace function privado.nova_chave(p_id uuid) returns text
@@ -550,14 +556,14 @@ $$;
 create or replace function privado.estado(p_id uuid) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('cad', json_build_object('nascimento', t.nascimento is not null, 'cpf', t.cpf is not null, 'whatsapp', privado.esconde(t.whatsapp), 'email', privado.esconde(t.email), 'contato', nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null),
-    'dados', t.inscricao_id is not null or ((t.tipo = 'par' or t.cpf is not null) and nullif(t.whatsapp, '') is not null and nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null), 'termo', t.termo, 'isento', t.coord,
+    'dados', t.inscricao_id is not null or ((t.tipo = 'par' or t.cpf is not null) and nullif(t.whatsapp, '') is not null and nullif(t.contato_nome, '') is not null and nullif(t.contato_tel, '') is not null), 'termo', t.termo, 'isento', t.coord, 'aguarda', t.tipo = 'leg' and not t.selecionado and t.acesso_id is null,
     'tipo', t.tipo, 'nome', t.nome, 'area', t.area, 'numero', t.numero, 'aceite', t.aceite_em is not null, 'foto', t.foto is not null, 'proprio', t.inscricao_id is null, 'cargo', case when t.coord then t.cargo end, 'selecionado', t.selecionado, 'pista', t.inscricao_id is null or exists (select 1 from public.inscricoes i where i.id = t.inscricao_id and i.pista is not null), 'perguntas', t.respostas is not null,
     'exames', privado.exames_situacao(t.id, t.nascimento, t.extras), 'datas', (select json_object_agg(e.tipo, e.feito_em) from public.exames e where e.pessoa_id = t.id and e.enviado_em is not null),
     'pedidos', (select json_object_agg(e.tipo, e.pedido) from public.exames e where e.pessoa_id = t.id and e.pedido is not null),
     'titulos', (select json_object_agg(e.tipo, e.titulo) from public.exames e where e.pessoa_id = t.id and e.titulo is not null),
     'parecer', t.parecer ->> 'st', 'recado', t.parecer ->> 'simples',
     'certs', case when t.primeira_vez then json_build_object('train_day', coalesce((t.docs ->> 'train_day')::boolean, false), 'tsg', coalesce((t.docs ->> 'tsg')::boolean, false)) end, 'prazo', c.prazo, 'fechado', now() > c.prazo and not exists (select 1 from public.pessoas q where q.id = t.id and q.checkin_em is not null))
-  from privado.todos t cross join public.triagem_config c where t.id = p_id
+  from privado.fichas t cross join public.triagem_config c where t.id = p_id
 $$;
 create or replace function public.pessoa_legendario(p_numero text, p_nascimento date) returns json
 language plpgsql security definer set search_path = '' as $$
@@ -570,6 +576,11 @@ begin
   if v_id is null and p_nascimento is not null then  -- equipe: os mesmos dados da entrada, sem precisar de seleção
     select p.id into v_id from public.acessos a join public.pessoas p on p.acesso_id = a.id where a.ativo and a.numero = public.so_digitos(p_numero) and a.doc_hash = extensions.crypt(to_char(p_nascimento, 'DDMMYYYY'), a.doc_hash);
     update public.pessoas set nascimento = p_nascimento where id = v_id and inscricao_id is null;
+  end if;
+  if v_id is null then  -- pré-inscrito que ainda aguarda a seleção já adianta a ficha e os exames
+    insert into public.pessoas (tipo, inscricao_id) select 'leg', i.id from public.inscricoes i
+      where length(public.so_digitos(p_numero)) > 0 and public.so_digitos(i.numero_legendario) = public.so_digitos(p_numero) and i.nascimento = p_nascimento order by i.created_at desc limit 1
+      on conflict (inscricao_id) do update set tipo = excluded.tipo returning id into v_id;
   end if;
   if v_id is null then insert into privado.tentativas (chave) values (k), (o); return json_build_object('status', 'nao_encontrado'); end if;
   return json_build_object('status', 'ok', 'chave', privado.nova_chave(v_id), 'estado', privado.estado(v_id));
@@ -682,7 +693,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v uuid := privado.pode_enviar(p_chave); r uuid;
 begin
   if not exists (select 1 from public.pessoas where id = v and aceite_em is not null) then raise exception 'Falta autorizar'; end if;
-  if p_tipo <> 'foto' and not exists (select 1 from privado.todos t where t.id = v and (p_tipo = any (privado.precisa(t.nascimento, t.extras)) or t.primeira_vez and p_tipo in ('cert_train_day','cert_tsg'))) then raise exception 'Exame inválido'; end if;
+  if p_tipo <> 'foto' and not exists (select 1 from privado.fichas t where t.id = v and (p_tipo = any (privado.precisa(t.nascimento, t.extras)) or t.primeira_vez and p_tipo in ('cert_train_day','cert_tsg'))) then raise exception 'Exame inválido'; end if;
   if (select count(*) from privado.envios where pessoa_id = v and expira > now()) >= 30 then raise exception 'Muitos envios. Tente mais tarde.'; end if;
   insert into privado.envios (pessoa_id, tipo) values (v, p_tipo) returning pasta into r;
   return r;
@@ -701,7 +712,7 @@ begin
   if e.tipo in ('cert_train_day','cert_tsg') then
     update public.pessoas set certificados = certificados || jsonb_build_object(substr(e.tipo, 6), jsonb_build_object('arquivos', arq, 'em', now())) where id = v;
     update public.inscricoes i set docs = coalesce(i.docs, '{}') || jsonb_build_object(substr(e.tipo, 6), true) from public.pessoas p where p.id = v and i.id = p.inscricao_id;
-    insert into public.historico (quem, acao, inscricao_id, inscrito, detalhe) select coalesce(p_por, t.nome), case when p_por is null then 'anexou certificado' else 'anexou certificado pela pessoa' end, t.inscricao_id, t.nome, substr(e.tipo, 6) from privado.todos t where t.id = v;
+    insert into public.historico (quem, acao, inscricao_id, inscrito, detalhe) select coalesce(p_por, t.nome), case when p_por is null then 'anexou certificado' else 'anexou certificado pela pessoa' end, t.inscricao_id, t.nome, substr(e.tipo, 6) from privado.fichas t where t.id = v;
     delete from privado.envios where pasta = p_pasta;
     return;
   end if;
