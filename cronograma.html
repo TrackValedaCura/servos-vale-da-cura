@@ -167,7 +167,7 @@ const enfileira=antes=>{
   }
 };
 let enviando=null,rodando=false;
-const mostraRede=()=>{const e=$('#rede'),n=FILA.length,t=falhou||(vencida?`Sua entrada venceu, mas o cronograma continua funcionando neste aparelho. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'}. `:''}Com internet, entre de novo para enviar e receber as marcações.`:'')||(semRede?`Sem internet. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'} neste aparelho, ${n===1?'ela sobe':'elas sobem'} sozinha${n===1?'':'s'} quando o sinal voltar.`:'Você está vendo a última cópia salva neste aparelho.'}`:'');e.hidden=!t;e.innerHTML=`<div class="w">${esc(t)}${vencida&&!falhou?'<br><a class="b" href="./#reentrar" target="_top">Entrar de novo</a>':''}</div>`;mostraPronto()};
+const mostraRede=()=>{const e=$('#rede'),n=FILA.length,t=falhou||(vencida?`Sua entrada venceu, mas o cronograma continua funcionando neste aparelho. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'}. `:''}Com internet, entre de novo para enviar e receber as marcações.`:'')||(semRede?`Sem internet. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'} neste aparelho, ${n===1?'ela sobe':'elas sobem'} sozinha${n===1?'':'s'} quando o sinal voltar.`:S.plan.length?'Você está vendo a última cópia salva neste aparelho.':'O cronograma ainda não foi guardado neste aparelho. Ligue a internet e abra esta tela uma vez.'}`:'');e.hidden=!t;e.innerHTML=`<div class="w">${esc(t)}${vencida&&!falhou?'<br><a class="b" href="./#reentrar" target="_top">Entrar de novo</a>':''}</div>`;mostraPronto()};
 const ehRede=e=>!!e&&(!e.code&&/fetch|network|abort|load failed|timeout/i.test(e.message||String(e)));
 const com=(p,ms=15000)=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(()=>r({error:{message:'timeout'}}),ms))]).catch(e=>({error:{message:String(e&&e.message||e)}}));
 async function manda(f){
@@ -217,8 +217,8 @@ let prAberto=false;
 async function mostraPronto(){
   const e=$('#pronto');if(!e)return;let site=false;
   try{site=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)&&(await Promise.all(['./','cronograma.html','config.js','assets/plataforma.js'].map(u=>caches.match(new URL(u,location.href).href)))).every(Boolean)}catch(x){site=false}
-  const ok=site&&S.plan.length>0&&!!guardado(KEY)?.plan?.length,q=S.sinc?new Date(S.sinc).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  const h=`<details class="box pronto ${ok?'':'falta'}" ${prAberto?'open':''}><summary><span>${ok?'Este celular está pronto para ficar sem internet':'Este celular ainda não está pronto para ficar sem internet'}<small>${ok?`Pode fechar tudo e desligar. Na mata, abra pelo mesmo link.${q?` Cronograma atualizado em ${q}.`:''}`:'Fique com internet nesta tela por um minuto, depois feche e abra o link de novo.'} Toque para ver como se preparar.</small></span></summary>
+  const tem=S.plan.length>0&&!!guardado(KEY)?.plan?.length,off=navigator.onLine===false,ok=site&&tem,q=S.sinc?new Date(S.sinc).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const h=`<details class="box pronto ${ok?'':'falta'}" ${prAberto?'open':''}><summary><span>${ok?'Este celular está pronto para ficar sem internet':'Este celular ainda não está pronto para ficar sem internet'}<small>${ok?`Pode fechar tudo e desligar. Na mata, abra pelo mesmo link.${q?` Cronograma atualizado em ${q}.`:''}`:(!tem?'Falta guardar o cronograma. ':'Falta guardar o site. ')+(off?'Ligue a internet e abra esta tela até aparecer que está pronto.':'Fique nesta tela com internet: em instantes aparece que está pronto.')} Toque para ver como se preparar.</small></span></summary>
   <ol><li>Na véspera de subir, com internet, abra o cronograma neste celular e confira se aparece "pronto".</li><li>Use sempre o mesmo navegador, sem ser em aba anônima.</li><li>Guarde o link: copie no botão abaixo e deixe nos favoritos ou na tela inicial.</li><li>Faça o teste: ligue o modo avião, feche o navegador e abra pelo link.</li><li>Até o fim do TOP, não toque em Sair e não limpe os dados do navegador.</li></ol><button class="b" id="copialink">Copiar o link do cronograma</button></details>`;
   if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;e.firstChild.addEventListener('toggle',x=>{prAberto=x.target.open})}
 }
@@ -498,6 +498,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(puxa()
 /* Só a aba que está na tela envia: as que ficaram para trás não mexem na fila. */
 setInterval(()=>{if(!document.hidden)sincroniza()},30000);
 render();mostraRede();sincroniza();
+/* O site pode terminar de ser guardado depois da tela: confere de novo até ficar pronto. */
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',mostraPronto);
+const vePronto=setInterval(()=>{if($('.pronto:not(.falta)'))clearInterval(vePronto);else mostraPronto()},3000);
 }
 </script>
 </body>
