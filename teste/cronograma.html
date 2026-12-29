@@ -108,6 +108,7 @@ nav{margin:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr
 .now{grid-template-columns:minmax(0,1fr)}
 }
 .mini{display:flex;flex-wrap:wrap;gap:8px;margin:7px 0 2px}@media(max-width:560px){.cp>div{flex-wrap:wrap}.cp input{flex:1 0 100%!important}.cp>div .b{flex:1}}
+.pronto{border-color:#2c6b48}.pronto.falta{border-color:#8a6420}.pronto summary{display:flex;gap:10px;align-items:flex-start}.pronto summary::before{content:"✓";color:var(--ok);font-weight:800}.pronto.falta summary::before{content:"!";color:var(--early)}.pronto small{display:block;font-weight:400;color:var(--muted);font-size:14.5px}.pronto ol{padding-left:22px;margin:12px 0}.pronto .b{margin-top:4px}.test .b{margin:6px 0 2px}
 .b.tem{border-color:rgba(62,194,122,.6);color:#8fe3b2}.sheet .b.tem{border:2px solid #0b7a3d;color:#075c2d;font-weight:700}.cp{margin:14px 0}.cp>label{display:block;font-weight:700;margin-bottom:6px}.cp>div{display:flex;gap:10px}.cp input{flex:1;min-width:0;font-size:24px;min-height:56px;font-weight:700}.cp .b{min-height:56px;padding:0 20px}.rap{margin:12px 0;flex-wrap:wrap}
 /* Caixas de escolha iguais em todos os navegadores (o Safari usava o fundo branco dele) */
 select{-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ff5a0a' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:30px!important}
@@ -139,12 +140,14 @@ const near=(v,p)=>v==null||p==null?v:[v-1440,v,v+1440].sort((a,b)=>Math.abs(a-p)
 const CFG=window.APP_CONFIG||{},sb=window.supabase&&CFG.SUPABASE_URL?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{storageKey:'top_sessao'}}):null;
 const INICIO=Date.parse((CFG.TOP_INICIO||'2027-03-25')+'T00:00:00-04:00');
 const guardado=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-let S={plan:[],live:{},notes:{},passado:[],me:null,team:'1',tol:5,...guardado(KEY)},FILA=guardado(KEY+'_fila')||[],NOMES=guardado(KEY+'_nomes')||{},semRede=false,falhou='';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'_fila',JSON.stringify(FILA))}catch(e){console.warn(e);falhou='Este aparelho está sem espaço para guardar. Mantenha a página aberta.'}};
+let S={plan:[],live:{},notes:{},passado:[],me:null,team:'1',tol:5,...guardado(KEY)},FILA=guardado(KEY+'_fila')||[],NOMES=guardado(KEY+'_nomes')||{},semRede=false,falhou='',vencida=false,VER=localStorage.getItem(KEY+'_v')||'';
+const save=()=>{try{localStorage.setItem(KEY+'_fila',JSON.stringify(FILA));localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'_v',VER=uid())}catch(e){console.warn(e);falhou='Este aparelho está sem espaço para guardar. Mantenha a página aberta.'}};
 /* iPhone antigo não tem randomUUID */
 /* Cria o item se ainda não existir (sem ??=, que celular antigo não entende) */
 const pos=(o,k,v)=>o[k]??(o[k]=v);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+/* Cada toque no link pode abrir outra aba. Antes de mexer, esta aba pega o que a outra guardou, para uma não apagar a marcação da outra. */
+const puxa=()=>{const v=localStorage.getItem(KEY+'_v')||'';if(v===VER)return false;VER=v;const team=S.team;Object.assign(S,guardado(KEY)||{},{team,me:S.me});FILA=guardado(KEY+'_fila')||[];return true};
 const linhaPlan=(o,i)=>({id:o.id,dia:o.d,ordem:i,inicio:o.p0,fim:o.p1,atividade:o.t,local:o.l,responsavel:o.r,predicante:o.pr||'',equipe:o.eq||'',deslocamento:!!o.mv,cor:o.c||''});
 const linhas=s=>{
   const c=new Map(),m=new Map(),n=new Map();
@@ -157,16 +160,16 @@ const linhas=s=>{
 const enfileira=antes=>{
   const A=linhas(antes),B=linhas(S);
   for(const t of['cronograma','cronograma_marcas','cronograma_notas']){
-    const poe=(k,op,row)=>{const i=FILA.findIndex(f=>f.t===t&&f.k===k),old=i>=0?FILA[i]:null;
-      if(old&&old!==enviando)FILA.splice(i,1);
-      if(op==='del'&&old&&old.op==='novo'&&old!==enviando&&!old.t1)return;
-      FILA.push({t,k,op:op==='muda'&&old&&old.op==='novo'&&old!==enviando?'novo':op,row})};
+    const poe=(k,op,row)=>{const i=FILA.findIndex(f=>f.t===t&&f.k===k),old=i>=0?FILA[i]:null,vai=!!old&&!!enviando&&old.i===enviando.i;
+      if(old&&!vai)FILA.splice(i,1);
+      if(op==='del'&&old&&old.op==='novo'&&!vai&&!old.t1)return;
+      FILA.push({i:uid(),t,k,op:op==='muda'&&old&&old.op==='novo'&&!vai?'novo':op,row})};
     for(const[k,r]of B[t]){const a=A[t].get(k);if(!a)poe(k,'novo',r);else if(JSON.stringify(a)!==JSON.stringify(r))poe(k,'muda',r)}
     for(const[k,r]of A[t])if(!B[t].has(k))poe(k,'del',r);
   }
 };
 let enviando=null,rodando=false;
-const mostraRede=()=>{const e=$('#rede'),n=FILA.length,t=falhou||(semRede?`Sem internet. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'} neste aparelho, ${n===1?'ela sobe':'elas sobem'} sozinha${n===1?'':'s'} quando o sinal voltar.`:'Você está vendo a última cópia salva neste aparelho.'}`:'');e.hidden=!t;e.innerHTML=`<div class="w">${esc(t)}</div>`};
+const mostraRede=()=>{const e=$('#rede'),n=FILA.length,t=falhou||(vencida?`Sua entrada venceu, mas o cronograma continua funcionando neste aparelho. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'}. `:''}Com internet, entre de novo para enviar e receber as marcações.`:'')||(semRede?`Sem internet. ${n?`${n} ${n===1?'marcação guardada':'marcações guardadas'} neste aparelho, ${n===1?'ela sobe':'elas sobem'} sozinha${n===1?'':'s'} quando o sinal voltar.`:S.plan.length?'Você está vendo a última cópia salva neste aparelho.':'O cronograma ainda não foi guardado neste aparelho. Ligue a internet e abra esta tela uma vez.'}`:'');e.hidden=!t;e.innerHTML=`<div class="w">${esc(t)}${vencida&&!falhou?'<br><a class="b" href="./#reentrar" target="_top">Entrar de novo</a>':''}</div>`;mostraPronto()};
 const ehRede=e=>!!e&&(!e.code&&/fetch|network|abort|load failed|timeout/i.test(e.message||String(e)));
 const com=(p,ms=15000)=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(()=>r({error:{message:'timeout'}}),ms))]).catch(e=>({error:{message:String(e&&e.message||e)}}));
 async function manda(f){
@@ -176,33 +179,51 @@ async function manda(f){
   return T.upsert(f.row);
 }
 /* Envia a fila em ordem e depois busca o que os outros aparelhos marcaram. */
+const semAcesso=async()=>{const r=await com(sb.rpc('meu_acesso'));if(r.error){semRede=ehRede(r.error);return true}vencida=!(r.data&&(r.data.coordenacao||r.data.pode.length));return vencida};
+const tiraDaFila=()=>{puxa();const i=FILA.findIndex(f=>f.i===enviando.i);if(i>=0)FILA.splice(i,1)};
 async function sincroniza(){
-  if(rodando||!sb)return;rodando=true;let mudou=false;
+  if(rodando||!sb)return;rodando=true;let mudou=puxa();
   try{
+    if(navigator.onLine===false){semRede=true;return}
+    FILA.forEach(f=>pos(f,'i',uid()));
+    const ss=await com(sb.auth.getSession());
+    if(!ss.data?.session){if(ss.error&&(ehRede(ss.error)||ss.error.name==='AuthRetryableFetchError'))semRede=true;else{semRede=false;vencida=true}return}
     while(FILA.length){
-      enviando=FILA[0];enviando.t1=1;const r=await com(manda(enviando));
+      enviando=FILA[0];enviando.t1=1;save();const r=await com(manda(enviando));
       if(r.error){
         if(ehRede(r.error)){semRede=true;return}
         console.warn(enviando,r.error);
-        if(['23503','23514','22P02'].includes(r.error.code)){FILA.splice(FILA.indexOf(enviando),1);toast('Uma marcação foi recusada porque a atividade foi excluída.')}
-        else{falhou='O que você marcou está guardado neste aparelho, mas não subiu. Saia e entre de novo para enviar.';return}
-      }else FILA.splice(FILA.indexOf(enviando),1);
+        if(['23503','23514','22P02'].includes(r.error.code)){tiraDaFila();toast('Uma marcação foi recusada porque a atividade foi excluída.')}
+        else{semRede=false;if(!await semAcesso()&&!semRede)falhou='O que você marcou está guardado neste aparelho, mas ainda não subiu. Vou tentar de novo sozinho.';return}
+      }else tiraDaFila();
       enviando=null;save();
     }
     falhou='';
     const[c,m,n,p]=await Promise.all(['cronograma','cronograma_marcas','cronograma_notas','cronograma_passado'].map(t=>com(t==='cronograma'?sb.from(t).select('*').order('dia').order('ordem'):ANOTA?sb.from(t).select('*').order(t==='cronograma_passado'?'criado_em':'quando'):{data:[]})));
     const er=[c,m,n,p].find(x=>x.error);if(er){semRede=ehRede(er.error);if(!semRede)console.warn(er.error);return}
     semRede=false;
-    if(FILA.length)return; // marcou algo enquanto buscava: fica para a próxima volta
-    if(!c.data.length&&S.plan.length&&!(await com(sb.auth.getSession())).data?.session)return;
+    if(puxa())mudou=true;if(FILA.length)return; // marcou algo enquanto buscava: fica para a próxima volta
+    /* Com a entrada vencida o servidor responde vazio, sem erro: conferir antes, para não apagar a cópia do aparelho. */
+    if(!c.data.length&&await semAcesso())return;
+    vencida=false;if(c.data.length)S.sinc=Date.now();
     const novo={plan:c.data.map(o=>({id:o.id,d:o.dia,p0:o.inicio,p1:o.fim,t:o.atividade,l:o.local,r:o.responsavel,pr:o.predicante,eq:o.equipe,mv:o.deslocamento,c:o.cor})),live:{},notes:{},passado:p.data};
     for(const x of m.data){const l=pos(novo.live,x.atividade_id,{m:{},s:{}});if(x.inicio!=null)l.m[x.equipe]=[x.inicio,x.fim];if(x.situacao)l.s[x.equipe]=x.situacao}
     for(const x of n.data)pos(novo.notes,x.atividade_id,[]).push({id:x.id,who:x.quem,autor:x.autor,eq:x.equipe,q:Date.parse(x.quando),x:x.texto});
-    mudou=JSON.stringify([novo.plan,novo.live,novo.notes,novo.passado.length])!==JSON.stringify([S.plan,S.live,S.notes,S.passado.length]);
+    mudou=mudou||JSON.stringify([novo.plan,novo.live,novo.notes,novo.passado.length])!==JSON.stringify([S.plan,S.live,S.notes,S.passado.length]);
     if(mudou)Object.assign(S,novo);
-  }finally{enviando=null;rodando=false;save();mostraRede();if(mudou&&!dlg.open&&!document.activeElement?.dataset?.pr)render()}
+  }finally{enviando=null;rodando=false;if(puxa())mudou=true;save();mostraRede();if(mudou&&!dlg.open&&!document.activeElement?.dataset?.pr)render()}
 }
 // Encaixa a atividade no dia pelo horário, sem mexer na ordem das outras.
+/* Diz se este celular já pode subir sem sinal: site guardado, cronograma guardado e quando foi conferido. */
+let prAberto=false;
+async function mostraPronto(){
+  const e=$('#pronto');if(!e)return;let site=false;
+  try{site=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)&&(await Promise.all(['./','cronograma.html','config.js','assets/plataforma.js'].map(u=>caches.match(new URL(u,location.href).href)))).every(Boolean)}catch(x){site=false}
+  const tem=S.plan.length>0&&!!guardado(KEY)?.plan?.length,off=navigator.onLine===false,ok=site&&tem,q=S.sinc?new Date(S.sinc).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const h=`<details class="box pronto ${ok?'':'falta'}" ${prAberto?'open':''}><summary><span>${ok?'Este celular está pronto para ficar sem internet':'Este celular ainda não está pronto para ficar sem internet'}<small>${ok?`Pode fechar tudo e desligar. Na mata, abra pelo mesmo link.${q?` Cronograma atualizado em ${q}.`:''}`:(!tem?'Falta guardar o cronograma. ':'Falta guardar o site. ')+(off?'Ligue a internet e abra esta tela até aparecer que está pronto.':'Fique nesta tela com internet: em instantes aparece que está pronto.')} Toque para ver como se preparar.</small></span></summary>
+  <ol><li>Na véspera de subir, com internet, abra o cronograma neste celular e confira se aparece "pronto".</li><li>Use sempre o mesmo navegador, sem ser em aba anônima.</li><li>Guarde o link: copie no botão abaixo e deixe nos favoritos ou na tela inicial.</li><li>Faça o teste: ligue o modo avião, feche o navegador e abra pelo link.</li><li>Até o fim do TOP, não toque em Sair e não limpe os dados do navegador.</li></ol><button class="b" id="copialink">Copiar o link do cronograma</button></details>`;
+  if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;e.firstChild.addEventListener('toggle',x=>{prAberto=x.target.open})}
+}
 const place=o=>{const l=S.plan.filter(x=>x!==o);let i=-1;l.forEach((x,k)=>{if(x.d<o.d||x.d===o.d&&(o.p0==null||(x.p0??-1)<=o.p0))i=k});l.splice(i+1,0,o);S.plan=l};
 const isMsg=o=>/^mensagem/i.test(o.t);
 let undo=null,ui={day:'t',f:'t',q:'',pd:'t',pq:''},timer;
@@ -303,7 +324,7 @@ S.me=ANOTA?{id:localStorage.getItem('top_id')||'',name:localStorage.getItem('lgn
 const who=()=>S.me?`<div class="tools"><span><b>${esc(S.me.name)}</b></span>${seg('team',S.team,[['1','Equipe 1'],['2','Equipe 2'],['3','Equipe 3']])}</div>`
   :`<div class="box row" style="justify-content:space-between"><span>Você está vendo o cronograma. Quem marca os horários é a equipe ADM.</span></div>`;
 function vLive(){
-  if(!noTop())return`<section class="hero"><div class="w"><h2>${now()<0?`Faltam ${Math.ceil(-now()/1440)} dias para o TOP`:'O TOP terminou'}</h2><p>${now()<0?'No primeiro dia, aqui aparece a atividade da hora, com os botões para marcar o início e o fim. Na aba Cronograma já dá para marcar em qualquer atividade.':'Veja o resultado em Previsto e real.'}</p></div></section><div class="w">${who()}</div>`;
+  if(!noTop())return`<section class="hero"><div class="w"><h2>${now()<0?`Faltam ${Math.ceil(-now()/1440)} dias para o TOP`:'O TOP terminou'}</h2><p>${now()<0?'No primeiro dia, aqui aparece a atividade da hora, com os botões para marcar o início e o fim. Na aba Cronograma já dá para marcar em qualquer atividade.':'Veja o resultado em Previsto e real.'}</p></div></section><div class="w"><div id="pronto"></div>${who()}</div>`;
   const x=liveState(),adm=!!S.me,d=x.delay,nx=x.next[0];
   const card=(o,run)=>`<div class="box card ${o.c?'c-'+o.c:''}"><p class="mut">${run?'Acontecendo agora':'Próxima'}</p><h2>${esc(o.t)}</h2><p>${esc([o.l,o.pr&&'Predicante: '+o.pr,o.r].filter(Boolean).join(' · '))}</p>
    <p class="mut">Previsto ${hm(o.p0)}${o.p1==null?'':' a '+hm(o.p1)}${run?`. ${names(o)[0]} às ${hm(o.a)}, <span class="tag ${cls(dif(o.a,o.p0))}">${txt(dif(o.a,o.p0))}</span>`:''}${o.eq?`. Escala: Equipe ${esc(o.eq.replace('/Todos',' e todos'))}`:''}</p>
@@ -338,7 +359,7 @@ function vPlan(){
   const c=checks();
   return`<div class="w"><div class="tools">${seg('pd',ui.pd,[['t','Todos'],...[0,1,2,3].map(d=>[d,'Dia '+(d+1)])])}<button class="b" id="planilha">Baixar planilha</button>${EDITA?'<button class="b p" data-edit="">Adicionar atividade</button>':''}</div>
   <div class="tools"><input type="search" id="pq" placeholder="Buscar predicante, atividade ou local em todos os dias" aria-label="Buscar no cronograma" value="${esc(ui.pq)}"></div>
-  ${who()}${EDITA?`<p class="mut" style="margin:14px 0 12px">Para trocar o predicante, toque no nome e escreva. Para mudar horário, atividade, local ou responsável, toque em Editar.</p>
+  <div id="pronto"></div>${who()}${EDITA?`<p class="mut" style="margin:14px 0 12px">Para trocar o predicante, toque no nome e escreva. Para mudar horário, atividade, local ou responsável, toque em Editar.</p>
   <details class="box"><summary>Conferir no cronograma: ${c.length} pontos</summary><ul>${c.map(([id,t])=>`<li>${t} <button class="b" data-edit="${id}">Editar</button></li>`).join('')}</ul></details>`:ANOTA?'<p class="mut" style="margin:14px 0 12px">Em cada atividade, <b>Marcar horário</b> guarda o início e o fim. <b>Intercorrências</b> guarda o que aconteceu: faltou algo, atrasou, o predicante não estava. Errou? Use <b>Editar</b> ou <b>Excluir</b> junto do que foi marcado. Cada item é excluído sozinho. Durante o TOP, a aba Ao vivo mostra a atividade da hora.</p>':''}
   <div id="plist" style="margin-top:14px">${planHtml()}</div></div>`;
 }
@@ -352,7 +373,7 @@ function render(){
   const f=document.activeElement?.id;
   app.innerHTML=VIEWS[view()]();
   document.querySelectorAll('nav a').forEach(a=>a.hash.slice(1)===view()?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  document.querySelectorAll('.pi').forEach(grow);
+  document.querySelectorAll('.pi').forEach(grow);mostraPronto();
   if(f&&f!=='toast')document.getElementById(f)?.focus();
 }
 function toast(t,u){
@@ -361,7 +382,7 @@ function toast(t,u){
 }
 const foto=()=>JSON.stringify({plan:S.plan,live:S.live,notes:S.notes});
 const grava=antes=>{enfileira(JSON.parse(antes));save();sincroniza()};
-const change=(t,f)=>{undo=foto();f();grava(undo);render();toast(t,true)};
+const change=(t,f)=>{puxa();undo=foto();f();grava(undo);render();toast(t,true)};
 const rec=id=>{const r=pos(S.live,id,{m:{},s:{}});pos(r,'s',{});return r};
 
 function openMark(id,v,qual){
@@ -454,8 +475,9 @@ document.addEventListener('click',async e=>{
   if(b.id==='copyn'){
     const rows=sort(S.plan).flatMap(o=>NT(o.id).map(n=>[o.d+1,hm(o.p0),o.t,n.who,n.eq?'Equipe '+n.eq:'',when(n.q==null?null:Math.floor((n.q-INICIO)/60000),n.q),n.x]));
     try{await navigator.clipboard.writeText([['Dia','Início previsto','Atividade','Quem anotou','Equipe','Quando','Anotação'],...rows].map(r=>r.map(c=>String(c).replace(/\s+/g,' ')).join('\t')).join('\n'));toast(rows.length+' intercorrências copiadas. Cole no Excel.')}catch{toast('O navegador não deixou copiar.')}return}
-  if(b.id==='undo'){if(undo){const antes=foto();Object.assign(S,JSON.parse(undo));grava(antes)}undo=null;render();$('#toast').hidden=true;return}
-  if(D.seg){if(D.seg==='team'){S[D.seg]=D.v;save()}else{ui[D.seg]=D.v;if(D.seg==='pd')ui.pq=''}return render()}
+  if(b.id==='copialink'){try{await navigator.clipboard.writeText(new URL('./#cronograma',location.href).href);toast('Link copiado.')}catch{toast('O navegador não deixou copiar.')}return}
+  if(b.id==='undo'){if(undo){puxa();const antes=foto();Object.assign(S,JSON.parse(undo));grava(antes)}undo=null;render();$('#toast').hidden=true;return}
+  if(D.seg){if(D.seg==='team'){puxa();S[D.seg]=D.v;save()}else{ui[D.seg]=D.v;if(D.seg==='pd')ui.pq=''}return render()}
   if(D.day!=null){ui.day=ui.day==D.day?'t':D.day;return render()}
   if((D.open||D.mark)&&!ANOTA||'edit'in D&&!EDITA)return;
   if(D.open)return openMark(D.open,null,D.eq);
@@ -466,17 +488,21 @@ document.addEventListener('click',async e=>{
 });
 // Predicante direto na linha: grava a cada letra, para não perder nada.
 let before=null,antesPr=null,tp;
-document.addEventListener('focusin',e=>{if(e.target.dataset.pr)before=antesPr=foto()});
+document.addEventListener('focusin',e=>{if(e.target.dataset.pr){puxa();before=antesPr=foto()}});
 document.addEventListener('keydown',e=>{if(e.target.dataset.pr&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 addEventListener('resize',()=>document.querySelectorAll('.pi').forEach(grow));
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pr){S.plan.find(o=>o.id===t.dataset.pr).pr=t.value.replace(/\s+/g,' ').trim();grow(t);save();clearTimeout(tp);tp=setTimeout(()=>{grava(antesPr);antesPr=foto()},900);return}if(t.id==='q'){ui.q=t.value;$('#list').innerHTML=crossHtml()}if(t.id==='pq'){ui.pq=t.value;$('#plist').innerHTML=planHtml();document.querySelectorAll('.pi').forEach(grow)}});
-document.addEventListener('change',e=>{if(e.target.dataset.pr){undo=before;clearTimeout(tp);grava(antesPr);antesPr=foto();return toast(e.target.value.trim()?'Predicante salvo.':'Predicante retirado.',true)}if(e.target.id==='tol'){S.tol=+e.target.value;save();render()}if(e.target.id==='top'){ui.top=e.target.value;render()}if(e.target.id==='day'){ui.day=e.target.value;render()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pr){puxa();S.plan.find(o=>o.id===t.dataset.pr).pr=t.value.replace(/\s+/g,' ').trim();grow(t);save();clearTimeout(tp);tp=setTimeout(()=>{grava(antesPr);antesPr=foto()},900);return}if(t.id==='q'){ui.q=t.value;$('#list').innerHTML=crossHtml()}if(t.id==='pq'){ui.pq=t.value;$('#plist').innerHTML=planHtml();document.querySelectorAll('.pi').forEach(grow)}});
+document.addEventListener('change',e=>{if(e.target.dataset.pr){undo=before;clearTimeout(tp);grava(antesPr);antesPr=foto();return toast(e.target.value.trim()?'Predicante salvo.':'Predicante retirado.',true)}if(e.target.id==='tol'){puxa();S.tol=+e.target.value;save();render()}if(e.target.id==='top'){ui.top=e.target.value;render()}if(e.target.id==='day'){ui.day=e.target.value;render()}});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 setInterval(()=>{if(view()==='ao-vivo'&&!dlg.open)render()},30000);
-addEventListener('online',sincroniza);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincroniza()});
-setInterval(()=>{if(!document.hidden||FILA.length)sincroniza()},30000);
+addEventListener('online',()=>{if(!document.hidden)sincroniza()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(puxa()&&!dlg.open)render();sincroniza()}});
+/* Só a aba que está na tela envia: as que ficaram para trás não mexem na fila. */
+setInterval(()=>{if(!document.hidden)sincroniza()},30000);
 render();mostraRede();sincroniza();
+/* O site pode terminar de ser guardado depois da tela: confere de novo até ficar pronto. */
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',mostraPronto);
+const vePronto=setInterval(()=>{if($('.pronto:not(.falta)'))clearInterval(vePronto);else mostraPronto()},3000);
 }
 </script>
 </body>

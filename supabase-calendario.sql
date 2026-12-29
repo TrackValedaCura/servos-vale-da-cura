@@ -14,12 +14,14 @@ create table if not exists public.eventos (
   descricao     text check (char_length(descricao) <= 600),
   mensagem      text check (char_length(mensagem) <= 1000),   -- o recado que vai no meio do lembrete
   interno       boolean not null default false,
-  lembretes     int[] not null default '{7,1,0}' check (lembretes <@ array[30,15,7,3,1,0]),   -- dias antes
+  lembretes     int[] not null default '{2,1}' check (lembretes <@ array[30,15,7,3,2,1,0]),   -- dias antes
   criado_em     timestamptz not null default now(),
   atualizado_em timestamptz not null default now(), atualizado_por text
 );
 -- Só o mês está certo: o dia guardado é o último do mês, e o site mostra "data a definir".
 alter table public.eventos add column if not exists so_mes boolean not null default false;
+-- Avisos já mandados no grupo do WhatsApp, como 'AAAA-MM-DD|dias antes'. Se a data muda, o aviso volta a valer.
+alter table public.eventos add column if not exists grupo_avisos text[] not null default '{}';
 alter table public.eventos enable row level security;
 revoke all on public.eventos from public, anon, authenticated;
 
@@ -76,6 +78,14 @@ begin
 exception when check_violation or not_null_violation or datetime_field_overflow or invalid_datetime_format or invalid_text_representation then return json_build_object('status', 'dados_invalidos');
 end $$;
 
+/* Registra, ou desfaz, que o lembrete foi mandado no grupo. */
+create or replace function public.evento_no_grupo(p_id uuid, p_momento int, p_sim boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.exige('legendarios');
+  update public.eventos set grupo_avisos = array_remove(grupo_avisos, dia || '|' || p_momento) || case when p_sim then array[dia || '|' || p_momento] else '{}'::text[] end where id = p_id;
+end $$;
+
 create or replace function public.evento_apaga(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -98,7 +108,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['calendario_pessoas()','evento_salvar(uuid,jsonb,date[])','evento_apaga(uuid)','evento_lembrete(uuid,int,text,uuid[])'] loop
+  foreach f in array array['calendario_pessoas()','evento_salvar(uuid,jsonb,date[])','evento_apaga(uuid)','evento_no_grupo(uuid,int,boolean)','evento_lembrete(uuid,int,text,uuid[])'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
