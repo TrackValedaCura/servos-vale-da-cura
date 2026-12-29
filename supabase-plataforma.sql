@@ -692,6 +692,17 @@ begin
   if not found then raise exception 'Falta autorizar'; end if;
   return privado.estado(v);
 end $$;
+-- Corrige uma pergunta já enviada, com as que dependem dela. O aparelho nunca recebe as respostas de volta.
+create or replace function public.pessoa_corrige(p_chave text, p_respostas jsonb, p_tira text[]) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v uuid := privado.pode_enviar(p_chave);
+begin
+  if jsonb_typeof(p_respostas) is distinct from 'object' or p_respostas = '{}' then raise exception 'Falta responder'; end if;
+  update public.pessoas set respostas = (respostas - coalesce(p_tira, '{}') - 'trocas') || (p_respostas - 'trocas') || '{"verdade":true}', respondeu_em = now(), parecer = null, ok_por = null, ok_em = null
+    where id = v and aceite_em is not null and respostas is not null;
+  if not found then raise exception 'Falta responder'; end if;
+  return privado.estado(v);
+end $$;
 create or replace function public.pessoa_abre_envio(p_chave text, p_tipo text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v uuid := privado.pode_enviar(p_chave); r uuid;
@@ -865,7 +876,7 @@ do $$ declare f text; begin
     'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
-  foreach f in array array['pessoa_legendario(text,date)','pessoa_participante(jsonb)','pessoa_estado(text)','pessoa_aceita(text)','pessoa_dados(text,jsonb)','pessoa_responde(text,jsonb)','pessoa_abre_envio(text,text)','pessoa_conclui_envio(text,uuid,date)'] loop
+  foreach f in array array['pessoa_legendario(text,date)','pessoa_participante(jsonb)','pessoa_estado(text)','pessoa_aceita(text)','pessoa_dados(text,jsonb)','pessoa_responde(text,jsonb)','pessoa_corrige(text,jsonb,text[])','pessoa_abre_envio(text,text)','pessoa_conclui_envio(text,uuid,date)'] loop
     execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
   end loop;
   -- funções internas: só chamadas por dentro das outras

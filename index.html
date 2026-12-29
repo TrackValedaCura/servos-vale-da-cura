@@ -197,6 +197,7 @@ dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;he
 .who h2{font-family:var(--display);font-weight:800;font-size:29px;line-height:1}
 .who p{color:var(--muted);font-size:14.5px;margin-top:5px}
 .rv h3{font-size:16px;margin:20px 0 8px}
+.rev .step{grid-template-columns:1fr auto;min-height:54px}.rev .step small{display:block;color:var(--muted);font-size:14px;line-height:1.3}.rev .step b{overflow-wrap:anywhere}
 .al{display:grid;gap:8px}.al .msg{margin:0}
 .dl{display:grid;gap:0;margin:0}
 .dl div{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -432,25 +433,23 @@ const classeSangue=f=>{const t=textoRem(f),g=['aas','aspirina','clopidogrel'].so
 const condTxt = f => !f.cond?'':(f.cond_que||[]).map(c=>({ 'Coração':`cardiopatia referida (${tec(f.coracao)})`,'Pressão alta':f.pressao==='Sim, sempre'?'HAS referida, controlada':'HAS referida, sem controle pressórico adequado','Diabetes':`DM referido, ${{Insulina:'em insulinoterapia',Comprimido:'em uso de hipoglicemiante oral'}[f.diabetes]||'em controle dietético'}`,'Asma ou pulmão':`asma ou pneumopatia${f.bombinha?', em uso de broncodilatador inalatório':''}`,'Convulsão ou epilepsia':'crise convulsiva ou epilepsia','Rins':{'Pedra nos rins':'nefrolitíase','Rim funciona menos':'redução da função renal'}[f.rins]||'nefropatia não especificada','Doença de Chagas':'doença de Chagas','AVC (derrame)':'AVC prévio','Sangramento fácil':'tendência hemorrágica referida','Coluna ou joelho':`queixa musculoesquelética (${tec(f.osso)||'local não informado'})${f.osso_lim?', com limitação funcional':''}`,'Ansiedade ou pânico':'ansiedade ou crises de pânico','Outro':f.cond_txt })[c]||c).join('; ');
 const faixaImc = v => v<18.5?'baixo peso':v<25?'eutrofia':v<30?'sobrepeso':v<35?'obesidade grau I':v<40?'obesidade grau II':'obesidade grau III (mórbida)';
 const n1 = v => v.toFixed(1).replace('.',',');
-/* O que não bate entre uma resposta e outra */
+/* Respostas que não combinam entre si: um lembrete para perguntar à pessoa, nunca uma acusação.
+   Trocar uma resposta não deixa sinal nenhum: quem toca errado e corrige não pode ser tratado como quem mentiu. */
 function naoBate(p){
   const f=p.ficha,a=[]; if(!f) return a; const so=f.socorro||[], bem=['3 ou 4 vezes','5 ou mais'].includes(f.treino), longe=['De 5 a 10 km','Mais de 10 km'].includes(f.caminha);
-  if(f.conf_cor==='Outro motivo') a.push(`Em uso de ${remCor(f)} (anti-hipertensivo ou cardiovascular), mas nega HAS e cardiopatia.`);
-  else if(f.conf_cor) a.push(`Omitiu ${f.conf_cor==='Coração'?'cardiopatia':'HAS'}. Só confirmou ao ser questionado sobre o uso de ${remCor(f)}.`);
-  if(f.conf_dia===true) a.push(`Omitiu DM. Só confirmou ao ser questionado sobre o uso de ${remDia(f)}.`);
-  if(f.conf_dia===false) a.push(`Em uso de ${remDia(f)} (antidiabético), mas nega DM.`);
+  if(remCor(f)&&!temC(f,'Coração')&&!temPressao(f)&&f.conf_cor!=='Coração') a.push(`Em uso de ${remCor(f)} (anti-hipertensivo ou cardiovascular), sem HAS nem cardiopatia informadas.`);
+  if(remDia(f)&&!temDiab(f)) a.push(`Em uso de ${remDia(f)} (antidiabético), sem DM informado.`);
   if(f.remedio&&f.afina!=='Sim'&&afina(f)) a.push(`Em uso de ${classeSangue(f)}, não reconhecido por ele na resposta.`);
-  if(so.includes('Dor no peito')&&!temC(f,'Coração')&&!(f.esforco&&(f.esforco_que||[]).includes('Dor no peito'))) a.push('Atendimento prévio por dor torácica, mas nega cardiopatia e sintomas aos esforços.');
-  if(so.includes('Pressão alta')&&!temC(f,'Pressão alta')) a.push('Atendimento prévio por crise hipertensiva, sem HAS declarada.');
-  if(so.includes('Falta de ar')&&!temC(f,'Asma ou pulmão')&&!f.esforco) a.push('Atendimento prévio por dispneia, sem pneumopatia nem sintomas aos esforços declarados.');
-  if(so.includes('Desmaio ou convulsão')&&!temC(f,'Convulsão ou epilepsia')&&!(f.esforco&&(f.esforco_que||[]).includes('Desmaio'))) a.push('Atendimento prévio por síncope ou crise convulsiva, não declarado antes.');
-  if(so.includes('Crise de alergia')&&!f.alergia) a.push('Atendimento prévio por reação alérgica, mas nega alergias.');
-  if(so.includes('Açúcar no sangue')&&!temC(f,'Diabetes')&&f.conf_dia===undefined) a.push('Atendimento prévio por alteração glicêmica, sem DM declarado.');
-  if(['Preciso parar','Com dor no peito ou tontura'].includes(f.escada)&&(bem||longe)) a.push(`Refere ${longe?'caminhar '+f.caminha.toLowerCase():'treinar '+f.treino.toLowerCase()+' por semana'}, incompatível com a intolerância a três lances de escada.`);
+  if(so.includes('Dor no peito')&&!temC(f,'Coração')&&!(f.esforco&&(f.esforco_que||[]).includes('Dor no peito'))) a.push('Atendimento prévio por dor torácica, sem cardiopatia nem sintomas aos esforços informados.');
+  if(so.includes('Pressão alta')&&!temC(f,'Pressão alta')) a.push('Atendimento prévio por crise hipertensiva, sem HAS informada.');
+  if(so.includes('Falta de ar')&&!temC(f,'Asma ou pulmão')&&!f.esforco) a.push('Atendimento prévio por dispneia, sem pneumopatia nem sintomas aos esforços informados.');
+  if(so.includes('Desmaio ou convulsão')&&!temC(f,'Convulsão ou epilepsia')&&!(f.esforco&&(f.esforco_que||[]).includes('Desmaio'))) a.push('Atendimento prévio por síncope ou crise convulsiva, não informado nas outras respostas.');
+  if(so.includes('Crise de alergia')&&!f.alergia) a.push('Atendimento prévio por reação alérgica, sem alergia informada.');
+  if(so.includes('Açúcar no sangue')&&!temC(f,'Diabetes')&&f.conf_dia===undefined) a.push('Atendimento prévio por alteração glicêmica, sem DM informado.');
+  if(['Preciso parar','Com dor no peito ou tontura'].includes(f.escada)&&(bem||longe)) a.push(`Refere ${longe?'caminhar '+f.caminha.toLowerCase():'treinar '+f.treino.toLowerCase()+' por semana'}, o que não combina com a dificuldade em três lances de escada.`);
   if(f.treino==='Nenhuma'&&f.caminha==='Mais de 10 km') a.push('Sedentário, mas refere caminhar mais de 10 km sem pausa.');
-  if(f.pa==='16 ou mais'&&!temC(f,'Pressão alta')&&f.conf_cor!=='Pressão alta') a.push('Última PAS ≥ 160 mmHg referida, sem HAS declarada.');
-  if(imc(f)<15||imc(f)>60) a.push('Dados antropométricos improváveis. Conferir peso e altura.');
-  (f.trocas||[]).forEach(x=>a.push(`Alterou a resposta de “Sim” para “Não” em: ${x.toLowerCase()}.`));
+  if(f.pa==='16 ou mais'&&!temC(f,'Pressão alta')&&f.conf_cor!=='Pressão alta') a.push('Última PAS ≥ 160 mmHg referida, sem HAS informada.');
+  if(imc(f)<15||imc(f)>60) a.push('Dados antropométricos improváveis, talvez erro de digitação. Conferir peso e altura.');
   return a;
 }
 const temPressao=f=>temC(f,'Pressão alta')||f.conf_cor==='Pressão alta', temDiab=f=>temC(f,'Diabetes')||f.conf_dia===true, usaF=(f,x)=>(f.usa||[]).includes(x);
@@ -482,17 +481,20 @@ function alertas(p){
   if(f.treino==='Nenhuma'&&(f.caminha==='Menos de 1 km'||f.escada==='Preciso parar')) a.push(['warn','Atenção: provável descondicionamento físico. Avaliar força e resistência de membros inferiores.']);
   const v=imc(f), junto=temPressao(f)||temDiab(f)||temC(f,'Coração');
   if(v>=40||(v>=35&&junto)) a.push(['bad',`Atenção: ${faixaImc(v)}${junto?' com comorbidade associada':''} (IMC ${n1(v)} kg/m²). Sobrecarga cardiovascular e articular.`]); else if(v>=30) a.push(['warn',`${faixaImc(v)[0].toUpperCase()+faixaImc(v).slice(1)} (IMC ${n1(v)} kg/m²).`]);
-  if(temDiab(f)) a.push([f.diabetes==='Insulina'||f.hipo?'bad':'warn',`Atenção: DM${f.diabetes==='Insulina'?' em insulinoterapia':''}${f.hipo?', com hipoglicemia prévia':''}. Risco de hipoglicemia no esforço prolongado.`]);
+  if(temDiab(f)) a.push([f.diabetes==='Insulina'||f.hipo?'bad':'warn',`Atenção: DM referido${f.diabetes==='Insulina'?' em insulinoterapia':''}${f.hipo?', com hipoglicemia prévia':''}. Risco de hipoglicemia no esforço prolongado.`]);
   if(temC(f,'Asma ou pulmão')) a.push([f.asma==='Neste mês'?'bad':'warn',`Atenção: asma ou pneumopatia. Última crise de dispneia: ${String(f.asma).toLowerCase()}. ${f.bombinha?'Usa broncodilatador.':'Sem broncodilatador de resgate.'}`]);
   if(temPressao(f)&&f.pressao!=='Sim, sempre') a.push(['warn','HAS sem controle pressórico confirmado.']);
   if(temC(f,'Rins')) a.push(['warn','Nefropatia referida. Cautela com AINE e reposição volêmica.']);
   if(usaF(f,'Estimulante sexual')) a.push(['warn','Possível uso de inibidor da PDE-5. Nitrato contraindicado até confirmar o último uso.']);
-  if(usaF(f,'Bebida quase todo dia')) a.push(['warn','Etilismo quase diário. Risco de síndrome de abstinência durante o TOP.']);
+  if(usaF(f,'Bebida quase todo dia')) a.push(['warn','Refere bebida alcoólica quase todo dia. Risco de síndrome de abstinência durante o TOP.']);
   if(f.remedio&&f.sem_remedio) a.push(['warn','Refere sintomas ao suspender a medicação contínua. Garantir adesão.']);
+  if(f.conf_cor&&f.conf_cor!=='Outro motivo'&&remCor(f)&&!temC(f,'Coração')&&!temC(f,'Pressão alta')) a.push(['warn',`${f.conf_cor==='Coração'?'Cardiopatia':'HAS'} informada só na pergunta sobre o uso de ${remCor(f)}. Confirmar com a pessoa.`]);
+  if(f.conf_dia===true&&remDia(f)&&!temC(f,'Diabetes')) a.push(['warn',`DM informado só na pergunta sobre o uso de ${remDia(f)}. Confirmar com a pessoa.`]);
   if(f.cirurgia&&f.cirurgia_qd==='No último ano') a.push(['warn',`Internação ou procedimento cirúrgico há menos de 12 meses: ${f.cirurgia_qual}.`]);
   if(f.caminha==='Menos de 1 km') a.push(['warn','Baixa tolerância ao esforço: deambula menos de 1 km sem pausa.']);
   if(f.sangue==='Não sei') a.push(['warn','Tipagem ABO/Rh desconhecida. Considerar solicitar.']);
-  if(f.tetano!=='Sim') a.push(['warn','Profilaxia antitetânica vencida ou não confirmada.']);
+  if(f.tetano==='Não') a.push(['warn','Informou não ter tomado a vacina de tétano nos últimos 10 anos. Confirmar com a pessoa.']);
+  else if(f.tetano!=='Sim') a.push(['warn','Não sabe se a vacina de tétano está em dia. Confirmar com a pessoa.']);
   return a;
 }
 const NIVEL=[['Sem alerta','n0'],['Atenção','n1'],['Risco moderado','n2'],['Risco crítico','n3']];
@@ -505,7 +507,7 @@ function pre(p){
   const sug=[];
   if(c.n===2) sug.push('Correlacionar ECG e teste ergométrico com a clínica. Considerar avaliação cardiológica complementar.');
   if(f.pa==='16 ou mais'||f.pa==='Não sei'||temPressao(f)) sug.push('Aferir PA antes da subida.');
-  if(nb.length) sug.push('Complementar a anamnese e esclarecer as inconsistências.');
+  if(nb.length) sug.push('Complementar a anamnese e esclarecer com a pessoa as respostas que não combinam.');
   if(v>=35||f.caminha==='Menos de 1 km') sug.push('Avaliar capacidade funcional para trilha com desnível.');
   if(temC(f,'Coluna ou joelho')) sug.push('Avaliação osteoarticular e definição de limite de carga.');
   if(f.alergia&&grave(f)&&!f.adrenalina) sug.push('Garantir adrenalina disponível na tenda.');
@@ -574,7 +576,7 @@ async function retoma(){
 let ocupado=false;
 async function trabalha(t,f){ if(ocupado) return; ocupado=true; const b=[...document.querySelectorAll('#app .btn-primary, .rv-f .dec')]; b.forEach(x=>x.disabled=true); if(t) aviso(t,null,1); try{ await f(); }catch(x){ console.error(x); aviso(x.rede||x.code==='P0001'?x.message:x.code==='28000'?'Sua entrada expirou. Entre de novo.':'Não deu certo. Tente de novo.'); if(x.code==='28000'){guarda(CH(),null,localStorage);S.mim=null;S.entrou=false;desenha()} } finally{ ocupado=false; b.forEach(x=>x.disabled=false); } }
 
-function ir(t){ $('#toast').hidden=true; S.adiar=''; S.tela=t; if(t==='inicio'){ pulou.clear(); if(ehPar()&&!chave) S.entrou=false; } if(t==='perguntas'){S.q=0;rasc=rascunho()} novo={}; if(t==='dados'&&chave) rd={}; desenha(); scrollTo(0,0); }
+function ir(t){ $('#toast').hidden=true; S.adiar=''; S.tela=t; if(t==='inicio'){ pulou.clear(); if(ehPar()&&!chave) S.entrou=false; } S.corr='';S.rev=S.refaz=false; if(t==='perguntas'){S.q=0;rasc=rascunho()} novo={}; if(t==='dados'&&chave) rd={}; desenha(); scrollTo(0,0); }
 
 /* ---------- Entradas: a pública (duas escolhas) e a do cadeado ---------- */
 const CAD=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>`;
@@ -724,7 +726,7 @@ function vSelecionado(){
   const dec=p.parecer, comecou=t.some(k=>k!=='dados'&&pronto(k));
   const passo=k=>{const ok=pronto(k),st=EXAMES[k]?estado(p,k):'',n=k==='dados'?'Seus dados':k==='foto'?'Sua foto':k==='pista'?'Sua pista':k==='perguntas'?'Perguntas de saúde':CERTS[k]?CERTS[k][0]:EXAMES[k].nome, cad=p.cad||{};
       const s=st==='pedido'?'A equipe médica pediu de novo':ok&&EXAMES[k]&&p.ex[k]?'Válido até '+br(maisAno(p.ex[k].data)):ok?'Pronto':k==='perguntas'?`${FIXAS} perguntas de um toque`:k==='foto'?'Do rosto, de frente':k==='pista'?'Em qual pista você se formou':k==='dados'?'Falta '+[...(p.proprio&&!cad.cpf?['o seu CPF']:[]),...(cad.whatsapp?[]:['o seu WhatsApp']),...(cad.contato?[]:['o contato da família'])].join(', ').replace(/, (?=[^,]*$)/,' e '):st==='vencido'?'Vencido para o TOP. Envie um novo':'Foto ou PDF';
-      return `<button class="step" data-ir="${k}"><span class="dot ${ok?'ok':st==='pedido'||st==='vencido'?'bad':''}">${ok?'✓':st==='pedido'?'!':''}</span><span><b>${n}</b><small>${s}</small></span><span class="go">${ok?'Ver':k==='dados'?'Completar':k==='perguntas'||k==='pista'?'Responder':'Enviar'}</span></button>`};
+      return `<button class="step" data-ir="${k}"><span class="dot ${ok?'ok':st==='pedido'||st==='vencido'?'bad':''}">${ok?'✓':st==='pedido'?'!':''}</span><span><b>${n}</b><small>${s}</small></span><span class="go">${ok?k==='perguntas'?'Corrigir':'Ver':k==='dados'?'Completar':k==='perguntas'||k==='pista'?'Responder':'Enviar'}</span></button>`};
   const semT=p.isento||p.aguarda, semTermo=!p.termo&&!semT, comTermo=p.termo&&!semT;
   const termo=`<div class="step fixo"><span class="dot ${p.termo?'ok':''}">${p.termo?'✓':''}</span><span><b>Termo de responsabilidade</b><small>${p.termo?'Assinado':'Assine pelo link da Ticket and Go. Se já assinou, a equipe ADM confirma aqui em breve.'}</small></span></div>`;
   const falta=t.filter(k=>!pronto(k)), tem=t.filter(pronto);
@@ -758,9 +760,21 @@ let rd={};
 const MOTIVO={bloqueado:'Foram muitas tentativas. Espere 15 minutos e tente de novo.',cpf_invalido:'Esse CPF não existe. Confira os números.',nascimento_invalido:'Confira sua data de nascimento.',nao_confere:'Esse CPF já está cadastrado com outra data de nascimento. Confira a data ou fale com a equipe ADM.',e_legendario:'Você já está na lista dos legendários selecionados. Volte e toque em "Sou legendário".',falta_cadastro:'Ainda não achamos o seu cadastro. Volte e toque em Começar.',nao_encontrado:'Não achamos pré-inscrição com esse número e essa data. Confira os dois. Se ainda não se inscreveu, faça primeiro a pré-inscrição para servir.'};
 const cpfOk=v=>{const d=v.replace(/\D/g,'');if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(const k of[9,10]){let x=0;for(let i=0;i<k;i++)x+=d[i]*(k+1-i);if((x*10%11)%10!=d[k])return false}return true};
 const topo=f=>`<div class="q-top"><button class="linkb" data-a="${S.tela==='perguntas'?'qvolta':'inicio'}">Voltar</button><div class="bar"><i style="width:${Math.max(4,f*100)}%"></i></div></div>`;
+/* Quem já enviou corrige uma pergunta por vez, com as que dependem dela. As respostas antigas não voltam para a tela:
+   para entrar aqui bastam o número e a data de nascimento. */
+const DONO_P={}; { let d=''; PERG.forEach(q=>{ if(!q.se) d=q.id; else DONO_P[q.id]=q.id.startsWith('conf_')?['remedio','cond']:[d]; }); }
+const trilhaQ=()=>S.corr?PERG.filter(q=>q.id===S.corr||q.se&&DONO_P[q.id].includes(S.corr)&&q.se(rasc)):caminho(rasc);
+const respondida=q=>{const v=rasc[q.id];return q.tipo==='fim'||(Array.isArray(v)?v.length>0:typeof v==='string'?!!v.trim():v!==undefined)};
+const listaResp=cam=>`<div class="steps rev">${cam.map((q,i)=>q.tipo==='fim'?'':`<button class="step" data-rev="${i}"><span><small>${esc(titulo(q,rasc))}</small><b>${esc(resposta(q,rasc))}</b></span><span class="go">Corrigir</span></button>`).join('')}</div>`;
 function vPergunta(){
-  const cam=caminho(rasc), q=cam[S.q], v=rasc[q.id]; let c='';
-  if(q.tipo==='fim') c=`<button class="btn btn-primary full" data-a="declara">Sim, é tudo verdade</button><p style="text-align:center"><button class="linkb" data-a="rever">Quero rever minhas respostas</button></p>`; else
+  if(eu().ficha&&!S.corr&&!S.refaz) return `<section class="phone q">${topo(1)}<h2>Perguntas de saúde</h2><p class="msg ok"><b>Já recebemos as suas respostas.</b></p><p class="sub">Marcou alguma sem querer? Toque na pergunta e responda de novo. As outras continuam como estão.</p>
+    <p class="note">Para proteger você, o que já foi respondido não aparece nesta tela.${eu().parecer?' Depois de uma correção, a equipe médica analisa a ficha de novo.':''}</p><div class="steps rev">${PERG.filter(q=>!q.se&&q.tipo!=='fim').map(q=>`<button class="step" data-corr="${q.id}"><span><b>${esc(q.t)}</b></span><span class="go">Corrigir</span></button>`).join('')}</div>
+    <p style="text-align:center;margin-top:18px"><button class="linkb" data-a="refaz">Responder tudo de novo</button></p></section>`;
+  const cam=trilhaQ(), q=cam[S.q]; let c='';
+  if(!q) return `<section class="phone q">${topo(1)}<h2>Está certo assim?</h2><p class="sub">Confira antes de salvar. Se tocou errado, é só corrigir.</p>${listaResp(cam)}<button class="btn btn-primary full" style="margin-top:18px" data-a="salvacorr">Está certo, salvar</button></section>`;
+  const v=rasc[q.id];
+  if(q.tipo==='fim') return `<section class="phone q">${topo(1)}<h2>Confira as suas respostas</h2><p class="sub">Tocou errado em alguma? Toque nela para corrigir, sem problema nenhum.</p>${listaResp(cam)}
+    <h3 style="margin-top:26px;font-size:23px">${titulo(q,rasc)}</h3><p class="sub">${q.sub}</p><button class="btn btn-primary full" data-a="declara">Sim, é tudo verdade</button></section>`;
   if(q.tipo==='medidas') c=`<div class="two"><label>Peso<span class="un"><input class="input" id="f-peso" inputmode="decimal" autocomplete="off" maxlength="6" value="${v?vg(v.peso):''}" placeholder="100"><i>kg</i></span></label><label>Altura<span class="un"><input class="input" id="f-alt" inputmode="decimal" autocomplete="off" maxlength="6" value="${v?v.altura:''}" placeholder="184"><i>cm</i></span></label></div><p id="e-med" class="msg bad" hidden></p><button class="btn btn-primary full" data-a="medidas">Continuar</button>`;
   else if(q.tipo===SN) c=`<div class="opts"><button class="opt ${v===false?'on':''}" data-sn="0">Não</button><button class="opt ${v===true?'on':''}" data-sn="1">Sim</button></div>`;
   else if(q.ops) c=`<div class="opts ${q.id==='sangue'?'tipos':''}">${q.ops.map(o=>`<button class="opt ${v===o?'on':''}" data-op="${o}">${o}</button>`).join('')}</div>`;
@@ -769,10 +783,11 @@ function vPergunta(){
   return `<section class="phone q">${topo(S.q/cam.length)}<h2>${titulo(q,rasc)}</h2>${q.sub?`<p class="sub">${q.sub}</p>`:''}${c}</section>`;
 }
 function proxQ(){
-  const cam=caminho(rasc);
+  const cam=trilhaQ();
+  /* Corrigindo uma da lista: volta para a conferência, passando só pelas perguntas que apareceram agora. */
+  if(S.rev||S.corr){ const i=cam.findIndex(q=>!respondida(q)); S.q=i>=0?i:S.corr?cam.length:cam.length-1; S.rev=i>=0&&!S.corr; if(!S.corr) guarda(CH()+'_resp',JSON.stringify(rasc)); desenha(); scrollTo(0,0); return; }
   if(S.q<cam.length-1){S.q++;guarda(CH()+'_resp',JSON.stringify(rasc));desenha();scrollTo(0,0);return}
   const f=Object.fromEntries(cam.map(q=>[q.id,rasc[q.id]]));
-  if(rasc.trocas&&rasc.trocas.length) f.trocas=rasc.trocas;
   trabalha('Enviando suas respostas…',async()=>{ meu(await P.rpc('pessoa_responde',{p_chave:chave,p_respostas:f})); guarda(CH()+'_resp',null); seguinte(); aviso('Respostas enviadas.'); });
 }
 const enviaPista=v=>trabalha('Salvando…',async()=>{ meu(await P.rpc('pessoa_pista',{p_chave:chave,p_pista:v})); S.outraPista=false; seguinte(); aviso('Pista anotada.'); });
@@ -922,7 +937,7 @@ async function desenhaFicha(d,p,logo){
   d.addPage(); topo('ANAMNESE, EXAMES E EVOLUÇÃO'); txt(p.nome,M,y+1,11,'bold'); y+=5;
   sec('EXAMES APRESENTADOS');
   precisa(p).forEach(k=>{const e=p.ex[k],es=estado(p,k);linha([['Exame',EXAMES[k].nome,1.6],['Data',e&&e.data?br(e.data):'Não enviado'],['Validade',e&&e.data?br(maisAno(e.data)):'Sem data'],['Situação',{ok:'Válido para o TOP',vencido:'Vencido para o TOP',pedido:'Pedido de novo',falta:'Não enviado'}[es],1,es!=='ok']],9)}); y+=3;
-  if(x.nb.length){ sec('INCONSISTÊNCIAS NA ANAMNESE'); x.nb.forEach((t,i)=>linha([['Item '+(i+1),t]],9)); y+=3; }
+  if(x.nb.length){ sec('RESPOSTAS PARA CONFERIR COM A PESSOA'); x.nb.forEach((t,i)=>linha([['Item '+(i+1),t]],9)); y+=3; }
   sec('RESPOSTAS DO QUESTIONÁRIO');
   { const q=caminho(f).filter(z=>z.tipo!=='fim'); for(let i=0;i<q.length;i+=3){ const g=q.slice(i,i+3).map(z=>[z.r,String(resposta(z,f)??'')]); while(g.length<3) g.push([' ',' ']); linha(g,8.5); } } y+=3;
   const ev=eventosDe(p); if(ev.length){ sec('ATENDIMENTOS JÁ REGISTRADOS'); ev.forEach(e=>linha([[e.quando,`${e.tipo.join(', ')}. ${e.desc} Conduta: ${e.feito||'não registrada'}. ${e.fim}.`,4],['Gravidade',e.grav]],9)); y+=3; }
@@ -994,7 +1009,7 @@ const GRUPOS=[
   ['Alergias e medicação',1,[['Risco de anafilaxia',F_(f=>f.alergia&&grave(f)),'ana'],['Alguma alergia',F_(f=>f.alergia),'al'],['Medicação contínua',F_(f=>f.remedio),'med'],['Anticoagulante ou antiagregante',F_(f=>afina(f)),'anti']]],
   ['Hábitos e preparo físico',1,[['Sedentário',F_(f=>f.treino==='Nenhuma'),'sed'],['Tabagismo ou vape',F_(f=>usaF(f,'Cigarro ou vape')),'fumo'],['Esteroide anabolizante',F_(f=>usaF(f,'Anabolizante')),'esa'],['Não sobe três lances sem parar',F_(f=>['Preciso parar','Com dor no peito ou tontura'].includes(f.escada)),'esc'],['Comprometimento musculoesquelético',F_(f=>temC(f,'Coluna ou joelho')),'osso']]],
   ['Tipo sanguíneo',1,[...['O+','O-','A+','A-','B+','B-','AB+','AB-'].map((t,i)=>[t,F_(f=>f.sangue===t),'s'+i]),['Não sabe',F_(f=>f.sangue==='Não sei'),'s9']]],
-  ['Respostas e documentos',0,[['Com inconsistência na anamnese',p=>!!p.ficha&&naoBate(p).length>0,'inc'],['Sem questionário',p=>!p.ficha,'semq'],['Falta exame ou foto',p=>sit(p)==='falta','falta']]],
+  ['Respostas e documentos',0,[['Com resposta para conferir',p=>!!p.ficha&&naoBate(p).length>0,'inc'],['Sem questionário',p=>!p.ficha,'semq'],['Falta exame ou foto',p=>sit(p)==='falta','falta']]],
   ['Decisão médica',0,[['Para analisar',p=>sit(p)==='analisar','an'],['Apto para o TOP',p=>sit(p)==='apto','apto'],['Apto com restrição',p=>sit(p)==='restricao','rest'],['Inapto para o TOP',p=>sit(p)==='inapto','inapto']]]
 ];
 const MED=GRUPOS.flatMap(g=>g[2]);
@@ -1293,8 +1308,8 @@ function desenhaRv(){
       <p class="cor ${['v','a','m'][x.c.n]}"><b>Sistema cardiovascular: ${['sem sinal de alerta','atenção','sinal de alerta'][x.c.n]}</b>${[...x.c.alto,...x.c.fat].length?`<br>${esc([...x.c.alto,...x.c.fat].join('; '))}.`:''}</p>
       <p class="cor ${historico(f).length?'a':'v'}" style="margin-top:8px"><b>Antecedentes: ${historico(f).length?'atenção':'nada digno de nota referido'}</b>${historico(f).length?`<br>${esc(historico(f).join('; '))}.`:''}</p>
       ${x.sug.length?`<b class="sm">Sugestão de conduta</b><ul>${x.sug.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p class="note" style="margin-top:12px">Observação automática, baseada só no que ele referiu. Não é diagnóstico e não interpreta os exames. A decisão final é sua.</p></section>
-      ${x.nb.length?`<h3>Inconsistências na anamnese</h3><div class="al">${x.nb.map(t=>`<p class="msg lie">${esc(t)}</p>`).join('')}</div>`:''}
-      ${a.length?`<h3>Pontos de atenção</h3><div class="al">${a.map(([c,t])=>`<p class="msg ${c}">${esc(t)}</p>`).join('')}</div>`:''}
+      ${x.nb.length?`<h3>Respostas para conferir com a pessoa</h3><p class="note" style="margin-bottom:10px">Pode ser só um toque errado. Pergunte antes de concluir.</p><div class="al">${x.nb.map(t=>`<p class="msg lie">${esc(t)}</p>`).join('')}</div>`:''}
+      ${a.length?`<h3>Pontos de atenção</h3><p class="note" style="margin-bottom:10px">É o que a pessoa informou, não um diagnóstico.</p><div class="al">${a.map(([c,t])=>`<p class="msg ${c}">${esc(t)}</p>`).join('')}</div>`:''}
       <h3>Em uma emergência</h3><div class="emerg">${sangue(f)}${vital(p)}</div>`:'<p class="note">Ainda não respondeu às perguntas.</p>'}
     ${f?`<h3>Respostas</h3><dl class="dl">${pos.map(q=>`<div class="${q.se&&q.id!=='sangue_como'?'hot':''}"><dt>${q.r}</dt><dd>${esc(resposta(q,f))}</dd></div>`).join('')}${neg.length?`<div style="grid-template-columns:1fr"><dt>Respondeu “não” para: ${neg.map(q=>q.r.toLowerCase()).join(', ')}.</dt></div>`:''}</dl>`:''}</div>
   <div class="rv-p docs"><div class="tabs">${precisa(p).map(k=>`<button class="tab ${doc===k?'on':''}" data-doc="${k}">${EXAMES[k].nome}${estado(p,k)==='ok'?' ✓':' !'}</button>`).join('')}${decide()?'<button class="tab" data-a="extra">+ Pedir exame</button>':''}</div>${maisEx?`<div class="chips">${['Ecocardiograma','Holter 24 horas','Mapa da pressão','Hemograma','Glicemia','Tipagem sanguínea','Raio-X','Relatório do seu médico'].map(m=>`<button class="chip" data-extra="${m}">${m}</button>`).join('')}</div>${livreP('Outro exame','exlivre')}`:''}
@@ -1354,10 +1369,12 @@ document.addEventListener('click',ev=>{
   if(d.cert){ const w=open('','_blank'); P.links([d.cert]).then(u=>{ if(!u[d.cert]) throw 0; if(w) w.location=u[d.cert]; else location.href=u[d.cert]; }).catch(()=>{ if(w) w.close(); aviso('Não consegui abrir o certificado. Tente de novo.'); }); return; }
   if(d.dleg){ const x=S.ps[d.de],k=DOCS_LEG[d.dleg],troca=()=>{ const y=scrollY; x.docs={...x.docs,[k]:!x.docs[k]}; if(!x.docs[k]) x.ok=null; grava(['controle_marca',{p_id:x.uid,p_item:k,p_valor:x.docs[k]}]); desenha(); scrollTo(0,y); }; troca(); return aviso(`${ITENS[d.dleg]} de ${x.nome.split(' ')[0]}: ${x.docs[k]?'recebido':'falta'}.`,troca); }
   if(d.ok){ const x=S.ps[d.ok],o=x.ok,y=scrollY; x.ok=okAdm(x)?null:{quem:S.quem||'Equipe ADM',quando:agora()}; const gv=()=>grava(['controle_marca',{p_id:x.uid,p_item:'ok',p_valor:!!x.ok}]); gv(); desenha(); scrollTo(0,y); return aviso(x.ok?`${x.nome.split(' ')[0]} conferido.`:`Ok de ${x.nome.split(' ')[0]} retirado.`,()=>{x.ok=o;gv();desenha();scrollTo(0,y)}); }
-  if(d.op){ rasc[caminho(rasc)[S.q].id]=d.op; return proxQ(); }
+  if(d.rev){ S.q=+d.rev; S.rev=!S.corr; desenha(); return scrollTo(0,0); }
+  if(d.corr){ S.corr=d.corr; S.q=0; rasc={}; desenha(); return scrollTo(0,0); }
+  if(d.op){ rasc[trilhaQ()[S.q].id]=d.op; return proxQ(); }
   if(d.tira){ const e=novo.ex,fs=(e.fs||[]).filter((_,n)=>n!=d.tira); novo.ex=fs.length?{...e,fs}:null; return desenha(); }
-  if(d.sn){ const q=caminho(rasc)[S.q]; if(rasc[q.id]===true&&d.sn==='0'&&!(rasc.trocas||[]).includes(q.r)) rasc.trocas=[...(rasc.trocas||[]),q.r]; if(d.sn==='1') rasc.trocas=(rasc.trocas||[]).filter(x=>x!==q.r); rasc[caminho(rasc)[S.q].id]=d.sn==='1'; return proxQ(); }
-  if(d.chip){ const id=caminho(rasc)[S.q].id,c=rasc[id]||[]; const nada=x=>x.startsWith('Nenhum'); rasc[id]=nada(d.chip)?(c.includes(d.chip)?[]:[d.chip]):c.includes(d.chip)?c.filter(x=>x!==d.chip):[...c.filter(x=>!nada(x)),d.chip]; return desenha(); }
+  if(d.sn){ rasc[trilhaQ()[S.q].id]=d.sn==='1'; return proxQ(); }
+  if(d.chip){ const id=trilhaQ()[S.q].id,c=rasc[id]||[]; const nada=x=>x.startsWith('Nenhum'); rasc[id]=nada(d.chip)?(c.includes(d.chip)?[]:[d.chip]):c.includes(d.chip)?c.filter(x=>x!==d.chip):[...c.filter(x=>!nada(x)),d.chip]; return desenha(); }
   if(d.baixa){ baixar([S.ps[d.baixa]]); return; }
   if(d.qb){ S.quem_baixar=d.qb; return desenha(); }
   if(d.num){ S.sub=d.g; S.marca=d.num; S.sit=''; S.area=''; S.nivel=''; S.busca=''; desenha(); scrollTo(0,0); return; }
@@ -1376,12 +1393,15 @@ document.addEventListener('click',ev=>{
     
     
     salvaex(){ const n=novo.ex; if(!n) return seguinte(); const k=S.tela; trabalha(CERTS[k]?'Enviando o certificado…':'Enviando o exame…',async()=>{ meu(await P.envia(chave,k,n.fs.map(f=>f.file),n.data,(i,t)=>aviso(t>1?`Enviando arquivo ${i} de ${t}…`:CERTS[k]?'Enviando o certificado…':'Enviando o exame…',null,1))); novo={}; seguinte(); aviso(CERTS[k]?'Certificado recebido.':'Exame recebido.'); }); }, pulacert(){pulou.add(S.tela);seguinte()},
-    qvolta(){ if(S.q){S.q--;desenha()} else ir('inicio') },
+    qvolta(){ const c=trilhaQ(); if(S.corr) return S.q>0?(S.q--,desenha()):ir('perguntas'); if(S.rev&&respondida(c[S.q])){S.rev=false;S.q=c.length-1;return desenha()} if(eu().ficha&&!S.refaz) return ir('inicio'); if(S.q){S.q--;desenha()} else ir('inicio') },
+    refaz(){ guarda(CH()+'_resp',null); rasc={}; S.q=0; S.refaz=true; desenha(); scrollTo(0,0); },
+    salvacorr(){ const c=trilhaQ(),f=Object.fromEntries(c.map(q=>[q.id,rasc[q.id]])),tira=PERG.filter(q=>q.se&&DONO_P[q.id].includes(S.corr)).map(q=>q.id);
+      trabalha('Salvando a correção…',async()=>{ meu(await P.rpc('pessoa_corrige',{p_chave:chave,p_respostas:f,p_tira:tira})); ir('inicio'); aviso('Resposta corrigida.'); }); },
     qsegue:proxQ,
     medidas(){ const a=lePeso($('#f-peso').value),h=leAlt($('#f-alt').value),e=$('#e-med'),m=a&&h?a/(h/100)**2:20,
       t=!$('#f-peso').value||!$('#f-alt').value?'Escreva o seu peso e a sua altura.':!a?'Confira o peso. Exemplo: 100.':!h?'Confira a altura. Exemplo: 184.':m>80||m<10?`Confira os números: ${vg(a)} kg e ${h} cm. Um dos dois parece errado.`:'';
       if(t){e.textContent=t;e.hidden=false;return} rasc.medidas={peso:a,altura:h};proxQ(); },
-    declara(){rasc.verdade=true;proxQ()}, rever(){S.q=0;desenha();scrollTo(0,0)},
+    declara(){rasc.verdade=true;proxQ()},
     
     salvadados(){
       const g=k=>$('#'+k).value.trim(), dg=k=>g(k).replace(/\D/g,''), e=$('#e-dados'); ['d-nome','d-nasc','d-cpf','d-wa','d-cnome','d-ctel'].forEach(k=>rd[k]=g(k));
@@ -1453,7 +1473,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='f-obs') rv.querySelector('[data-a=confirma]').disabled=!t.value.trim()&&!cuid.length;
   if(t.id==='h-doc'||t.id==='a-doc') t.value=docTxt(t.value);
   if(['a-nome','a-num','a-doc','a-area','a-cargo'].includes(t.id)) S.novoA[t.id.slice(2)]=t.value;
-  if(t.id==='f-txt'){rasc[caminho(rasc)[S.q].id]=t.value;app.querySelector('[data-a=qsegue]').disabled=!t.value.trim()}
+  if(t.id==='f-txt'){rasc[trilhaQ()[S.q].id]=t.value;app.querySelector('[data-a=qsegue]').disabled=!t.value.trim()}
   if(t.id==='f-peso'||t.id==='f-alt'){ t.value=t.value.replace(/[^\d.,]/g,''); const e=$('#e-med'); if(e) e.hidden=true; }
 });
 /* Confere e prepara os arquivos escolhidos: tamanho, tipo e fotos grandes ou HEIC viram JPG. */
