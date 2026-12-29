@@ -84,9 +84,9 @@
     { id: "entrar", p: "Alguém da equipe não consegue entrar. O que fazer?", c: "consegu+entrar nao+entra login senha bloquead entrar+equipe acesso+nega cadeado codigo+acesso", ir: "",
       r: "A entrada fica no cadeado da página inicial, com o número de legendário e a data de nascimento. Não existe senha. Depois de 5 erros, a entrada trava por 15 minutos. Se os dados estão certos e ainda não entra, o coordenador do movimento precisa conferir o cadastro." },
     { id: "saiu-sozinho", p: "Por que preciso entrar de novo?", c: "entrar+novo saiu+sozinh desconect sess+expir pede+novo caiu", ir: "",
-      r: "Por segurança, a entrada vale 12 horas em cada aparelho. Para quem só cuida do ADM, vale 7 dias." },
+      r: "Por segurança, a entrada vale 12 horas em cada aparelho. Para quem só cuida do ADM, vale 7 dias. O cronograma continua abrindo e marcando mesmo com a entrada vencida: quando tiver internet, entre de novo para enviar." },
     { id: "sem-internet", p: "O que funciona sem internet?", c: "sem+internet sem+sinal offline sinal+mata sem+rede", ir: "",
-      r: "Depois de abrir uma vez com internet, o site e o cronograma abrem sem sinal. Seleção e Controle do ADM mostram a última lista vista no aparelho, só para consultar. Triagem, envio de arquivos e qualquer mudança nas listas precisam de internet. O que você escrever nesta ajuda sem sinal fica guardado e sobe depois." },
+      r: "Depois de abrir uma vez com internet, o site e o cronograma abrem sem sinal, mesmo depois de fechar o navegador ou desligar o celular. Na véspera do TOP, abra o cronograma com internet e confira se aparece que o celular está pronto. Seleção e Controle do ADM mostram a última lista vista no aparelho, só para consultar. Triagem, envio de arquivos e qualquer mudança nas listas precisam de internet. O que você escrever nesta ajuda sem sinal fica guardado e sobe depois." },
     { id: "celular", p: "O site não abre ou parece desatualizado. O que faço?", c: "nao+abre tela+branc tela+preta tela+vazi trav+site desatualiz atualiz+site nao+carreg erro+tela nao+funcion", ir: "",
       r: "Abra o site com internet, espere uns 10 segundos, feche e abra de novo. Se continuar, toque em Não resolveu e diga qual é o celular e o que aparece na tela." }
   ];
