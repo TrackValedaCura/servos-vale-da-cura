@@ -400,9 +400,11 @@ select option{background:#141413;color:#fff}
   const $ = (id) => document.getElementById(id);
   const SPEC_OPTS = {
     doc: { field: "titulo_ministerial", label: "Título ministerial", opts: ["Apóstolo", "Bispo", "Evangelista", "Pastor"] },
-    hakunas: { field: "area_saude", label: "Área na saúde", opts: ["Dentista", "Enfermeiro", "Fisioterapeuta", "Massoterapeuta", "Médico", "Nutricionista", "Quiropraxista", "Técnico de enfermagem"] }
+    hakunas: { field: "area_saude", label: "Área na saúde", opts: ["Dentista", "Enfermeiro", "Fisioterapeuta", "Massoterapeuta", "Médico", "Nutricionista", "Quiropraxista", "Técnico de enfermagem"] },
+    midia: { field: "area_midia", label: "Função na mídia", opts: ["Videomaker", "Storymaker", "Fotógrafo", "Editor de vídeo", "Piloto de drone", "Social media", "Gravo com o celular"] }
   };
-  const specOf = (r, area) => (area === "doc" ? r.titulo_ministerial : area === "hakunas" ? r.area_saude : "") || "";
+  const specOf = (r, area) => (area === "doc" ? r.titulo_ministerial : area === "hakunas" ? r.area_saude : area === "midia" ? [r.area_midia, r.tempo_midia].filter(Boolean).join(", ") : "") || "";
+  const pedeMidia = (r) => waLink(r.whatsapp) + "?text=" + encodeURIComponent(`Olá, ${String(r.nome).split(" ")[0]}! Você escolheu Mídias na pré-inscrição para servir no TOP. O que você faz na área (videomaker, storymaker, fotógrafo, grava com o celular...), há quanto tempo, e qual é a sua experiência, em poucas palavras?`);
   const specTag = (r, area) => { const v = specOf(r, area); return v ? ` <span class="spec">${esc(v)}</span>` : ""; };
   const histText = (h) => Object.entries(h || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${areaName(k)} ${v}x`).join(" · ");
   const areaName = (id) => (AREA_BY_ID[id] ? AREA_BY_ID[id].nome : id === "geral" ? "Coordenação geral" : id || "—");
@@ -909,6 +911,7 @@ select option{background:#141413;color:#fff}
           <dt>2ª opção</dt><dd>${esc(areaName(r.area_2))}</dd>
           ${r.titulo_ministerial ? `<dt>Título ministerial</dt><dd>${esc(r.titulo_ministerial)}</dd>` : ""}
           ${r.area_saude ? `<dt>Área na saúde</dt><dd>${esc(r.area_saude)}</dd>` : ""}
+          ${r.area_midia || r.sobre_midia ? `<dt>Na mídia</dt><dd>${esc(specOf(r, "midia"))}${r.sobre_midia ? `<br>${esc(r.sobre_midia)}` : ""}</dd>` : [r.area_1, r.area_2, r.area_selecionada].includes("midia") ? `<dt>Na mídia</dt><dd>Se inscreveu antes desta pergunta. <a class="small-btn" href="${esc(pedeMidia(r))}" target="_blank" rel="noopener">Perguntar no WhatsApp</a></dd>` : ""}
           <dt>Pista em que se formou</dt><dd>${esc(r.pista || "—")}</dd>
           <dt>Já serviu</dt><dd>${esc(TOPS_LABEL[r.tops_servidos] || "—")}</dd>
           <dt>Áreas em que serviu</dt><dd>${esc(histText(r.historico_areas) || "—")}</dd>
@@ -1109,7 +1112,7 @@ select option{background:#141413;color:#fff}
     return xlsxP;
   }
   const docMark = (k) => (r) => (!veArea(r.area_selecionada) ? "" : !docsDe(r).some((d) => d[0] === k) ? "Dispensado" : (r.docs || {})[k] ? "Recebido" : "Falta");
-  const spec = (r) => specOf(r, r.area_selecionada) || r.titulo_ministerial || r.area_saude || "";
+  const spec = (r) => (r.area_selecionada === "midia" ? "" : specOf(r, r.area_selecionada)) || [r.area_selecionada === "midia" ? "" : r.titulo_ministerial || r.area_saude, specOf(r, "midia"), r.sobre_midia].filter(Boolean).join(" · ");
   const docStatus = (r) => (!veArea(r.area_selecionada) ? "" : docsComplete(r) ? "Completa" : `Faltam ${missingDocs(r)}`);
   const yesNo = (b) => (b ? "Sim" : "Não");
   // [título, valor, largura, "wa" = vira link do WhatsApp]
@@ -1120,7 +1123,7 @@ select option{background:#141413;color:#fff}
     num: ["Nº Legendário", (r) => r.numero_legendario, 13],
     idade: ["Idade", (r) => age(r.nascimento), 7],
     nasc: ["Nascimento", (r) => (r.nascimento ? fmtDate(r.nascimento) : ""), 12],
-    spec: ["Especialidade", spec, 18],
+    spec: ["Especialidade", spec, 26],
     igreja: ["Igreja", (r) => r.igreja, 28],
     pastor: ["Pastor", (r) => r.pastor, 24],
     waPastor: ["WhatsApp do pastor", (r) => r.telefone_pastor, 19, "wa"],

@@ -476,6 +476,39 @@ select option{background:#141413;color:#fff}
             <input class="input" id="saude-outra" placeholder="Qual? Ex.: farmacêutico, psicólogo" style="margin-top:10px;display:none">
             <span class="err" style="margin-top:8px">Escolha a sua área na saúde.</span>
           </div>
+
+          <div class="group reveal" id="midia-box">
+            <span class="q-label">Você escolheu Mídias. O que você faz na área?</span>
+            <div class="group" id="midia-area-g">
+              <div class="opts c4">
+                <label class="opt"><input type="radio" name="area_midia" value="Videomaker"><span>Videomaker</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="Storymaker"><span>Storymaker</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="Fotógrafo"><span>Fotógrafo</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="Editor de vídeo"><span>Editor de vídeo</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="Piloto de drone"><span>Piloto de drone</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="Social media"><span>Social media</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="Gravo com o celular"><span>Gravo com o celular</span></label>
+                <label class="opt"><input type="radio" name="area_midia" value="outra"><span>Outra função</span></label>
+              </div>
+              <input class="input" id="midia-outra" aria-label="Qual função na mídia?" placeholder="Qual? Ex.: operador de transmissão" maxlength="60" style="margin-top:10px;display:none">
+              <span class="err" style="margin-top:8px">Escolha o que você faz na mídia.</span>
+            </div>
+            <div class="group" id="midia-tempo-g">
+              <span class="q-label">Há quanto tempo?</span>
+              <div class="opts c4">
+                <label class="opt"><input type="radio" name="tempo_midia" value="Menos de 1 ano"><span>Menos de 1 ano</span></label>
+                <label class="opt"><input type="radio" name="tempo_midia" value="1 a 2 anos"><span>1 a 2 anos</span></label>
+                <label class="opt"><input type="radio" name="tempo_midia" value="3 a 5 anos"><span>3 a 5 anos</span></label>
+                <label class="opt"><input type="radio" name="tempo_midia" value="Mais de 5 anos"><span>Mais de 5 anos</span></label>
+              </div>
+              <span class="err" style="margin-top:8px">Escolha há quanto tempo.</span>
+            </div>
+            <div class="group" id="midia-sobre-g">
+              <label class="q-label" for="midia-sobre">Em poucas palavras, qual é o seu trabalho ou experiência com mídia?</label>
+              <textarea class="input" id="midia-sobre" rows="3" maxlength="200" placeholder="Ex.: sou videomaker, gravo casamentos e eventos da igreja, tenho câmera própria"></textarea>
+              <span class="err" style="margin-top:8px">Conte em poucas palavras a sua experiência.</span>
+            </div>
+          </div>
         </fieldset>
 
         <!-- PASSO 3 -->
@@ -782,6 +815,7 @@ select option{background:#141413;color:#fff}
     });
     document.getElementById("doc-box").classList.toggle("show", pick.includes("doc"));
     document.getElementById("saude-box").classList.toggle("show", pick.includes("hakunas"));
+    document.getElementById("midia-box").classList.toggle("show", pick.includes("midia"));
   }
   const saudeOutra = document.getElementById("saude-outra");
   form.querySelectorAll('input[name="area_saude"]').forEach((r) => r.addEventListener("change", () => {
@@ -789,6 +823,20 @@ select option{background:#141413;color:#fff}
     if (r.value === "outra" && r.checked) saudeOutra.focus();
   }));
   saudeOutra.addEventListener("input", () => document.getElementById("saude-box").classList.remove("invalid"));
+  /* Mídias: o que faz, há quanto tempo e a experiência em poucas palavras */
+  const midiaOutra = document.getElementById("midia-outra"), midiaSobre = document.getElementById("midia-sobre");
+  form.querySelectorAll('input[name="area_midia"]').forEach((r) => r.addEventListener("change", () => {
+    const o = radioVal("area_midia") === "outra";
+    midiaOutra.style.display = o ? "block" : "none";
+    if (o) midiaOutra.focus();
+  }));
+  midiaOutra.addEventListener("input", () => document.getElementById("midia-area-g").classList.remove("invalid"));
+  midiaSobre.addEventListener("input", () => document.getElementById("midia-sobre-g").classList.remove("invalid"));
+  const midiaVal = () => {
+    if (!pick.includes("midia")) return { area_midia: null, tempo_midia: null, sobre_midia: null };
+    const limpa = (v) => v.trim().replace(/\s+/g, " "), v = radioVal("area_midia");
+    return { area_midia: (v === "outra" ? limpa(midiaOutra.value) : v) || null, tempo_midia: radioVal("tempo_midia") || null, sobre_midia: limpa(midiaSobre.value) || null };
+  };
   /* Pista em que se formou: "Outra" abre o campo para escrever */
   const pistaOutra = document.getElementById("pista-outra");
   form.querySelectorAll('input[name="pista"]').forEach((r) => r.addEventListener("change", () => {
@@ -973,6 +1021,12 @@ select option{background:#141413;color:#fff}
     if (i === 1 && !(pick[0] && pick[1])) bad(document.getElementById("areas-group"));
     if (i === 1 && pick.includes("doc") && !specVal("titulo_ministerial")) bad(document.getElementById("doc-box"));
     if (i === 1 && pick.includes("hakunas") && !specVal("area_saude")) bad(document.getElementById("saude-box"));
+    if (i === 1 && pick.includes("midia")) {
+      const m = midiaVal();
+      if (!m.area_midia) bad(document.getElementById("midia-area-g"));
+      if (!m.tempo_midia) bad(document.getElementById("midia-tempo-g"));
+      if (!m.sobre_midia || m.sobre_midia.length < 3) bad(document.getElementById("midia-sobre-g"));
+    }
     if (i === 2) {
       step.querySelectorAll(".group[data-name]").forEach((g) => { if (!radioVal(g.dataset.name)) bad(g); });
       if (pistaVal().length < 2) bad(document.getElementById("pista-box"));
@@ -1029,6 +1083,7 @@ select option{background:#141413;color:#fff}
       area_2: pick[1],
       titulo_ministerial: specVal("titulo_ministerial") || null,
       area_saude: specVal("area_saude") || null,
+      ...midiaVal(),
       pista: pistaVal(),
       tops_servidos: radioVal("tops_servidos"),
       historico_areas: radioVal("tops_servidos") === "nunca" ? {} : { ...hist },
@@ -1080,6 +1135,7 @@ select option{background:#141413;color:#fff}
       ["2ª opção", AREA_BY_ID[row.area_2].nome],
       ...(row.titulo_ministerial ? [["Título ministerial", row.titulo_ministerial]] : []),
       ...(row.area_saude ? [["Área na saúde", row.area_saude]] : []),
+      ...(row.area_midia ? [["Na mídia", `${row.area_midia}, ${row.tempo_midia.toLowerCase()}`]] : []),
       ["Pista", row.pista],
       ["Experiência", TOPS_LABEL[row.tops_servidos]],
       ...(Object.keys(row.historico_areas).length ? [["Já serviu em", Object.entries(row.historico_areas).map(([k, v]) => `${AREA_BY_ID[k].nome} ${v}x`).join(", ")]] : []),
