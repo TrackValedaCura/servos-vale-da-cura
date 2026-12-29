@@ -20,16 +20,33 @@
   const TIPO = Object.fromEntries(Object.entries(EXT).map(([t, e]) => [e, t]));
   const tipoDe = (f) => (EXT[f.type] ? f.type : TIPO[(f.name || "").split(".").pop().toLowerCase()] || "");
 
+  /* Este aparelho: uma chave sorteada que fica só neste navegador. O servidor guarda o hash dela e o coordenador do movimento libera. */
+  function aparelho() {
+    try {
+      let k = localStorage.getItem("top_aparelho");
+      if (!k || k.length < 32) { k = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => ("0" + b.toString(16)).slice(-2)).join(""); localStorage.setItem("top_aparelho", k); if (localStorage.getItem("top_aparelho") !== k) return null; }
+      return k;
+    } catch (e) { return null; }
+  }
+  function nomeAparelho() {
+    const u = navigator.userAgent, ipad = /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1;
+    const m = /Android [\d.]+; ([^;)]+)/.exec(u), modelo = m && m[1].trim().length > 2 && !/^(wv|Mobile|Tablet)$/.test(m[1].trim()) ? " " + m[1].replace(/ Build.*/, "").trim() : "";
+    const oque = /iPhone/.test(u) ? "iPhone" : ipad ? "iPad" : /Android/.test(u) ? "Android" + modelo : /Windows/.test(u) ? "Computador Windows" : /Macintosh/.test(u) ? "Computador Mac" : /CrOS/.test(u) ? "Chromebook" : /Linux/.test(u) ? "Computador Linux" : "Aparelho";
+    const nav = /Edg/.test(u) ? "Edge" : /OPR|Opera/.test(u) ? "Opera" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /FxiOS|Firefox/.test(u) ? "Firefox" : /CriOS|Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
+    return (oque + (nav ? ", " + nav : "")).slice(0, 60);
+  }
+  const fuso = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } };
+
   window.P = {
     sb, rpc, tipoDe, limite,
     /* Entrada da equipe */
     /* Uma entrada só: número de legendário e data de nascimento. O aparelho só ganha acesso depois que o servidor confere. */
-    async entra(numero, doc) {
+    async entra(numero, doc, reserva) {
       if (!(await P.sessao())) {
         try { await pede(() => sb.auth.signInAnonymously()); }
         catch (e) { if (/anonymous|signups? not allowed/i.test(e.message)) return { status: "desligada" }; throw e; }
       }
-      return rpc("entrar", { p_numero: numero, p_doc: doc });
+      return rpc("entrar", { p_numero: numero, p_doc: doc, p_aparelho: aparelho(), p_nome: nomeAparelho(), p_fuso: fuso(), p_reserva: reserva || null });
     },
     async sessao() { if (!sb) return null; const { data, error } = await sb.auth.getSession(); if (!data.session && error && error.name === "AuthRetryableFetchError") throw semRede(); return data.session; },
     async sai() { try { await rpc("fechar_area"); } catch {} if (sb) await sb.auth.signOut({ scope: "local" }); },
