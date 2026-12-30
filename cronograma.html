@@ -379,7 +379,7 @@ function toast(t,u){
   clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,8000);
 }
 const foto=()=>JSON.stringify({plan:S.plan,live:S.live,notes:S.notes});
-const grava=antes=>{enfileira(JSON.parse(antes));save();sincroniza()};
+const grava=antes=>{if(localStorage.getItem('top_so_ver')){Object.assign(S,JSON.parse(antes));render();setTimeout(()=>toast('Seu acesso é só para ver. Nada foi alterado.'),0);return}enfileira(JSON.parse(antes));save();sincroniza()};
 const change=(t,f)=>{puxa();undo=foto();f();grava(undo);render();toast(t,true)};
 const rec=id=>{const r=pos(S.live,id,{m:{},s:{}});pos(r,'s',{});return r};
 

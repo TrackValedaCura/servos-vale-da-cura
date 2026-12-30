@@ -44,3 +44,11 @@ window.APP_CONFIG = {
     { id: "seguranca",   nome: "Segurança",    desc: "Proteção e trilha" }
   ]
 };
+
+/* Acesso com prazo: quando vence, o que ficou guardado neste aparelho é apagado em qualquer página, também sem internet. */
+(function () {
+  try {
+    const a = JSON.parse(localStorage.getItem("top_conta") || "null");
+    if (a && a.vence && new Date(a.vence) <= new Date()) ["top_conta", "top_pode", "top_id", "top_baixadas", "top_cronograma", "top_copia_controle", "top_copia_selecao"].forEach((k) => localStorage.removeItem(k));
+  } catch (e) { /* sem armazenamento */ }
+})();
