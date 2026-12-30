@@ -99,20 +99,19 @@
   const ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>';
 
   const fmtDia = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-  const fmtSemana = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
-  // Cada dia tem o seu próprio link: chamada.html?c=CODIGO
+  // O link da reunião (chamada.html?c=CODIGO) é gerado na hora pela coordenação e vale por pouco tempo
   const codigo = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
   async function checkStatus() {
     if (!codigo) return invalido();
     try {
       const s = await Store.chamadaStatus(codigo);
       if (!s.valido) return invalido();
-      const ok = s.hoje && !s.inscricoes_abertas;
+      const ok = s.ativo && !s.inscricoes_abertas;
       $("state").classList.toggle("open", ok);
       $("state-text").textContent = ok ? `Presença liberada · ${s.dia}º dia · ${fmtDia(s.data)}`
         : s.inscricoes_abertas ? "Disponível após o fim das pré-inscrições"
-        : s.passou ? `Link do ${s.dia}º dia (${fmtDia(s.data)}) · encerrado`
-        : `Link do ${s.dia}º dia · abre em ${fmtSemana(s.data)}`;
+        : "Este link já expirou";
+      if (!ok && !s.inscricoes_abertas && !out.firstChild) expirado();
     } catch (e) {
       $("state-text").textContent = "Sem conexão. Verifique a internet.";
     }
@@ -120,7 +119,10 @@
   function invalido() {
     $("state").classList.remove("open");
     $("state-text").textContent = "Link incompleto";
-    show("warn", "Link inválido", "Use o link do dia", ["Abra o link de presença que a coordenação mandou no chat da reunião de hoje. Cada dia de santificação tem um link diferente."], true);
+    show("warn", "Link inválido", "Use o link da reunião", ["Abra o link de presença que a coordenação mandou no chat da reunião do Google Meet. Cada reunião tem um link novo."], true);
+  }
+  function expirado() {
+    show("warn", "Link expirado", "Este link não vale mais", ["O link de presença só funciona durante a reunião em que foi enviado. Se você participou e não conseguiu marcar, fale com o coordenador da sua área."], true);
   }
   checkStatus();
   setInterval(() => { if (!document.hidden && codigo) checkStatus(); }, 60000);
@@ -137,13 +139,10 @@
     lines.forEach((t) => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
     const again = document.createElement("button");
     again.className = "btn btn-ghost again"; again.type = "button";
-    again.textContent = kind === "ok" ? "Registrar outra pessoa" : "Tentar de novo";
-    again.addEventListener("click", () => {
-      out.innerHTML = ""; f.hidden = false;
-      if (kind === "ok") { nome.value = ""; numero.value = ""; }
-      nome.focus();
-    });
-    if (!semBotao) box.appendChild(again);
+    again.textContent = "Tentar de novo";
+    again.addEventListener("click", () => { out.innerHTML = ""; f.hidden = false; nome.focus(); });
+    // Depois de confirmar não há "registrar outra pessoa": cada servo marca no próprio celular
+    if (!semBotao && kind !== "ok") box.appendChild(again);
     out.appendChild(box);
     f.hidden = true;
     box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -168,9 +167,12 @@
         checkStatus();
       } else if (r.status === "inscricoes_abertas") {
         show("warn", "Ainda não disponível", "Em breve", ["A chamada da santificação só começa depois que as pré-inscrições forem encerradas. Aguarde as orientações da coordenação."]);
-      } else if (r.status === "fora_do_dia") {
-        checkStatus();
-        show("warn", "Link de outro dia", "Este link não é de hoje", [`Este link é da santificação de ${r.data ? fmtSemana(r.data) : "outro dia"}. Use o link que a coordenação mandou no chat da reunião de hoje. Se você participou e não conseguiu marcar, fale com o coordenador da sua área.`]);
+      } else if (r.status === "link_expirado" || r.status === "fora_do_dia") {
+        checkStatus(); expirado();
+      } else if (r.status === "aparelho_usado") {
+        show("warn", "Um celular, uma pessoa", "Este celular já marcou hoje", [`Este aparelho já confirmou a presença de ${r.nome || "outra pessoa"} nesta reunião. Cada servo marca a presença no próprio celular. Se vocês assistiram juntos, fale com o coordenador da sua área.`], true);
+      } else if (r.status === "atualize") {
+        show("warn", "Atualize a página", "Página desatualizada", ["Feche esta página e abra o link da reunião de novo para carregar a versão nova."]);
       } else if (r.status === "link_invalido") {
         invalido();
       } else if (r.status === "nao_selecionado") {

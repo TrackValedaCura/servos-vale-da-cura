@@ -1149,7 +1149,21 @@ function listaAdm(){
   const g=p=>S.agr==='par'?p.fam:p.area, ks=S.agr==='par'?[...new Set(l.map(g))].sort((a,b)=>a-b):Object.keys(AREAS).filter(k=>l.some(p=>p.area===k));
   return ks.map(k=>{const t=S.ps.filter(p=>p.dados!==false&&g(p)===k&&(S.agr==='par')===(p.tipo==='par')),f=t.filter(okAdm).length,dev=t.filter(p=>faltaAdm(p).length).length;return `<section class="fam"><div class="fam-h"><h2 class="h2">${S.agr==='par'?(k?'Família '+k:'Ainda sem família'):AREAS[k]}</h2><span class="note">${f} de ${t.length} ${S.agr==='par'?'conferidos':'com tudo entregue'}</span><span class="bar"><i style="width:${f/t.length*100}%"></i></span>${dev?`<button class="mini" data-lista="${k}">Copiar lista do que falta</button>`:''}</div>${l.filter(p=>g(p)===k).sort((a,b)=>(S.agr!=='par')*(okAdm(a)-okAdm(b))||a.nome.localeCompare(b.nome)).map(linhaAdm).join('')}</section>`}).join('');
 }
-const abasAdm=()=>`<div class="tabs subs">${[['par','Participantes do TOP'],['leg','Coordenação e selecionados']].map(([k,t])=>`<button class="tab ${S.agr===k?'on':''}" data-agr="${k}">${t} <b>${S.ps.filter(p=>p.dados!==false&&(p.tipo==='par')===(k==='par')).length}</b></button>`).join('')}<button class="tab ${S.agr==='chk'?'on':''}" data-agr="chk">Check-in</button><button class="tab ${S.agr==='tkt'?'on':''}" data-agr="tkt">Planilhas da Ticket and Go</button></div>`;
+const abasAdm=()=>`<div class="tabs subs">${[['par','Participantes do TOP'],['leg','Coordenação e selecionados']].map(([k,t])=>`<button class="tab ${S.agr===k?'on':''}" data-agr="${k}">${t} <b>${S.ps.filter(p=>p.dados!==false&&(p.tipo==='par')===(k==='par')).length}</b></button>`).join('')}<button class="tab ${S.agr==='chk'?'on':''}" data-agr="chk">Check-in</button><button class="tab ${S.agr==='tkt'?'on':''}" data-agr="tkt">Planilhas da Ticket and Go</button><button class="tab ${S.agr==='snt'?'on':''}" data-agr="snt">Santificação</button></div>`;
+/* ---------- Santificação: o ADM gera o link da reunião na hora e cola no chat do Google Meet ---------- */
+const SNT_URL=()=>new URL('chamada.html',location.href.split('#')[0]).href;
+async function sntCarrega(){ S.snt=S.snt||{carregando:1}; try{ S.snt=await P.rpc('santificacao_link_hoje'); }catch(x){ console.error(x); S.snt={erro:x.rede?'Sem internet. O link da santificação precisa de sinal.':'Não consegui abrir. Tente de novo.'}; } if(S.agr==='snt') desenha(); }
+function vSantAdm(){
+  const s=S.snt||{carregando:1}, dm=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'}), hr=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Boa_Vista',hour:'2-digit',minute:'2-digit'});
+  let c;
+  if(s.carregando) c='<p class="note">Carregando…</p>';
+  else if(s.erro) c=`<p class="note">${esc(s.erro)}</p><button class="btn btn-ghost" data-a="sntrecarrega">Tentar de novo</button>`;
+  else if(s.status==='sem_permissao') c='<p class="note">O seu acesso não inclui o link da santificação.</p>';
+  else if(s.status==='sem_dia') c=`<h3 style="margin:0 0 6px">Hoje não tem santificação</h3><p class="note">${s.proximo?`A próxima é ${esc(dm(s.proximo))}. `:''}No dia, durante a reunião do Google Meet, abra esta aba, gere o link e cole no chat.</p>`;
+  else if(s.ativo&&s.codigo){ const u=SNT_URL()+'?c='+encodeURIComponent(s.codigo); c=`<h3 style="margin:0 0 6px;color:var(--ok)">Link ativo até ${hr(s.ate)}</h3><p class="note">${s.dia}º dia de ${s.total}. ${s.presentes} ${s.presentes===1?'presença marcada':'presenças marcadas'}${s.por?` · gerado por ${esc(s.por)}`:''}. Cole no chat do Google Meet.</p><p style="word-break:break-all;background:#0d0d0c;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;color:var(--orange-2);font-size:14px">${esc(u)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-a="sntcopia">Copiar link</button><button class="btn btn-ghost" data-a="sntfecha">Encerrar link agora</button><button class="btn btn-ghost" data-a="sntrecarrega">Atualizar</button></div>`; }
+  else c=`<h3 style="margin:0 0 6px">${s.dia}º dia de santificação · hoje</h3><p class="note">${s.presentes?`${s.presentes} ${s.presentes===1?'presença marcada':'presenças marcadas'} hoje. `:''}Durante a reunião, toque em Gerar link e cole no chat do Google Meet. O link só existe a partir desse momento, vale pelo tempo escolhido e cada celular marca uma pessoa só.</p>${s.inscricoes_abertas?'<p class="note" style="color:var(--orange-2)">As pré-inscrições ainda estão abertas: o link só aceita presença depois que elas fecharem.</p>':''}<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="input" id="snt-min" aria-label="Por quanto tempo o link vale" style="flex:0 1 160px"><option value="60">vale 1 hora</option><option value="120" selected>vale 2 horas</option><option value="180">vale 3 horas</option></select><button class="btn btn-primary" data-a="sntgera">Gerar link da reunião</button></div>`;
+  return `<section style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:8px 0 40px;max-width:720px">${c}</section>`;
+}
 /* ---------- Check-in: quem pode entrar, quem entrou e quem precisa ser cobrado ---------- */
 /* Participante não sobe sem tudo entregue. Legendário entra com o pagamento e o termo: exame ou triagem pendente vira aviso, para cobrar depois. Inapto trava os dois até um Hakuna decidir de novo. */
 const pendTop=p=>{ const f=faltaAdm(p),par=p.tipo==='par',a=[],mais=(trava,t)=>a.push([trava?'bad':'warn',t]);
@@ -1185,6 +1199,7 @@ function vCheck(){
 }
 function vAdm(){
   if(S.agr==='tkt') return cab('Planilhas da Ticket and Go')+`<div class="wrap">${abasAdm()}${vTicket()}</div>`;
+  if(S.agr==='snt') return cab('Link da santificação')+`<div class="wrap">${abasAdm()}${vSantAdm()}</div>`;
   if(S.agr==='chk') return vCheck();
   const base=doAdm(),n=t=>base.filter(t).length,par=S.agr==='par',ja={termo:'já assinaram',quest:'já responderam',exames:'já entregaram',foto:'já enviaram'};
   return cab(par?'Participantes do TOP':'Coordenação e legendários selecionados para servir')+`<div class="wrap">${abasAdm()}${par?'':areasAdm()}
@@ -1410,7 +1425,7 @@ document.addEventListener('click',ev=>{
     const falha=()=>aviso(t); try{ return navigator.clipboard.writeText(t).then(()=>aviso(d.lista?'Lista copiada para colar no WhatsApp.':'Mensagem copiada para colar no WhatsApp.'),falha); }catch(_){ return falha(); }
   }
   if(d.aadm!==undefined){ S.areaAdm=S.areaAdm===d.aadm?'':d.aadm; S.falta=''; S.busca=''; desenha(); const h=$('#so-area'); if(S.areaAdm&&h) scrollTo({top:h.getBoundingClientRect().top+scrollY-120,behavior:'smooth'}); return; }
-  if(d.agr){ S.agr=d.agr; S.areaAdm=''; S.falta=''; S.busca=''; S.fam=''; S.imp=null; return desenha(); }
+  if(d.agr){ S.agr=d.agr; S.areaAdm=''; S.falta=''; S.busca=''; S.fam=''; S.imp=null; if(d.agr==='snt'){ S.snt=null; sntCarrega(); } return desenha(); }
   if(d.gchk!==undefined){ S.grpChk=S.grpChk===d.gchk?'':d.gchk; S.falta=''; S.busca=''; const y=scrollY; desenha(); const h=$('#so-chk'); if(S.grpChk&&h) scrollTo({top:h.getBoundingClientRect().top+scrollY-120,behavior:'smooth'}); else scrollTo(0,y); return; }
   if(d.qchk){ S.quemChk=d.qchk; S.grpChk=''; S.falta=''; return desenha(); }
   if(d.pm){ const I=S.imp; I.modo=d.pm; I.tipo=I.temTermo?'coluna':'compra'; return desenha(); }
@@ -1473,6 +1488,10 @@ document.addEventListener('click',ev=>{
       if(er){e.textContent=er;e.hidden=false;return}
       trabalha('Salvando…',async()=>{ meu(await P.rpc('pessoa_dados',{p_chave:chave,p_dados:{cpf:g('d-cpf'),whatsapp:g('d-wa'),contato_nome:g('d-cnome'),contato_tel:g('d-ctel')}})); rd={}; if(eu().aceite) seguinte(); else ir('inicio'); aviso('Seus dados estão completos.'); });
     },
+    sntrecarrega(){ S.snt=null; desenha(); sntCarrega(); },
+    sntgera(){ const m=+(($('#snt-min')||{}).value||120); trabalha('Gerando o link…',async()=>{ S.snt=await P.rpc('santificacao_gerar_link',{p_minutos:m}); desenha(); if(S.snt&&S.snt.codigo){ const u=SNT_URL()+'?c='+encodeURIComponent(S.snt.codigo); try{ await navigator.clipboard.writeText(u); aviso('Link gerado e copiado. Cole no chat do Google Meet.'); }catch(_){ aviso('Link gerado. Toque em Copiar link.'); } } }); },
+    sntcopia(){ const s=S.snt; if(!s||!s.codigo) return; const u=SNT_URL()+'?c='+encodeURIComponent(s.codigo), falha=()=>aviso('Não deu para copiar aqui. Selecione o link e copie.'); try{ navigator.clipboard.writeText(u).then(()=>aviso('Link copiado. Cole no chat do Google Meet.'),falha); }catch(_){ falha(); } },
+    sntfecha(){ if(!confirm('Encerrar o link agora? Ninguém mais consegue marcar presença com ele.')) return; trabalha('Encerrando…',async()=>{ S.snt=await P.rpc('santificacao_fechar_link'); desenha(); aviso('Link encerrado.'); }); },
     extra(){maisEx=!maisEx;desenhaRv()}, convite(){const falha=()=>aviso('Não deu para copiar aqui. Selecione o texto e copie.');try{navigator.clipboard.writeText(CONVITE).then(()=>aviso('Mensagem copiada para colar no grupo.'),falha)}catch(_){falha()}},
     trocar(){this.sair();location.hash='equipe'},
     sair(){ const n=JSON.parse(pega('top_cronograma_fila',localStorage)||'[]').length, sem=navigator.onLine===false;

@@ -326,10 +326,23 @@
       if (error) throw ehErroDeRede(error) ? erroDeRede() : error;
       return data || { valido: false };
     },
+    // Identificação deste aparelho: um aparelho marca a presença de uma pessoa só por dia
+    aparelho() {
+      const K = "lgnd_aparelho";
+      let v = "";
+      try { v = localStorage.getItem(K) || ""; } catch {}
+      if (!v) {
+        try { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join(""); }
+        catch { v = Date.now().toString(16) + Math.random().toString(16).slice(2); }
+        try { localStorage.setItem(K, v); } catch {}
+      }
+      return v;
+    },
     async registrarPresenca(codigo, numero, nome) {
       if (!sb) throw erroDeRede();
+      const ap = this.aparelho();
       for (let tentativa = 1; tentativa <= 3; tentativa++) {
-        const { data, error } = await comPrazo(sb.rpc("registrar_presenca", { p_codigo: codigo || "", p_numero: numero, p_nome: nome }), 20000);
+        const { data, error } = await comPrazo(sb.rpc("registrar_presenca", { p_codigo: codigo || "", p_numero: numero, p_nome: nome, p_aparelho: ap }), 20000);
         if (!error) return data || { status: "nao_encontrado" };
         if (!ehErroDeRede(error)) throw error;
         if (tentativa < 3) await new Promise((ok) => setTimeout(ok, tentativa * 2000));
@@ -339,6 +352,10 @@
 
     /* Santificação no painel (só coordenadores) */
     santificacao: {
+      // Link da reunião de hoje: só existe depois que alguém gera, e vale por pouco tempo
+      async linkHoje() { const { data, error } = await sb.rpc("santificacao_link_hoje"); if (error) throw error; return data; },
+      async gerarLink(min) { const { data, error } = await sb.rpc("santificacao_gerar_link", { p_minutos: min }); if (error) throw error; return data; },
+      async fecharLink() { const { data, error } = await sb.rpc("santificacao_fechar_link"); if (error) throw error; return data; },
       async dias() {
         const { data, error } = await sb.from("santificacao_dias").select("*").order("data");
         if (error) throw error;
