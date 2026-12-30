@@ -225,3 +225,13 @@ end $$;
 grant execute on function privado.curso_pode() to authenticated;
 grant execute on function privado.curso_envio_ok(text) to anon, authenticated;
 notify pgrst, 'reload schema';
+
+-- Números de quem já se inscreveu, para a aba Legendários não chamar de novo. Só para quem tem 'legendarios'.
+create or replace function public.curso_numeros() returns json language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.exige('legendarios');
+  return (select coalesce(json_agg(i.numero), '[]') from public.curso_inscritos i where privado.curso_em_dia(i));
+end $$;
+revoke execute on function public.curso_numeros() from public, anon;
+grant execute on function public.curso_numeros() to authenticated;
+notify pgrst, 'reload schema';

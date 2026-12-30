@@ -220,7 +220,7 @@ const semResposta=p=>(p.sit==='nao'||p.sit==='conferir')&&!!p.chamado_manada_em,
 function arruma(){
   igrejas();
   const c={}; S.l.forEach(p=>{if(p.telefone){const k=chaveDe(p);c[k]=(c[k]||0)+1}});
-  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.semTop=Math.max(0,(p.serviu_vezes||0)-p.vez.length);for(let i=0;i<p.semTop;i++)p.vez.push({area:p.serviu_area||'Área não informada',presente:true});p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.cur=cursoDe(p);p.falta=semCurso(p);p.semTD=p.falta&&!p.tel_esposa&&!p.grupo_curso&&(!!p.curso||!p.insc_td);p.semInsc=!!S.ev.abertas&&p.nosso&&!p.fora_manada&&!p.inscrito;p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
+  S.l.forEach(p=>{p.rep=!!p.telefone&&c[chaveDe(p)]>1;p.tel=telOk(p);p.vez=p.servicos.filter(s=>s.presente);p.semTop=Math.max(0,(p.serviu_vezes||0)-p.vez.length);for(let i=0;i<p.semTop;i++)p.vez.push({area:p.serviu_area||'Área não informada',presente:true});p.nosso=p.formado_aqui||/vale da cura/i.test(p.sede||'');p.outro=p.servicos.some(s=>s.outro);p.cur=cursoDe(p);p.falta=semCurso(p);p.semTD=p.falta&&!S.tdIns.has(dig(p.numero))&&!p.tel_esposa&&!p.grupo_curso&&(!!p.curso||!p.insc_td);p.semInsc=!!S.ev.abertas&&p.nosso&&!p.fora_manada&&!p.inscrito;p.gr=gruposDe(p);p.talvezPastor=!p.gr.includes('pastor')&&indicioPastor(p);p.area=p.area_indicada||(p.vez.length?'':sugere(p));p.b=norm([p.nome,p.numero,p.igreja,p.cidade,p.marca,p.profissao,p.habilidades,p.ig,p.insc_pastor].join(' '))+' '+(p.telefone||'');
     p.sit=p.fora_manada?'fora':p.tel_esposa?'esposa':p.no_grupo===true?'sim':!p.tel||p.rep?'duvida':p.no_grupo===false?'nao':'conferir'});
 }
 const marcas=()=>[...new Set(S.l.map(p=>p.marca).filter(Boolean))].sort(), tops=()=>[...new Set(S.l.map(p=>p.top).filter(Boolean))].sort((a,b)=>a-b);
@@ -238,7 +238,9 @@ const idade=p=>{if(!p.nascimento)return null;const [a,m,d]=p.nascimento.split('-
 const menor=p=>{const i=idade(p);return i!==null&&i<18};
 
 async function carrega(){
-  const r=await P.rpc('legendarios_lista'); S.l=r.lista; S.avisos=r.avisos; S.ev=r.evento||{}; S.links={curso:r.link_curso||'',manada:r.link_manada||''}; arruma();
+  /* Se a parte do curso não responder, a lista abre do mesmo jeito. */
+  const [r,td,ins]=await Promise.all([P.rpc('legendarios_lista'),P.rpc('curso_abre',{}).catch(()=>null),P.rpc('curso_numeros',{}).catch(()=>[])]);
+  S.td=td&&td.abertas?td:null; S.tdIns=new Set(ins||[]); S.l=r.lista; S.avisos=r.avisos; S.ev=r.evento||{}; S.links={curso:r.link_curso||'',manada:r.link_manada||''}; arruma();
 }
 async function abre(){
   try{ await carrega(); desenha(); }
@@ -440,15 +442,18 @@ async function marcaEnvio(id,sim){
 
 /* ---------- Convite para se inscrever ---------- */
 /* O texto pronto usa o nome e a data do TOP aberto. O que alguém mudar fica só neste aparelho. */
-const LINK='https://trackvaledacura.github.io/servos-vale-da-cura/', chaveCv=k=>({curso:'lgnd-curso:',manada:'lgnd-manada-2:'}[k]||'lgnd-convite-2:')+(S.ev.nome||'');
+const LINK='https://trackvaledacura.github.io/servos-vale-da-cura/', chaveCv=k=>({curso:'lgnd-curso-2:',manada:'lgnd-manada-2:'}[k]||'lgnd-convite-2:')+(S.ev.nome||'');
 const FIM_CV='Uma vez legendário, sempre legendário. Família não abandona família. AHU!';
-const textoCv=k=>k==='manada'?`Meu irmão legendário!\n\nSentimos a sua falta no grupo da nossa Manada. É lá que avisamos dos RPMs, dos cursos e do próximo TOP, e o seu lugar é junto com a gente.\n\nEntre por aqui: {link}\n\nApós se formar um legendário, chegou a hora de servir outros homens e famílias. Se quiser servir no ${topNome()}${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}, faça a sua pré-inscrição: ${LINK}\n\nFamília não abandona família. AHU!`:k==='curso'?`{saudação}, meu irmão legendário! Para servir no ${topNome()}, você precisa do curso Training Day, que é obrigatório. Vamos fazer juntos, e já existe um grupo no WhatsApp para isso.\n\nEntre por aqui: {link}\n\nVocê faz parte desta família e queremos você servindo com a gente.\n\n${FIM_CV}`:`{saudação}, meu irmão legendário! Após se formar um legendário, chegou a hora de servir outros homens e famílias. Você faz parte desta família, e o seu lugar no ${topNome()} está esperando por você.\n\nQueremos você servindo com a gente${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}. Faça a sua pré-inscrição, leva poucos minutos: ${LINK}\n\n${FIM_CV}`;
+const textoCv=k=>k==='manada'?`Meu irmão legendário!\n\nSentimos a sua falta no grupo da nossa Manada. É lá que avisamos dos RPMs, dos cursos e do próximo TOP, e o seu lugar é junto com a gente.\n\nEntre por aqui: {link}\n\nApós se formar um legendário, chegou a hora de servir outros homens e famílias. Se quiser servir no ${topNome()}${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}, faça a sua pré-inscrição: ${LINK}\n\nFamília não abandona família. AHU!`:k==='curso'&&S.td?textoTD():k==='curso'?`{saudação}, meu irmão legendário! Para servir no ${topNome()}, você precisa do curso Training Day, que é obrigatório. Vamos fazer juntos, e já existe um grupo no WhatsApp para isso.\n\nEntre por aqui: {link}\n\nVocê faz parte desta família e queremos você servindo com a gente.\n\n${FIM_CV}`:`{saudação}, meu irmão legendário! Após se formar um legendário, chegou a hora de servir outros homens e famílias. Você faz parte desta família, e o seu lugar no ${topNome()} está esperando por você.\n\nQueremos você servindo com a gente${S.ev.data?', de '+S.ev.data.split('·')[0].trim():''}. Faça a sua pré-inscrição, leva poucos minutos: ${LINK}\n\n${FIM_CV}`;
+/* Data, valor e chave Pix vêm do banco, nunca deste arquivo. */
+const textoTD=()=>{const t=S.td,d=t.data.split('-'),dia=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][new Date(+d[0],d[1]-1,+d[2]).getDay()],h=t.hora.split(':'),v=Number(t.valor);
+  return `{saudação}, meu irmão legendário! Para servir no ${topNome()}, você precisa do curso Training Day, que é obrigatório.\n\n*Dia:* ${dia}, ${d[2]}/${d[1]}/${d[0]}, às ${+h[0]}h${h[1]==='00'?'':h[1]}, online\n*Valor:* R$ ${v%1?v.toFixed(2).replace('.',','):v}${t.pix?`\n*Pix:* ${t.pix}`:''}\n\nDepois do Pix, coloque seu nome, seu número de legendário e o comprovante aqui: ${LINK}curso.html\n\nEntre também no grupo do curso por aqui: {link}\n\nQueremos você servindo com a gente.\n\n${FIM_CV}`};
 const leCv=k=>{try{return localStorage.getItem(chaveCv(k))||textoCv(k)}catch(x){return textoCv(k)}};
 /* Os dois convites usam a mesma janela, cada um com a sua lista e a sua marca de quem já recebeu. */
 const CV={
   insc:{t:'Convidar para servir',l:p=>p.semInsc,foi:p=>p.convidado,em:'convite_em',por:'convite_por',rpc:'legendario_convidou',muda:(p,v)=>{p.convidado=v}},
   manada:{t:'Chamar para a Manada',lista:daManada,foi:p=>!!p.chamado_manada_em,em:'chamado_manada_em',por:'chamado_manada_por',rpc:'legendario_chamou_manada',muda:()=>{},guarda:'legendarios_guarda_link_manada',grupo:'da Manada',diz:'Quem entrar no grupo sai desta lista quando você tocar em “No grupo”.'},
-  curso:{t:'Chamar para o Training Day',guarda:'legendarios_guarda_link',grupo:'do curso',diz:'São os que nunca serviram e provavelmente não têm o curso. Quem já está no grupo do curso ou informou que já fez não entra.',l:p=>p.semTD,foi:p=>!!p.chamado_curso_em,em:'chamado_curso_em',por:'chamado_curso_por',rpc:'legendario_chamou_curso',muda:()=>{}}};
+  curso:{t:'Chamar para o Training Day',guarda:'legendarios_guarda_link',grupo:'do curso',diz:'São os que nunca serviram e provavelmente não têm o curso. Quem já se inscreveu no curso, já está no grupo ou informou que já fez não entra.',l:p=>p.semTD,foi:p=>!!p.chamado_curso_em,em:'chamado_curso_em',por:'chamado_curso_por',rpc:'legendario_chamou_curso',muda:()=>{}}};
 S.cv='insc';
 const poeLink=t=>t.replace(/\{link\}/gi,()=>S.links[S.cv]||'');
 const priNome=p=>{const n=p.nome.trim().split(/\s+/)[0];return n[0].toUpperCase()+n.slice(1).toLowerCase()};
