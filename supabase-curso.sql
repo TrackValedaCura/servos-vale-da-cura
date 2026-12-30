@@ -143,7 +143,7 @@ begin
   perform privado.curso_exige();
   return (select json_build_object('hoje', privado.hoje_bv(), 'data', c.data, 'hora', to_char(c.hora, 'HH24:MI'), 'horas', c.horas, 'valor', c.valor, 'pix', c.pix, 'abertas', c.abertas, 'grupo', c.grupo,
     'codigo', case when now() <= c.link_ate then c.link_codigo end, 'ate', case when now() <= c.link_ate then c.link_ate end,
-    'lista', (select coalesce(json_agg(to_jsonb(i) - 'aparelho' - 'ip' - 'baixa' || jsonb_build_object('em_dia', privado.curso_em_dia(i), 'whatsapp', (select public.so_digitos(l.telefone) from public.legendarios l where l.numero = i.numero and privado.nomes_iguais(l.nome, i.nome) >= 2 limit 1)) order by i.criado_em desc), '[]') from public.curso_inscritos i)) from public.curso_config c);
+    'lista', (select coalesce(json_agg(to_jsonb(i) - 'aparelho' - 'ip' - 'baixa' || jsonb_build_object('em_dia', privado.curso_em_dia(i), 'whatsapp', (select public.so_digitos(l.ddi || l.telefone) from public.legendarios l where l.numero = i.numero and privado.nomes_iguais(l.nome, i.nome) >= 2 limit 1)) order by i.criado_em desc), '[]') from public.curso_inscritos i)) from public.curso_config c);
 end $$;
 /* Só mexe no que veio: pago, recusa, presente, nome, numero. */
 create or replace function public.curso_marca(p_id uuid, p jsonb) returns json language plpgsql security definer set search_path = '' as $$
