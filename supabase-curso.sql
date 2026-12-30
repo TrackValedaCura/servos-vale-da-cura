@@ -20,7 +20,7 @@ create table if not exists public.curso_inscritos (
   cert_em timestamptz, baixa boolean not null default false,                  -- baixa: foi este curso que marcou o certificado como entregue
   incluido_por text
 );
-create table if not exists privado.curso_envios (pasta uuid primary key default gen_random_uuid(), inscrito_id uuid not null references public.curso_inscritos(id) on delete cascade, expira timestamptz not null default now() + interval '2 hours');
+create table if not exists privado.curso_envios (pasta uuid primary key default gen_random_uuid(), inscrito_id uuid not null references public.curso_inscritos(id), expira timestamptz not null default now() + interval '2 hours');
 alter table public.curso_config enable row level security;
 alter table public.curso_inscritos enable row level security;
 alter table privado.curso_envios enable row level security;
@@ -86,7 +86,7 @@ begin
   select array_agg(name order by name) into arq from storage.objects where bucket_id = 'curso' and name like p_pasta::text || '/%';
   if arq is null then raise exception 'Nenhum arquivo chegou' using errcode = 'P0001'; end if;
   update public.curso_inscritos set comprovante = (arq || comprovante)[1:9], enviado_em = now(), recusa = null where id = v;
-  delete from privado.curso_envios where pasta = p_pasta;
+  update privado.curso_envios set expira = now() where pasta = p_pasta; -- uso único
   perform privado.curso_ajusta(v);
   return v;
 end $$;
@@ -97,7 +97,7 @@ begin return privado.curso_estado(v); end $$;
 /* ---------- Certificado: sai sozinho quando a pessoa está em dia e respondeu à chamada ---------- */
 -- Dá baixa também no certificado do Training Day pedido a quem vai servir. Se a coordenação voltar atrás, desfaz o que fez aqui.
 create or replace function privado.curso_ajusta(v uuid) returns void language plpgsql security definer set search_path = '' as $$
-declare r public.curso_inscritos; ja boolean; fez boolean;
+declare r public.curso_inscritos; ja boolean;
 begin
   select * into r from public.curso_inscritos where id = v for update;
   if r.id is null or (privado.curso_em_dia(r) and r.presente_em is not null) = (r.cert_em is not null) then return; end if;
@@ -173,12 +173,6 @@ begin
   return json_build_object('status', 'ok', 'id', v);
 exception when unique_violation then return json_build_object('status', 'ja_existe'); when check_violation then return json_build_object('status', 'dados_invalidos');
 end $$;
-create or replace function public.curso_apaga(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
-begin
-  perform privado.curso_exige();
-  update public.curso_inscritos set presente_em = null where id = p_id; perform privado.curso_ajusta(p_id); -- desfaz a baixa do certificado
-  delete from public.curso_inscritos where id = p_id;
-end $$;
 create or replace function public.curso_painel_envio(p_id uuid, p_pasta uuid default null) returns uuid language plpgsql security definer set search_path = '' as $$
 declare r uuid;
 begin
@@ -213,7 +207,6 @@ do $$ begin
   if not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'envio do comprovante do curso') then
     create policy "envio do comprovante do curso" on storage.objects for insert to anon, authenticated with check (bucket_id = 'curso' and privado.curso_envio_ok(name));
     create policy "coordenador do movimento abre comprovantes" on storage.objects for select to authenticated using (bucket_id = 'curso' and privado.curso_pode());
-    create policy "coordenador do movimento apaga comprovantes" on storage.objects for delete to authenticated using (bucket_id = 'curso' and privado.curso_pode());
   end if;
 end $$;
 
@@ -222,7 +215,7 @@ do $$ declare f text; begin
   foreach f in array array['curso_abre()','curso_entra(text,text)','curso_inscreve(text,text)','curso_conclui_envio(uuid)','curso_chamada(text)','curso_presenca(text,text,text,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public'; execute 'grant execute on function public.' || f || ' to anon, authenticated';
   end loop;
-  foreach f in array array['curso_lista()','curso_marca(uuid,jsonb)','curso_poe(text,text,boolean)','curso_apaga(uuid)','curso_painel_envio(uuid,uuid)','curso_config_salva(jsonb)','curso_link(int)'] loop
+  foreach f in array array['curso_lista()','curso_marca(uuid,jsonb)','curso_poe(text,text,boolean)','curso_painel_envio(uuid,uuid)','curso_config_salva(jsonb)','curso_link(int)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
   foreach f in array array['curso_exige()','curso_estado(uuid)','curso_em_dia(public.curso_inscritos)','curso_quem(text,text)','curso_errou(text)','curso_junta(uuid)','curso_ajusta(uuid)','curso_pode()','curso_envio_ok(text)'] loop
