@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Training Day · Track Vale da Cura</title>
+<meta name="description" content="Curso Training Day, obrigatório para servir no TOP. Faça a sua inscrição e envie o comprovante.">
+<meta property="og:title" content="Training Day · Track Vale da Cura">
+<meta property="og:description" content="Curso obrigatório para servir no TOP. Faça a sua inscrição e envie o comprovante.">
+<meta property="og:image" content="https://trackvaledacura.github.io/servos-vale-da-cura/assets/previa.jpg">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="assets/escudo-vale-da-cura.png">
+<link rel="stylesheet" href="assets/fontes/fontes.css">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+:root{color-scheme:dark}
+*{min-width:0}
+h1,h2,h3,p{margin:0}
+button{cursor:pointer}
+body{min-height:100vh}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 16px;border:1px solid var(--line-2);border-radius:10px;background:none;font-weight:600;font-size:15.5px;text-decoration:none;color:var(--text);text-align:center}
+.b:hover{border-color:var(--muted)}
+.b.pri{background:var(--orange);border-color:var(--orange);color:#fff}.b.pri:hover{background:var(--orange-2)}
+.b.mau{border-color:rgba(255,90,79,.55);color:#ffaaa3}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.input{width:100%;background:#0d0d0c;border:1px solid var(--line-2);border-radius:9px;padding:12px 14px;font-size:17px;min-height:52px}
+.input:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 4px var(--orange-soft)}
+.input::placeholder{color:#7d7971}
+.c{display:grid;gap:8px;margin-top:20px}
+.c label,.c .rot{font-weight:600;font-size:17px}
+.dica{color:var(--muted);font-size:15px}
+.err{color:#ffaaa3;font-size:15px}
+.msg{margin-top:18px;padding:12px 14px;border-radius:10px;background:rgba(255,90,79,.1);border:1px solid rgba(255,90,79,.4);color:#ffb3ad;font-size:15px}
+.larga{width:100%;min-height:56px;font-size:18px}
+
+/* Página da pessoa */
+.pub{max-width:560px;margin:0 auto;padding:22px 16px 60px}
+.capa{text-align:center}
+.capa img{width:112px;margin:0 auto 14px}
+.capa h1{font-size:clamp(54px,16vw,84px)}
+.capa p{margin-top:12px;color:#d7d3cb;font-size:17px}
+.dados{display:grid;grid-template-columns:1.35fr 1fr 1fr;margin:22px 0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+.dados div{padding:14px 12px;text-align:center}.dados div+div{border-left:1px solid var(--line)}
+.dados b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05}
+.dados span{color:var(--muted);font-size:14.5px}
+.cartao{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,5vw,30px);margin-top:16px}
+.cartao h2{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:32px;line-height:1}
+.cartao h2+p{margin-top:8px;color:var(--muted)}
+.pix{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 12px 12px 16px;border:1px solid var(--orange);border-radius:12px;background:var(--orange-soft)}
+.pix div{flex:1}.pix small{display:block;color:var(--muted);font-size:14px}.pix b{font-size:16.5px;overflow-wrap:anywhere}
+.solta{position:relative;display:grid;justify-items:center;gap:4px;text-align:center;padding:20px 14px;border:1.5px dashed #77736b;border-radius:12px;background:#0e0e0d;cursor:pointer}
+.solta:hover,.solta:focus-within{border-color:var(--orange)}
+.solta input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.solta svg{width:28px;height:28px;color:var(--orange-2)}
+.arq{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid rgba(62,194,122,.5);border-radius:10px;background:rgba(62,194,122,.07)}
+.arq span{flex:1;overflow-wrap:anywhere;font-weight:600}
+.arq i{flex:none;width:46px;height:46px;border-radius:7px;background:#26251f center/cover;display:grid;place-items:center;font:800 13px var(--display)}
+.etapas{list-style:none;margin:20px 0 0;padding:0}
+.etapas li{position:relative;padding:0 0 20px 44px}
+.etapas li::before{content:"";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;border:2px solid var(--line-2);background:var(--panel);z-index:1}
+.etapas li:not(:last-child)::after{content:"";position:absolute;left:14px;top:28px;bottom:0;width:2px;background:var(--line-2)}
+.etapas li.ok::before{background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306200f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/20px no-repeat;border-color:var(--ok)}
+.etapas li.ok::after{background:var(--ok)!important}
+.etapas b{display:block;font-size:17.5px;line-height:28px}.etapas p{color:var(--muted);font-size:15.5px}
+.etapas .b{margin-top:10px}
+.zap{background:#1fa855;border-color:#1fa855;color:#fff}.zap:hover{background:#25bd61;border-color:#25bd61}
+.volta{display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:44px;font-size:15.5px}
+.pe{text-align:center;margin-top:26px}.pe a{color:var(--muted);font-size:15px;display:inline-block;padding:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f3f1ec;color:#111;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;z-index:300;width:max-content;max-width:calc(100vw - 28px);border:0}
+</style>
+</head>
+<body class="grain">
+<main id="app"></main>
+<dialog id="dg"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="assets/vendor/supabase-2.120.1.js"></script>
+<script src="config.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/curso.js"></script>
+</body>
+</html>
