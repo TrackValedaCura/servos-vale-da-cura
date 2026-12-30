@@ -64,7 +64,7 @@
   const MSG = '<div class="msg" id="e-msg" role="alert" hidden></div>';
   function telaInscricao(d) {
     app.innerHTML = `<div class="pub">${capa()}${C.abertas ? `<section class="cartao"><h2>1. Faça o Pix</h2><p>${reais(C.valor)} para a chave abaixo. Já pagou? Vá direto para a inscrição.</p>${pix()}</section>
-      <form class="cartao" id="f-insc" novalidate><h2>2. Inscreva-se</h2>${campos(d)}<div class="c"><span class="rot">Comprovante do Pix</span><div id="cx-arq">${caixaArq()}</div></div>${MSG}<button class="btn btn-primary larga" style="margin-top:22px" id="go">Enviar inscrição</button></form>`
+      <form class="cartao" id="f-insc" novalidate><h2>2. Inscreva-se</h2><p>Após o pagamento e o envio dos seus dados, o link da reunião será enviado no grupo oficial do Training Day.</p>${campos(d)}<div class="c"><span class="rot">Comprovante do Pix</span><div id="cx-arq">${caixaArq()}</div></div>${MSG}<button class="btn btn-primary larga" style="margin-top:22px" id="go">Enviar inscrição</button></form>`
       : '<section class="cartao"><h2>Inscrições encerradas</h2><p>Se você já se inscreveu, veja abaixo a sua situação e o seu certificado.</p></section>'}
       <button class="volta" type="button" data-a="ja">Já me inscrevi, ver minha situação</button>${PE}</div>`;
   }
