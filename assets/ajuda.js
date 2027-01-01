@@ -65,13 +65,13 @@
       r: "Em uma emergência, chame os Hakunas primeiro. O registro é deles, em Triagem médica, na aba Intercorrências. Por aqui, não escreva nome nem dados de saúde de ninguém." },
     { id: "relatorio", p: "Onde sai o relatório de saúde do TOP?", c: "relator resumo+saude numeros+top estatistic", ir: "triagem", toca: ['[data-sub="resumo"]'], mostra: ".baixa",
       r: "Em Triagem médica, na aba Resumo. O relatório em PDF sai depois do TOP, com quem fez check-in, e só os Hakunas que decidem conseguem gerar. Antes disso sai uma prévia." },
-    { id: "cronograma", p: "Onde vejo o cronograma?", c: "cronogram horario programac ministrac predicant atividade agenda que+horas", ir: "cronograma",
-      r: "Em Cronograma do TOP, no menu. Toda a equipe vê os horários, os locais e quem vai ministrar. Depois de aberto uma vez com internet, ele também abre sem sinal." },
+    { id: "cronograma", so: "cronograma", p: "Onde vejo o cronograma?", c: "cronogram horario programac ministrac predicant atividade agenda que+horas", ir: "cronograma",
+      r: "Em Cronograma do TOP, no menu. Só os coordenadores e a equipe do ADM veem os horários, os locais e quem vai ministrar. Não mostre nem envie para outras pessoas. Depois de aberto uma vez com internet, ele também abre sem sinal." },
     { id: "cronometrar", p: "Como marco o horário real de uma atividade?", c: "cronometr marc+horario horario+real atras+atividade inicio+fim marc+inicio marc+atras intercorr+cronogram anotar+atividade", ir: "cronograma", so: "anotar", mostra: "main .b",
       r: "Quem marca é a equipe do ADM. No Cronograma, cada atividade tem Marcar horário, para o início e o fim, e Intercorrências, para o que aconteceu. Sem sinal, a marcação fica no aparelho e sobe quando a internet voltar." },
     { id: "corrigir-marcacao", p: "Marquei um horário ou uma intercorrência errada. Como corrijo?", c: "marq+errad marc+errad errei+horario errei+intercorr exclu+horario exclu+intercorr apag+horario apag+intercorr edit+intercorr edit+horario corrig+horario corrig+intercorr corrig+marc desfaz+horario exclu+marc apag+marc horario+errad", ir: "cronograma", so: "anotar", mostra: "main .b",
       r: "No Cronograma, embaixo de cada horário e de cada intercorrência marcada, ficam Editar e Excluir. Para excluir, toque duas vezes; se foi engano, toque em Desfazer. Todo o ADM corrige os horários. A intercorrência, só quem escreveu edita; o coordenador do movimento também pode excluir." },
-    { id: "mudar-cronograma", p: "Como mudo algo no cronograma?", c: "mudar+cronogram edit+cronogram alter+cronogram trocar+predicant mudar+horario mudar+predicant corrig+cronogram", ir: "cronograma",
+    { id: "mudar-cronograma", so: "cronograma", p: "Como mudo algo no cronograma?", c: "mudar+cronogram edit+cronogram alter+cronogram trocar+predicant mudar+horario mudar+predicant corrig+cronogram", ir: "cronograma",
       r: "Só o coordenador do movimento edita o cronograma. Escreva aqui o que precisa mudar, com o dia e a atividade, e toque em Não resolveu para eu encaminhar." },
     { id: "santificacao", p: "Como funciona a santificação?", c: "santific presenc falta+dias reuniao meet duas+faltas quantas+faltas", ir: "santificacao", so: "santificacao",
       r: "São cinco reuniões on-line, de 15 a 19 de março, às 10h, no Google Meet. Em cada dia, a pessoa selecionada marca presença pelo link daquele dia. Com 2 faltas, fica inapta. A aba é só do coordenador do movimento." },
@@ -112,7 +112,7 @@
   const le = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, poe = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   const conta = () => { try { return JSON.parse(le("top_conta") || "null") || {}; } catch (e) { return {}; } };
   const pode = () => conta().pode || [], geral = () => pode().includes("acessos");
-  const abre = (h) => h === "cronograma" || (h === "anotar" ? pode().some((k) => k === "controle" || k === "acessos") : pode().includes(h));
+  const abre = (h) => h === "cronograma" ? !!conta().coordenacao || pode().some((k) => k === "selecao" || k === "controle" || k === "cronograma") : (h === "anotar" ? pode().some((k) => k === "controle" || k === "acessos") : pode().includes(h));
   const FILA = "top_ajuda_fila", fila = () => { try { return JSON.parse(le(FILA) || "[]"); } catch (e) { return []; } };
   const E = { aba: "chat", modo: "", lista: [], dono: "", receb: null, filtro: "aberta", carregou: false, erro: "", novas: 0 };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

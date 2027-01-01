@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script>if(window.top===window)location.replace('./#cronograma')</script>
+<script>/* Só abre dentro da plataforma e para quem já entrou. O conteúdo vem do banco, que confere a permissão. */
+if(window.top===window)location.replace('./#cronograma');else{let c=null;try{c=localStorage.getItem('top_conta')}catch(x){}if(!c){document.documentElement.hidden=true;window.top.location.replace('./')}}</script>
 <script src="assets/vendor/xlsx-js-style-1.2.0.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="assets/fontes/fontes.css">
-<title>Cronograma do TOP</title>
+<title>Track Vale da Cura</title>
 <style>
 :root{color-scheme:dark;--bg:#0a0a0a;--panel:#151514;--panel2:#1c1c1a;--line:#2a2a27;--line2:#45453f;--text:#f3f1ec;--muted:#aba8a1;--orange:#ff4d0a;--orange2:#ff7a42;--ok:#4fd08a;--late:#ff8178;--early:#e9b45a;--display:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}

@@ -65,14 +65,6 @@
       r: "Em uma emergência, chame os Hakunas primeiro. O registro é deles, em Triagem médica, na aba Intercorrências. Por aqui, não escreva nome nem dados de saúde de ninguém." },
     { id: "relatorio", p: "Onde sai o relatório de saúde do TOP?", c: "relator resumo+saude numeros+top estatistic", ir: "triagem", toca: ['[data-sub="resumo"]'], mostra: ".baixa",
       r: "Em Triagem médica, na aba Resumo. O relatório em PDF sai depois do TOP, com quem fez check-in, e só os Hakunas que decidem conseguem gerar. Antes disso sai uma prévia." },
-    { id: "cronograma", p: "Onde vejo o cronograma?", c: "cronogram horario programac ministrac predicant atividade agenda que+horas", ir: "cronograma",
-      r: "Em Cronograma do TOP, no menu. Toda a equipe vê os horários, os locais e quem vai ministrar. Depois de aberto uma vez com internet, ele também abre sem sinal." },
-    { id: "cronometrar", p: "Como marco o horário real de uma atividade?", c: "cronometr marc+horario horario+real atras+atividade inicio+fim marc+inicio marc+atras intercorr+cronogram anotar+atividade", ir: "cronograma", so: "anotar", mostra: "main .b",
-      r: "Quem marca é a equipe do ADM. No Cronograma, cada atividade tem Marcar horário, para o início e o fim, e Intercorrências, para o que aconteceu. Sem sinal, a marcação fica no aparelho e sobe quando a internet voltar." },
-    { id: "corrigir-marcacao", p: "Marquei um horário ou uma intercorrência errada. Como corrijo?", c: "marq+errad marc+errad errei+horario errei+intercorr exclu+horario exclu+intercorr apag+horario apag+intercorr edit+intercorr edit+horario corrig+horario corrig+intercorr corrig+marc desfaz+horario exclu+marc apag+marc horario+errad", ir: "cronograma", so: "anotar", mostra: "main .b",
-      r: "No Cronograma, embaixo de cada horário e de cada intercorrência marcada, ficam Editar e Excluir. Para excluir, toque duas vezes; se foi engano, toque em Desfazer. Todo o ADM corrige os horários. A intercorrência, só quem escreveu edita; o coordenador do movimento também pode excluir." },
-    { id: "mudar-cronograma", p: "Como mudo algo no cronograma?", c: "mudar+cronogram edit+cronogram alter+cronogram trocar+predicant mudar+horario mudar+predicant corrig+cronogram", ir: "cronograma",
-      r: "Só o coordenador do movimento edita o cronograma. Escreva aqui o que precisa mudar, com o dia e a atividade, e toque em Não resolveu para eu encaminhar." },
     { id: "santificacao", p: "Como funciona a santificação?", c: "santific presenc falta+dias reuniao meet duas+faltas quantas+faltas", ir: "santificacao", so: "santificacao",
       r: "São cinco reuniões on-line, de 15 a 19 de março, às 10h, no Google Meet. Em cada dia, a pessoa selecionada marca presença pelo link daquele dia. Com 2 faltas, fica inapta. A aba é só do coordenador do movimento." },
     { id: "autorizar", p: "Como libero o acesso de outra pessoa?", c: "autoriz liber+acesso dar+acesso novo+coordenador cadastr+coordenador acesso+outra acesso+pessoa sub+acesso permiss", ir: "acessos", so: "acessos", mostra: "#a-nome",
@@ -84,14 +76,14 @@
     { id: "entrar", p: "Alguém da equipe não consegue entrar. O que fazer?", c: "consegu+entrar nao+entra login senha bloquead entrar+equipe acesso+nega cadeado codigo+acesso", ir: "",
       r: "A entrada fica no cadeado da página inicial, com o número de legendário e a data de nascimento. Não existe senha. Depois de 5 erros, a entrada trava por 15 minutos. Se aparecer Aparelho novo, toque em Pedir liberação pelo WhatsApp e mande o código ao coordenador do movimento: ele libera uma vez e aquele aparelho passa a entrar direto. Se os dados estão certos e ainda não entra, o coordenador do movimento precisa conferir o cadastro." },
     { id: "saiu-sozinho", p: "Por que preciso entrar de novo?", c: "entrar+novo saiu+sozinh desconect sess+expir pede+novo caiu", ir: "",
-      r: "Por segurança, a entrada vale 12 horas em cada aparelho. Para quem só cuida do ADM, vale 7 dias. O cronograma continua abrindo e marcando mesmo com a entrada vencida: quando tiver internet, entre de novo para enviar." },
+      r: "Por segurança, a entrada vale 12 horas em cada aparelho. Para quem só cuida do ADM, vale 7 dias." },
     { id: "sem-internet", p: "O que funciona sem internet?", c: "sem+internet sem+sinal offline sinal+mata sem+rede", ir: "",
-      r: "Depois de abrir uma vez com internet, o site e o cronograma abrem sem sinal, mesmo depois de fechar o navegador ou desligar o celular. Na véspera do TOP, abra o cronograma com internet e confira se aparece que o celular está pronto. Seleção e Controle do ADM mostram a última lista vista no aparelho, só para consultar. Triagem, envio de arquivos e qualquer mudança nas listas precisam de internet. O que você escrever nesta ajuda sem sinal fica guardado e sobe depois." },
+      r: "Depois de abrir uma vez com internet, o site abre sem sinal, mesmo depois de fechar o navegador ou desligar o celular. Seleção e Controle do ADM mostram a última lista vista no aparelho, só para consultar. Triagem, envio de arquivos e qualquer mudança nas listas precisam de internet. O que você escrever nesta ajuda sem sinal fica guardado e sobe depois." },
     { id: "celular", p: "O site não abre ou parece desatualizado. O que faço?", c: "nao+abre tela+branc tela+preta tela+vazi trav+site desatualiz atualiz+site nao+carreg erro+tela nao+funcion", ir: "",
       r: "Abra o site com internet, espere uns 10 segundos, feche e abra de novo. Se continuar, toque em Não resolveu e diga qual é o celular e o que aparece na tela." }
   ];
-  const TELAS = { selecao: "Seleção", santificacao: "Santificação", triagem: "Triagem médica", controle: "Controle do ADM", cronograma: "Cronograma do TOP", acessos: "Autorizados", legendarios: "Legendários", anotar: "Cronograma do TOP" };
-  const INICIAIS = { legendarios: ["legendarios", "sem-internet", "entrar"], selecao: ["selecionar", "falta-equipe", "planilha"], controle: ["adm-lista", "ticket", "checkin"], triagem: ["triagem", "pedir-exame", "fichas-pdf"], cronograma: ["cronograma", "cronometrar", "sem-internet"], acessos: ["autorizar", "entrar", "sem-internet"], santificacao: ["santificacao", "consulta", "falta-equipe"] };
+  const TELAS = { selecao: "Seleção", santificacao: "Santificação", triagem: "Triagem médica", controle: "Controle do ADM", acessos: "Autorizados", legendarios: "Legendários" };
+  const INICIAIS = { legendarios: ["legendarios", "sem-internet", "entrar"], selecao: ["selecionar", "falta-equipe", "planilha"], controle: ["adm-lista", "ticket", "checkin"], triagem: ["triagem", "pedir-exame", "fichas-pdf"], acessos: ["autorizar", "entrar", "sem-internet"], santificacao: ["santificacao", "consulta", "falta-equipe"] };
   const porId = Object.fromEntries(GUIA.map((g) => [g.id, g]));
 
   /* ---------- Achar a resposta ---------- */
@@ -193,7 +185,7 @@
     return h + pend;
   }
   function vChat() {
-    const h = location.hash.slice(1), ini = (INICIAIS[h] && abre(h) ? INICIAIS[h] : INICIAIS[["selecao", "controle", "triagem"].find((k) => pode().includes(k))] || INICIAIS.cronograma);
+    const h = location.hash.slice(1), ini = (INICIAIS[h] && abre(h) ? INICIAIS[h] : INICIAIS[["selecao", "controle", "triagem"].find((k) => pode().includes(k))] || INICIAIS.acessos);
     const nome = (conta().nome || "").split(" ")[0];
     return `<div class="aj-l" id="aj-l" role="log" aria-label="Conversa">${E.lista.map((m) => `<div class="aj-eu"><p>${esc(m.texto)}</p>${m.agora ? "" : `<small>${quando(m.criada_em)}</small>`}</div>${resposta(m)}`).join("")}
       ${E.lista.length && E.lista[E.lista.length - 1].agora ? "" : `<div class="aj-b"><p>${E.lista.length ? "Mais alguma coisa? Estas são comuns nesta tela:" : `Olá${nome ? ", " + esc(nome) : ""}. Escreva a sua dúvida e eu mostro onde fica. Se sentiu falta de algo, escreva também: eu anoto para a próxima atualização.`}</p><div class="aj-os">${ini.map((id) => `<button type="button" class="aj-o" data-f="pergunta" data-g="${id}">${esc(porId[id].p)}</button>`).join("")}</div></div>`}
