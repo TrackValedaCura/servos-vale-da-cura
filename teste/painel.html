@@ -405,6 +405,9 @@ select option{background:#141413;color:#fff}
   };
   const specOf = (r, area) => (area === "doc" ? r.titulo_ministerial : area === "hakunas" ? r.area_saude : area === "midia" ? [r.area_midia, r.tempo_midia].filter(Boolean).join(", ") : "") || "";
   const pedeMidia = (r) => waLink(r.whatsapp) + "?text=" + encodeURIComponent(`Olá, ${String(r.nome).split(" ")[0]}! Você escolheu Mídias na pré-inscrição para servir no TOP. O que você faz na área (videomaker, storymaker, fotógrafo, grava com o celular...), há quanto tempo, e qual é a sua experiência, em poucas palavras?`);
+  // Casado no papel (civil), só mora junto ou não é casado. Quem se inscreveu antes desta pergunta fica sem resposta.
+  const CASADO = { papel: "Casado no papel", junto: "Só mora junto", nao: "Não é casado" };
+  const pedeCasado = (r) => waLink(r.whatsapp) + "?text=" + encodeURIComponent(`Olá, ${String(r.nome).split(" ")[0]}! Para completar a sua pré-inscrição para servir no TOP: você é casado no papel (no cartório), mora junto sem ter casado no papel, ou não é casado?`);
   const specTag = (r, area) => { const v = specOf(r, area); return v ? ` <span class="spec">${esc(v)}</span>` : ""; };
   const histText = (h) => Object.entries(h || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${areaName(k)} ${v}x`).join(" · ");
   const areaName = (id) => (AREA_BY_ID[id] ? AREA_BY_ID[id].nome : id === "geral" ? "Coordenação geral" : id || "—");
@@ -920,6 +923,7 @@ select option{background:#141413;color:#fff}
           <dt>Levando participante</dt><dd>${r.levando_participante ? esc((r.participantes || []).join(", ") || "Sim") : "Não"}</dd>
           <dt>Igreja que frequenta</dt><dd>${esc(r.igreja)}</dd>
           <dt>Pastor</dt><dd>${esc(r.pastor)}${r.telefone_pastor ? `<br><a class="wa" href="${waLink(r.telefone_pastor)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_pastor)}</a>` : ""}</dd>
+          <dt>É casado?</dt><dd style="min-width:0"><select class="input" id="d-casado" aria-label="É casado?" style="width:100%;max-width:260px;padding:8px 10px;font-size:14px"><option value="">Sem resposta</option>${Object.entries(CASADO).map(([k, l]) => `<option value="${k}" ${r.casado === k ? "selected" : ""}>${l}</option>`).join("")}</select>${r.casado ? "" : ` <a class="small-btn" style="margin-top:8px" href="${esc(pedeCasado(r))}" target="_blank" rel="noopener">Perguntar no WhatsApp</a>`}</dd>
           <dt>Esposa / mãe</dt><dd>${esc(r.esposa_ou_mae)}${r.telefone_esposa_ou_mae ? `<br><a class="wa" href="${waLink(r.telefone_esposa_ou_mae)}" target="_blank" rel="noopener">${waIcon}${esc(r.telefone_esposa_ou_mae)}</a>` : ""}</dd>
         </dl>
       </div>
@@ -940,6 +944,7 @@ select option{background:#141413;color:#fff}
     }));
     const sp = $("d-spec");
     if (sp) sp.addEventListener("change", () => patch(r.id, { [SPEC_OPTS[r.area_selecionada].field]: sp.value || null }, "Atualizado", ["definiu " + SPEC_OPTS[r.area_selecionada].label.toLowerCase(), sp.value]));
+    $("d-casado").addEventListener("change", (e) => patch(r.id, { casado: e.target.value || null }, "Atualizado", ["informou se é casado", CASADO[e.target.value] || "Sem resposta"]));
     const un = $("d-unsel"); if (un) un.addEventListener("click", () => unselect(r.id));
     body.querySelectorAll("[data-doc]").forEach((c) => c.addEventListener("change", () => {
       patch(r.id, { docs: { ...(r.docs || {}), [c.dataset.doc]: c.checked } }, null, [c.checked ? "marcou documento recebido" : "desmarcou documento", DOCS.find((d) => d[0] === c.dataset.doc)[1]]);
@@ -1127,6 +1132,7 @@ select option{background:#141413;color:#fff}
     igreja: ["Igreja", (r) => r.igreja, 28],
     pastor: ["Pastor", (r) => r.pastor, 24],
     waPastor: ["WhatsApp do pastor", (r) => r.telefone_pastor, 19, "wa"],
+    casado: ["É casado?", (r) => CASADO[r.casado] || "Sem resposta", 20],
     esposa: ["Esposa / mãe", (r) => r.esposa_ou_mae, 24],
     waEsposa: ["WhatsApp esposa / mãe", (r) => r.telefone_esposa_ou_mae, 21, "wa"],
     dTD: ["Cert. Training Day", docMark("train_day"), 15],
@@ -1151,9 +1157,9 @@ select option{background:#141413;color:#fff}
     areaSel: ["Área selecionada", (r) => (isSelected(r) ? areaName(r.area_selecionada) : ""), 16],
     inscr: ["Inscrito em", (r) => fmtDT(r.created_at), 15]
   };
-  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
-  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "inscr"].map((k) => C[k]);
-  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
+  const COLS_EQUIPE = ["nome", "wa", "cpf", "num", "idade", "nasc", "spec", "op1", "op2", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "casado", "esposa", "waEsposa", "dTD", "dTSG", "dAP", "dAE", "dEx", "docs", "falta", "selPor", "selEm", "obs", "inscr"].map((k) => C[k]);
+  const COLS_PEND = ["nome", "wa", "cpf", "num", "idade", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "igreja", "pastor", "waPastor", "casado", "inscr"].map((k) => C[k]);
+  const COLS_TODOS = ["nome", "wa", "cpf", "num", "idade", "situ", "areaSel", "op1", "op2", "spec", "pista", "tops", "hist", "td", "tsg", "part", "igreja", "pastor", "waPastor", "casado", "esposa", "waEsposa", "docs", "falta", "selPor", "obs", "inscr"].map((k) => C[k]);
 
   // Planilha formatada: título em laranja, cabeçalho em negrito, linhas zebradas, WhatsApp clicável e filtro
   const XS = {

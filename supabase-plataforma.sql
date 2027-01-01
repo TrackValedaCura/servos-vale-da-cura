@@ -347,6 +347,8 @@ alter table public.inscricoes add column if not exists pista text check (char_le
 alter table public.inscricoes add column if not exists area_midia text check (char_length(area_midia) <= 80);
 alter table public.inscricoes add column if not exists tempo_midia text check (char_length(tempo_midia) <= 40);
 alter table public.inscricoes add column if not exists sobre_midia text check (char_length(sobre_midia) <= 300);
+-- Casado no papel, só mora junto ou não é casado. Vazio = se inscreveu antes desta pergunta (01/01/2027)
+alter table public.inscricoes add column if not exists casado text check (casado in ('papel', 'junto', 'nao'));
 -- Pasta de uso único. Só um caminho que nasceu aqui, ou a foto que a própria pessoa enviou na triagem, pode virar foto da inscrição:
 -- assim ninguém aponta a foto para o exame de outra pessoa.
 create table if not exists privado.fotos_envio (
