@@ -111,6 +111,8 @@ create table if not exists privado.entradas_fora (
 create table if not exists privado.seguranca (
   id int primary key default 1 check (id = 1), trava boolean not null default false, reserva_hash text
 );
+-- Código da equipe: o mesmo para todos. Só o hash fica no banco, gravado à parte; nunca escrever o código neste repositório. Vazio = não pede.
+alter table privado.seguranca add column if not exists codigo_hash text;
 insert into privado.seguranca (id) values (1) on conflict do nothing;
 alter table privado.sessoes add column if not exists aparelho_id uuid references privado.aparelhos(id) on delete cascade;
 -- Roraima e Amazonas usam o mesmo horário, e muito celular daqui vem marcado como Manaus.
@@ -118,23 +120,26 @@ create or replace function privado.fora(p_fuso text) returns boolean language sq
   select coalesce(p_fuso, '') not in ('', 'America/Boa_Vista', 'America/Manaus')
 $$;
 
--- Uma entrada só para toda a equipe: número de legendário e data de nascimento. A sessão do aparelho não vale nada antes disso.
+-- Uma entrada só para toda a equipe: número de legendário, data de nascimento e o código da equipe. A sessão do aparelho não vale nada antes disso.
 drop function if exists public.abrir_area(text, text, text);
 drop function if exists public.entrar(text, text);
-create or replace function public.entrar(p_numero text, p_doc text, p_aparelho text default null, p_nome text default null, p_fuso text default null, p_reserva text default null) returns json
+drop function if exists public.entrar(text, text, text, text, text, text);
+create or replace function public.entrar(p_numero text, p_doc text, p_aparelho text default null, p_nome text default null, p_fuso text default null, p_reserva text default null, p_codigo text default null) returns json
 language plpgsql security definer set search_path = '' as $$
 declare a public.acessos; ap privado.aparelhos; g privado.seguranca; n text := public.so_digitos(p_numero); d text := public.so_digitos(p_doc); s text := auth.jwt() ->> 'session_id';
-  r text := upper(regexp_replace(coalesce(p_reserva, ''), '[^A-Za-z0-9]', '', 'g')); entra boolean;
+  r text := upper(regexp_replace(coalesce(p_reserva, ''), '[^A-Za-z0-9]', '', 'g')); c text := regexp_replace(lower(coalesce(p_codigo, '')), '[^a-z0-9]', '', 'g'); entra boolean;
 begin
   if s is null then return json_build_object('status', 'sem_login'); end if;
   if privado.bloqueado('num:' || n, 5) or privado.bloqueado('ses:' || s, 5) or privado.bloqueado(privado.origem() || ':equipe', 20) then return json_build_object('status', 'bloqueado'); end if;
+  select * into g from privado.seguranca where id = 1;
+  if g.codigo_hash is not null and c = '' then return json_build_object('status', 'codigo_falta'); end if;
   select * into a from public.acessos where numero = n and ativo;
-  if a.id is null or length(d) <> 8 or a.doc_hash <> extensions.crypt(d, a.doc_hash) then
+  -- a resposta não diz qual dos três está errado
+  if a.id is null or length(d) <> 8 or a.doc_hash <> extensions.crypt(d, a.doc_hash) or g.codigo_hash <> extensions.crypt(c, g.codigo_hash) then
     insert into privado.tentativas (chave) values ('num:' || n), ('ses:' || s), (privado.origem() || ':equipe');
     return json_build_object('status', 'nao_autorizado');
   end if;
   if a.vence <= now() then return json_build_object('status', 'vencido'); end if;
-  select * into g from privado.seguranca where id = 1;
   if length(p_aparelho) between 32 and 100 then
     insert into privado.aparelhos as x (acesso_id, hash, nome, fuso) values (a.id, encode(extensions.digest(p_aparelho, 'sha256'), 'hex'), coalesce(nullif(left(trim(p_nome), 60), ''), 'Aparelho'), left(p_fuso, 60))
       on conflict (acesso_id, hash) do update set visto_em = now(), nome = excluded.nome, fuso = excluded.fuso returning * into ap;
@@ -1000,7 +1005,7 @@ grant execute on function public.pessoa_pista(text,text) to anon, authenticated;
 revoke execute on function public.foto_abre_envio(), public.foto_completa(text,date,uuid) from public;
 grant execute on function public.foto_abre_envio(), public.foto_completa(text,date,uuid) to anon, authenticated;
 do $$ declare f text; begin
-  foreach f in array array['meu_acesso()','minha_ficha()','coordenadores_lista()','entrar(text,text,text,text,text,text)','aparelhos_lista()','aparelhos_espera()','aparelho_decide(uuid,boolean)','aparelhos_reserva()','aparelhos_trava(boolean)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text,text,int)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
+  foreach f in array array['meu_acesso()','minha_ficha()','coordenadores_lista()','entrar(text,text,text,text,text,text,text)','aparelhos_lista()','aparelhos_espera()','aparelho_decide(uuid,boolean)','aparelhos_reserva()','aparelhos_trava(boolean)','fechar_area()','acessos_lista()','acesso_salvar(uuid,text,text,text,text,text[],text,text,int)','acesso_tirar(uuid)','falta_selecionados()','controle_lista()',
     'arquivos_triagem()','controle_marca(uuid,text,boolean)','controle_abre_envio(uuid,text)','controle_conclui_envio(uuid,uuid,date)','controle_familia(uuid,int)','controle_confere(jsonb)','controle_planilha(jsonb)','triagem_lista()','triagem_registra(uuid,text)','triagem_registros()','relatorio_saude_em()','triagem_decide(uuid,text,text,text)',
     'triagem_pede(uuid,text,text,text)','triagem_tira_extra(uuid,text)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon'; execute 'grant execute on function public.' || f || ' to authenticated';

@@ -40,13 +40,13 @@
   window.P = {
     sb, rpc, tipoDe, limite,
     /* Entrada da equipe */
-    /* Uma entrada só: número de legendário e data de nascimento. O aparelho só ganha acesso depois que o servidor confere. */
-    async entra(numero, doc, reserva) {
+    /* Uma entrada só: número de legendário, data de nascimento e código da equipe. O aparelho só ganha acesso depois que o servidor confere. */
+    async entra(numero, doc, codigo, reserva) {
       if (!(await P.sessao())) {
         try { await pede(() => sb.auth.signInAnonymously()); }
         catch (e) { if (/anonymous|signups? not allowed/i.test(e.message)) return { status: "desligada" }; throw e; }
       }
-      return rpc("entrar", { p_numero: numero, p_doc: doc, p_aparelho: aparelho(), p_nome: nomeAparelho(), p_fuso: fuso(), p_reserva: reserva || null });
+      return rpc("entrar", { p_numero: numero, p_doc: doc, p_aparelho: aparelho(), p_nome: nomeAparelho(), p_fuso: fuso(), p_reserva: reserva || null, p_codigo: codigo || null });
     },
     async sessao() { if (!sb) return null; const { data, error } = await sb.auth.getSession(); if (!data.session && error && error.name === "AuthRetryableFetchError") throw semRede(); return data.session; },
     async sai() { try { await rpc("fechar_area"); } catch {} if (sb) await sb.auth.signOut({ scope: "local" }); },
