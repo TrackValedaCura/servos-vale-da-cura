@@ -625,6 +625,17 @@ select option{background:#141413;color:#fff}
 
           <div class="divider"></div>
 
+          <div class="group" data-name="casado" id="casado-box">
+            <span class="q-label">Você é casado?</span>
+            <div class="opts c3">
+              <label class="opt"><input type="radio" name="casado" value="papel"><span>Sim, casado no papel</span></label>
+              <label class="opt"><input type="radio" name="casado" value="junto"><span>Moro junto, mas não casei no papel</span></label>
+              <label class="opt"><input type="radio" name="casado" value="nao"><span>Não sou casado</span></label>
+            </div>
+            <span class="hint" style="display:block;margin-top:8px;font-size:13px;color:var(--dim)">Casado no papel é quem tem a certidão de casamento do cartório.</span>
+            <span class="err" style="margin-top:8px">Escolha uma das opções.</span>
+          </div>
+
           <div class="group">
             <span class="q-label">Qual o nome e o telefone da sua esposa?</span>
             <div class="pair">
@@ -1043,6 +1054,7 @@ select option{background:#141413;color:#fff}
       }
     }
     if (i === 3) {
+      if (!radioVal("casado")) bad(document.getElementById("casado-box"));
       const c = document.getElementById("consent").checked;
       document.getElementById("consent-err").style.display = c ? "none" : "block";
       if (!c) ok = false;
@@ -1093,6 +1105,7 @@ select option{background:#141413;color:#fff}
       participantes: levando ? [...partList.querySelectorAll("input")].map((x) => x.value.trim()).filter(Boolean) : [],
       igreja: form.igreja.value.trim(),
       pastor: form.pastor.value.trim(),
+      casado: radioVal("casado"),
       esposa_ou_mae: form.esposa_ou_mae.value.trim(),
       telefone_pastor: form.telefone_pastor.value.trim(),
       telefone_esposa_ou_mae: form.telefone_esposa_ou_mae.value.trim()

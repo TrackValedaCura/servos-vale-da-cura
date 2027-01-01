@@ -537,6 +537,7 @@
         participantes: i % 3 === 0 ? ["Mateus Ferreira"] : [],
         igreja: ["Igreja Batista Vale da Cura", "Comunidade Videira", "Assembleia de Deus Central"][i % 3],
         pastor: ["Pr. Ricardo Mendes", "Pr. Samuel Tavares", "Pr. Jonas Freitas"][i % 3],
+        casado: ["papel", "junto", "papel", "nao"][i % 4],
         esposa_ou_mae: ["Ana Paula", "Juliana", "Maria das Graças", "Renata"][i % 4],
         telefone_pastor: "(95) 99" + String(410 + i * 7) + "-" + String(2200 + i * 41),
         telefone_esposa_ou_mae: "(95) 98" + String(520 + i * 9) + "-" + String(3100 + i * 57),
